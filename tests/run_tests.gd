@@ -1,0 +1,83 @@
+extends SceneTree
+
+const TEST_SUITES: Array[String] = [
+	"res://tests/test_smoke.gd",
+]
+
+const WATCHDOG_TIMEOUT_SEC: float = 20.0
+
+var _completed: bool = false
+
+
+func _initialize() -> void:
+	var watchdog: SceneTreeTimer = create_timer(WATCHDOG_TIMEOUT_SEC)
+	watchdog.timeout.connect(_on_watchdog_timeout)
+	_execute_suite.call_deferred()
+
+
+func _on_watchdog_timeout() -> void:
+	if not _completed:
+		push_error("Test runner watchdog timed out after %.1f seconds." % WATCHDOG_TIMEOUT_SEC)
+		quit(2)
+
+
+func _execute_suite() -> void:
+	var passed_count: int = 0
+	var failed_count: int = 0
+
+	for suite_path: String in TEST_SUITES:
+		var script_res: Resource = load(suite_path)
+		if script_res == null or not (script_res is GDScript):
+			printerr("[FAIL] %s — failed to load test script." % suite_path)
+			failed_count += 1
+			continue
+
+		var gd_script: GDScript = script_res as GDScript
+		var raw_instance: Variant = gd_script.new()
+		if not (raw_instance is TestCase):
+			printerr("[FAIL] %s — script does not extend TestCase." % suite_path)
+			failed_count += 1
+			continue
+
+		var suite: TestCase = raw_instance as TestCase
+		suite.name = suite_path.get_file().get_basename()
+		root.add_child(suite)
+
+		var test_methods: Array[String] = _collect_test_methods(suite)
+		for method_name: String in test_methods:
+			suite.reset_failures()
+			suite.before_each()
+			await suite.call(method_name)
+			suite.after_each()
+
+			var label: String = "%s::%s" % [suite_path.get_file(), method_name]
+			if suite.failures.is_empty():
+				print("[PASS] %s" % label)
+				passed_count += 1
+			else:
+				printerr("[FAIL] %s" % label)
+				for failure_msg: String in suite.failures:
+					printerr("       -> %s" % failure_msg)
+				failed_count += 1
+
+		suite.queue_free()
+		await process_frame
+
+	print("========================================")
+	print("Tests passed: %d | failed: %d" % [passed_count, failed_count])
+	print("========================================")
+
+	_completed = true
+	quit(0 if failed_count == 0 else 1)
+
+
+func _collect_test_methods(suite: TestCase) -> Array[String]:
+	var names: Array[String] = []
+	var methods: Array[Dictionary] = suite.get_method_list()
+	for method_info: Dictionary in methods:
+		var method_name: String = str(method_info.get("name", ""))
+		if method_name.begins_with("test_"):
+			names.append(method_name)
+	names.sort()
+	return names
+

@@ -235,7 +235,7 @@ func _apply_operative_tint(ability_type: AbilityTypes.Type) -> void:
 	match ability_type:
 		AbilityTypes.Type.COLD_CALCULATION:
 			mat.albedo_color = Color(0.22, 0.52, 0.68, 1.0)
-		AbilityTypes.Type.TACTICAL_PULSE_STUB:
+		AbilityTypes.Type.BLUFF:
 			mat.albedo_color = Color(0.72, 0.28, 0.24, 1.0)
 		_:
 			mat.albedo_color = Color(0.55, 0.55, 0.58, 1.0)

@@ -178,9 +178,9 @@ func test_arena_scene_end_to_end_integration() -> void:
 	assert_ne(active_1, active_2)
 	assert_true(hud.get_character_name_text().contains(active_2.profile.display_name))
 
-	# Trigger Character 2 stub ability via HUD
+	# Trigger Character 2 Bluff ability via HUD
 	hud.ability_requested.emit()
-	assert_true(hud.get_feedback_text().contains("импульс"), "Character 2 stub must update HUD feedback.")
+	assert_true(hud.get_feedback_text().contains("Блеф"), "Character 2 Bluff must update HUD feedback.")
 	assert_approx(world_env.environment.adjustment_saturation, 1.0, 0.05)
 
 

@@ -49,7 +49,7 @@ func test_operative_profiles_load_and_differ() -> void:
 	assert_gt(profile_2.max_health, 0.0, "Character 2 max_health must be positive.")
 
 	assert_eq(profile_1.ability_type, AbilityTypes.Type.COLD_CALCULATION)
-	assert_eq(profile_2.ability_type, AbilityTypes.Type.TACTICAL_PULSE_STUB)
+	assert_eq(profile_2.ability_type, AbilityTypes.Type.BLUFF)
 	assert_ne(profile_1.move_speed, profile_2.move_speed, "Operatives must have distinct move_speed.")
 	assert_ne(profile_1.ability_type, profile_2.ability_type, "Operatives must have distinct abilities.")
 

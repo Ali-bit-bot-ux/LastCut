@@ -160,3 +160,30 @@ func test_stub_pulse_ability_emits_feedback() -> void:
 	assert_gt(float(_feedback_messages.size()), 0.0, "StubPulseAbility must emit feedback_triggered.")
 	if not _feedback_messages.is_empty():
 		assert_false(_feedback_messages[0].is_empty(), "Feedback message must be non-empty.")
+
+
+func test_cold_calculation_with_no_clues_does_not_error() -> void:
+	var ability: ColdCalculationAbility = ColdCalculationAbility.new()
+	ability.transition_duration = 0.08
+	_owner_node.add_child(ability)
+	ability.setup(_owner_node, _world_env)
+
+	ability.trigger()
+	assert_true(ability.is_active)
+	await wait_seconds(0.14)
+	assert_approx(_world_env.environment.adjustment_saturation, 0.05, 0.02)
+
+	ability.deactivate(true)
+	assert_false(ability.is_active)
+	assert_approx(_world_env.environment.adjustment_saturation, 1.0, 0.01)
+
+
+func test_inactive_deactivate_does_not_clobber_saturation() -> void:
+	var ability: ColdCalculationAbility = ColdCalculationAbility.new()
+	_owner_node.add_child(ability)
+	ability.setup(_owner_node, _world_env)
+
+	_world_env.environment.adjustment_saturation = 0.35
+	ability.deactivate(true)
+	assert_approx(_world_env.environment.adjustment_saturation, 0.35, 0.001, "Inactive immediate deactivate must not overwrite saturation.")
+

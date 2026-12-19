@@ -10,3 +10,4 @@ static func create_ability(ability_type: AbilityTypes.Type) -> CharacterAbility:
 			return StubPulseAbility.new()
 		_:
 			return null
+

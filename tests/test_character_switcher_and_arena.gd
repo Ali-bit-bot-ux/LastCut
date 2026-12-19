@@ -183,3 +183,22 @@ func test_arena_scene_end_to_end_integration() -> void:
 	assert_true(hud.get_feedback_text().contains("импульс"), "Character 2 stub must update HUD feedback.")
 	assert_approx(world_env.environment.adjustment_saturation, 1.0, 0.05)
 
+
+func test_exact_eight_meter_boundary_uses_overhead_gta() -> void:
+	_create_floor(_fixture_root)
+	var world_env: WorldEnvironment = _create_world_env(_fixture_root)
+	var p1: PlayerCharacter = _spawn_player(_fixture_root, PROFILE_1_PATH, Vector3(0.0, 0.0, 0.0), world_env)
+	var p2: PlayerCharacter = _spawn_player(_fixture_root, PROFILE_2_PATH, Vector3(8.0, 0.0, 0.0), world_env)
+
+	var switcher: CharacterSwitcher = CharacterSwitcher.new()
+	_fixture_root.add_child(switcher)
+	var roster: Array[PlayerCharacter] = [p1, p2]
+	switcher.setup(roster, 0)
+
+	var started: bool = switcher.switch_to_next()
+	assert_true(started)
+	assert_eq(switcher.get_last_transition_mode(), CharacterSwitcher.TransitionMode.OVERHEAD_GTA, "Exactly 8.0m must use OVERHEAD_GTA.")
+	await wait_seconds(0.95)
+	assert_false(switcher.is_transitioning())
+	assert_true(p2.is_active())
+

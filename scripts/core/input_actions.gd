@@ -38,3 +38,4 @@ static func _bind_key(action_name: StringName, keycode: Key) -> void:
 	new_event.physical_keycode = keycode
 	new_event.keycode = keycode
 	InputMap.action_add_event(action_name, new_event)
+

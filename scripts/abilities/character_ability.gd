@@ -29,3 +29,4 @@ func get_ability_name() -> String:
 
 func get_status_text() -> String:
 	return "ВКЛ" if is_active else "ВЫКЛ"
+

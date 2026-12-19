@@ -6,3 +6,4 @@ enum Type {
 	COLD_CALCULATION = 1,
 	TACTICAL_PULSE_STUB = 2,
 }
+

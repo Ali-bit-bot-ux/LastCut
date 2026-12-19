@@ -10,7 +10,6 @@ signal touch_hud_toggled(enabled: bool)
 @export var auto_detect_touch: bool = true
 @export var force_touch_hud_on_pc: bool = false
 
-@onready var _root_control: Control = $RootControl as Control
 @onready var _character_name_label: Label = $RootControl/TopLeftPanel/VBox/CharacterNameLabel as Label
 @onready var _stats_label: Label = $RootControl/TopLeftPanel/VBox/StatsLabel as Label
 @onready var _ability_status_label: Label = $RootControl/TopLeftPanel/VBox/AbilityStatusLabel as Label
@@ -18,7 +17,6 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _toggle_touch_button: Button = $RootControl/ToggleTouchHudButton as Button
 @onready var _touch_joystick: TouchJoystick = $RootControl/TouchJoystick as TouchJoystick
 @onready var _touch_look_area: TouchLookArea = $RootControl/TouchLookArea as TouchLookArea
-@onready var _action_buttons: Control = $RootControl/ActionButtons as Control
 @onready var _switch_button: Button = $RootControl/ActionButtons/SwitchCharacterButton as Button
 @onready var _ability_button: Button = $RootControl/ActionButtons/AbilityButton as Button
 
@@ -107,11 +105,10 @@ func set_controls_locked(locked: bool) -> void:
 		_switch_button.disabled = locked
 	if _ability_button != null:
 		_ability_button.disabled = locked
-	if locked:
-		if _touch_joystick != null:
-			_touch_joystick.reset()
-		if _touch_look_area != null:
-			_touch_look_area.reset()
+	if _touch_joystick != null:
+		_touch_joystick.set_locked(locked)
+	if _touch_look_area != null:
+		_touch_look_area.set_locked(locked)
 
 
 func show_feedback(message: String, duration: float = 2.0) -> void:
@@ -196,3 +193,4 @@ func _on_ability_state_changed(_is_active: bool, status_text: String) -> void:
 
 func _on_ability_feedback_triggered(message: String) -> void:
 	show_feedback(message, 2.2)
+

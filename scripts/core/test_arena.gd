@@ -14,10 +14,14 @@ func _ready() -> void:
 	InputActions.ensure_registered()
 	_is_headless = DisplayServer.get_name() == "headless"
 
-	if _operative_one != null and _operative_one.profile != null:
-		_operative_one.apply_profile(_operative_one.profile, _world_environment)
-	if _operative_two != null and _operative_two.profile != null:
-		_operative_two.apply_profile(_operative_two.profile, _world_environment)
+	if _operative_one != null:
+		_operative_one.set_world_environment(_world_environment)
+		if _operative_one.profile != null and _operative_one.get_ability() == null:
+			_operative_one.apply_profile(_operative_one.profile, _world_environment)
+	if _operative_two != null:
+		_operative_two.set_world_environment(_world_environment)
+		if _operative_two.profile != null and _operative_two.get_ability() == null:
+			_operative_two.apply_profile(_operative_two.profile, _world_environment)
 
 	_hud.switch_requested.connect(_on_switch_requested)
 	_hud.ability_requested.connect(_on_ability_requested)
@@ -67,7 +71,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 			return
 
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not _hud.is_touch_hud_enabled():
 		var motion: InputEventMouseMotion = event as InputEventMouseMotion
 		var active_char: PlayerCharacter = _switcher.get_active_character()
 		if active_char != null:

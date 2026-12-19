@@ -9,6 +9,7 @@ signal joystick_updated(vector: Vector2)
 @export var ring_color: Color = Color(0.22, 0.85, 0.96, 0.72)
 @export var knob_color: Color = Color(0.85, 0.96, 1.0, 0.85)
 
+var _is_locked: bool = false
 var _touch_index: int = -1
 var _knob_offset: Vector2 = Vector2.ZERO
 var _output_vector: Vector2 = Vector2.ZERO
@@ -25,14 +26,14 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if _is_locked or not is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		process_touch_event(event)
 
 
 func process_touch_event(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if _is_locked or not is_visible_in_tree():
 		return
 
 	if event is InputEventScreenTouch:
@@ -57,6 +58,16 @@ func is_pressed() -> bool:
 	return _touch_index != -1
 
 
+func set_locked(locked: bool) -> void:
+	_is_locked = locked
+	if locked:
+		reset()
+
+
+func is_locked() -> bool:
+	return _is_locked
+
+
 func reset() -> void:
 	var had_output: bool = _output_vector != Vector2.ZERO or _knob_offset != Vector2.ZERO
 	_touch_index = -1
@@ -67,10 +78,16 @@ func reset() -> void:
 	queue_redraw()
 
 
+func _get_effective_radius() -> float:
+	if size.x > 0.0 and size.y > 0.0:
+		return maxf(minf(max_radius, minf(size.x, size.y) * 0.45), 1.0)
+	return maxf(max_radius, 1.0)
+
+
 func _update_from_global_position(global_pos: Vector2) -> void:
 	var center: Vector2 = get_global_rect().get_center()
 	var delta: Vector2 = global_pos - center
-	var radius: float = maxf(max_radius, 1.0)
+	var radius: float = _get_effective_radius()
 	_knob_offset = delta.limit_length(radius)
 
 	var normalized: Vector2 = _knob_offset / radius
@@ -87,7 +104,8 @@ func _update_from_global_position(global_pos: Vector2) -> void:
 
 func _draw() -> void:
 	var center: Vector2 = size * 0.5
-	var radius: float = minf(max_radius, minf(size.x, size.y) * 0.45)
+	var radius: float = _get_effective_radius()
 	draw_circle(center, radius, base_color)
 	draw_arc(center, radius, 0.0, TAU, 48, ring_color, 3.0, true)
 	draw_circle(center + _knob_offset, radius * 0.36, knob_color)
+

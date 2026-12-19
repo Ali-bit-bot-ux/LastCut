@@ -21,3 +21,4 @@ func trigger() -> void:
 
 func deactivate(_immediate: bool = false) -> void:
 	is_active = false
+

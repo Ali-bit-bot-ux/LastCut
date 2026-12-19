@@ -44,14 +44,15 @@ func trigger() -> void:
 
 func deactivate(immediate: bool = false) -> void:
 	var was_active: bool = is_active
+	var had_tween: bool = _saturation_tween != null and _saturation_tween.is_valid()
 	is_active = false
 	_restore_clue_overlays()
 	_kill_saturation_tween()
 
-	if _world_environment != null and _world_environment.environment != null:
+	if _world_environment != null and _world_environment.environment != null and (was_active or had_tween):
 		if immediate:
 			_world_environment.environment.adjustment_saturation = _base_saturation
-		elif was_active:
+		else:
 			_tween_saturation(_base_saturation)
 
 	if was_active:
@@ -124,3 +125,4 @@ func _tween_saturation(target: float) -> void:
 	_saturation_tween.set_trans(Tween.TRANS_SINE)
 	_saturation_tween.set_ease(Tween.EASE_IN_OUT)
 	_saturation_tween.tween_property(env, "adjustment_saturation", target, transition_duration)
+

@@ -120,3 +120,4 @@ func test_input_actions_registered_idempotently() -> void:
 	assert_true(InputMap.has_action(InputActions.USE_ABILITY))
 	assert_true(InputMap.has_action(InputActions.TOGGLE_TOUCH_HUD))
 	assert_true(InputMap.has_action(InputActions.RELEASE_MOUSE))
+

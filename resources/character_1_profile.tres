@@ -11,3 +11,4 @@ aim_stability = 0.95
 melee_damage = 20.0
 max_health = 90.0
 ability_type = 1
+

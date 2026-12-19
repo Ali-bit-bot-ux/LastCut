@@ -144,6 +144,16 @@ func test_hud_bind_character_and_touch_toggle_and_lock() -> void:
 	assert_true(_hud.get_ability_button().disabled)
 	assert_eq(joy.get_output_vector(), Vector2.ZERO, "Locking controls must reset joystick.")
 
+	# New touches while locked must be ignored by both TouchJoystick and TouchLookArea
+	var look_area: TouchLookArea = _hud.get_touch_look_area()
+	var look_pos: Vector2 = look_area.get_global_rect().position + Vector2(80.0, 120.0)
+	joy.process_touch_event(_make_touch(4, center, true))
+	joy.process_touch_event(_make_drag(4, center + Vector2(55.0, 0.0), Vector2(55.0, 0.0)))
+	look_area.process_touch_event(_make_touch(5, look_pos, true))
+	look_area.process_touch_event(_make_drag(5, look_pos + Vector2(30.0, -10.0), Vector2(30.0, -10.0)))
+	assert_eq(joy.get_output_vector(), Vector2.ZERO, "Locked joystick must ignore new touches.")
+	assert_eq(_look_deltas.size(), 0, "Locked look area must ignore new touches.")
+
 	_hud.set_controls_locked(false)
 	assert_false(_hud.get_switch_button().disabled)
 	assert_false(_hud.get_ability_button().disabled)
@@ -153,9 +163,13 @@ func test_hud_bind_character_and_touch_toggle_and_lock() -> void:
 	var ability_2: StubPulseAbility = StubPulseAbility.new()
 	add_child(ability_2)
 	_hud.bind_character(p2, ability_2)
+	assert_eq(ability_1.state_changed.get_connections().size(), 0, "Old ability state_changed must disconnect on rebind.")
+	assert_eq(ability_1.feedback_triggered.get_connections().size(), 0, "Old ability feedback_triggered must disconnect on rebind.")
 	assert_true(_hud.get_character_name_text().contains(p2.display_name))
 	ability_2.trigger()
 	assert_true(_hud.get_feedback_text().contains("импульс"), "HUD must display feedback from StubPulseAbility.")
+	ability_1.feedback_triggered.emit("stale")
+	assert_true(_hud.get_feedback_text().contains("импульс"), "Disconnected old ability must not overwrite HUD feedback.")
 
 	ability_1.queue_free()
 	ability_2.queue_free()

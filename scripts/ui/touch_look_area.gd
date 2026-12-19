@@ -3,6 +3,7 @@ extends Control
 
 signal look_dragged(relative: Vector2)
 
+var _is_locked: bool = false
 var _touch_index: int = -1
 var _excluded_controls: Array[Control] = []
 
@@ -17,7 +18,7 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if _is_locked or not is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		process_touch_event(event)
@@ -29,7 +30,7 @@ func register_excluded_control(ctrl: Control) -> void:
 
 
 func process_touch_event(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if _is_locked or not is_visible_in_tree():
 		return
 
 	if event is InputEventScreenTouch:
@@ -49,8 +50,19 @@ func reset() -> void:
 	_touch_index = -1
 
 
+func set_locked(locked: bool) -> void:
+	_is_locked = locked
+	if locked:
+		reset()
+
+
+func is_locked() -> bool:
+	return _is_locked
+
+
 func _is_point_excluded(global_pos: Vector2) -> bool:
 	for ctrl: Control in _excluded_controls:
 		if is_instance_valid(ctrl) and ctrl.is_visible_in_tree() and ctrl.get_global_rect().has_point(global_pos):
 			return true
 	return false
+

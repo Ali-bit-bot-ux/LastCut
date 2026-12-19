@@ -75,6 +75,12 @@ func apply_profile(new_profile: CharacterProfile, world_env: WorldEnvironment = 
 		_ability.setup(self, _world_environment)
 
 
+func set_world_environment(world_env: WorldEnvironment) -> void:
+	_world_environment = world_env
+	if _ability != null and is_instance_valid(_ability):
+		_ability.setup(self, _world_environment)
+
+
 func set_active(active: bool) -> void:
 	_is_active = active
 	if _visual_body != null:
@@ -167,3 +173,4 @@ func _apply_operative_tint(ability_type: AbilityTypes.Type) -> void:
 			mat.albedo_color = Color(0.55, 0.55, 0.58, 1.0)
 	mat.roughness = 0.55
 	_body_mesh.material_override = mat
+

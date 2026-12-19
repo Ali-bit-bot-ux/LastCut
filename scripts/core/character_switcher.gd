@@ -52,8 +52,9 @@ func setup(characters: Array[PlayerCharacter], initial_index: int = 0) -> void:
 			ch.set_active(i == _active_index)
 
 	var active_char: PlayerCharacter = _characters[_active_index]
-	_attach_camera_to_character(active_char)
-	switch_completed.emit(active_char, _active_index)
+	if is_instance_valid(active_char):
+		_attach_camera_to_character(active_char)
+		switch_completed.emit(active_char, _active_index)
 
 
 func switch_to_next() -> bool:
@@ -71,7 +72,7 @@ func switch_to_index(target_index: int) -> bool:
 	if target_index == _active_index:
 		return false
 
-	var from_char: PlayerCharacter = _characters[_active_index] if _active_index >= 0 else null
+	var from_char: PlayerCharacter = _characters[_active_index] if (_active_index >= 0 and _active_index < _characters.size()) else null
 	var to_char: PlayerCharacter = _characters[target_index]
 	if from_char == null or not is_instance_valid(from_char) or not is_instance_valid(to_char):
 		return false

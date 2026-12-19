@@ -46,3 +46,4 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 [node name="CameraMount" type="Marker3D" parent="HeadPivot"]
 
 [node name="AbilitySlot" type="Node" parent="."]
+

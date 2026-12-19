@@ -1,6 +1,6 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 2 — Шаг 9 завершён, выполняется Шаг 10
+## Текущий статус: Milestone 2 — Шаг 10 завершён, выполняется Шаг 11
 
 ### Milestone 1 (завершён и запушен в `origin/main`)
 - [x] Шаги 1–7: фундамент, профили, способности, контроллер, мультитач-HUD, GTA 5 `CharacterSwitcher`, CSG-арена, ревью (24/24 passed)
@@ -9,8 +9,8 @@
 - [x] Шаг 0: Пуш Milestone 1 в `https://github.com/Ali-bit-bot-ux/LastCut` и обновление документации под M2
 - [x] Шаг 8: Слот `VisualRoot`, профили Виктора и Дэна (`character_id`) и разделение `Q`/`E`
 - [x] Шаг 9: Система `Interactable` — щиток (Виктор), заклинившая дверь (Дэн), целевой кейс и HUD-промпт/кнопка
-- [/] Шаг 10: `GuardAI` FSM (`PATROL -> SUSPICIOUS -> DISTRACTED -> ALERT`), `NavigationAgent3D`, конус зрения и 3D-индикатор
-- [ ] Шаг 11: Способность Дэна «Блеф» (`BluffAbility`) вместо заглушки и сохранение `DISTRACTED` при переключении
+- [x] Шаг 10: `GuardAI` FSM (`PATROL -> SUSPICIOUS -> DISTRACTED -> ALERT`), `NavigationAgent3D`, конус зрения и 3D-индикатор
+- [/] Шаг 11: Способность Дэна «Блеф» (`BluffAbility`) вместо заглушки и сохранение `DISTRACTED` при переключении
 - [ ] Шаг 12: Расширение CSG-сцены («Причал №4») и end-to-end интеграция полного цикла дуэта
 - [ ] Шаг 13: Независимое код-ревью M2, финальная проверка, merge в `main` и push в GitHub
 
@@ -21,3 +21,4 @@
 - Milestone 1 успешно смержен в `main` и запушен в `https://github.com/Ali-bit-bot-ux/LastCut`.
 - Шаг 8 проверен: `--import` и `--script res://tests/run_tests.gd` (25/25 passed, 0 ошибок). `VisualRoot` изолирует меши; добавлены `character_id` (`victor`/`dan`) и разделение `Q`/`E`.
 - Шаг 9 проверен: `--import` и `--script res://tests/run_tests.gd` (29/29 passed, 0 ошибок). Реализованы `Interactable`, `ElectricPanelInteractable` (только `victor`), `JammedDoorInteractable` (только `dan`), `TargetCaseInteractable`, `SecurityCameraProp`, фокус игрока и кнопка/подсказка в `GameHUD`.
+- Шаг 10 проверен: `--import` и `--script res://tests/run_tests.gd` (33/33 passed, 0 ошибок). Выровнены `cell_size = 0.25`, `cell_height = 0.25`, `agent_max_climb = 0.25`, `agent_radius = 0.5` в `NavMeshBuilder` для полного отсутствия предупреждений навигации.

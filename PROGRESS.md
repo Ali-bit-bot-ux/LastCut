@@ -1,6 +1,13 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 2 завершён (39/39 автотестов, 0 ошибок/предупреждений)
+## Текущий статус: Milestone 2.5 завершён (43/43 автотестов, 0 ошибок/предупреждений)
+
+### Milestone 2.5 (баланс, UX и подготовка PBR-текстур)
+- [x] Шаг 14: PBR-текстуры разложены по `assets/textures/{asphalt,brick,concrete,metal}/` (15 `.jpg`: только `Color`, `Roughness`, `NormalGL`), удалён `Metal025_1K-JPG_Metalness.jpg` и `.tmp_tex/`, обновлены `SPEC.md`/`PLAN.md`/`AGENTS.md`
+- [x] Шаг 15: Плавная шкала подозрительности `suspicion` (`0.0 -> 1.0`, `~2.4 с`, `suspicion_changed`, 3D-полоска `SuspicionBarBg`/`SuspicionBarFill` + текстовый индикатор с `%`) в `GuardAI` (40/40 passed, 0 ошибок)
+- [x] Шаг 16: «Блеф» Дэна — радиус `7 м`, работа в `PATROL`/`SUSPICIOUS` со сбросом подозрительности в 0, `availability_changed`, подсветка кнопки и «Блеф доступен» в `GameHUD` (42/42 passed, 0 ошибок)
+- [x] Шаг 17: Трёхцветная подсветка в «Холодном расчёте» Виктора (янтарный — улики/интерактив, красный — охрана, холодный голубой — напарник, дедупликация по `instance_id`, исключение активного владельца и `Label3D`) (43/43 passed, 0 ошибок)
+- [x] Шаг 18: Независимое ревью (`APPROVE`), точечные правки, финальная проверка, merge в `main` и push в GitHub
 
 ### Milestone 1 (завершён и запушен в `origin/main`)
 - [x] Шаги 1–7: фундамент, профили, способности, контроллер, мультитач-HUD, GTA 5 `CharacterSwitcher`, CSG-арена, ревью (24/24 passed)
@@ -17,7 +24,8 @@
 ## Решения и заметки
 - Обнаружен установленный бинарник Godot `4.7.2.stable.official` по пути `D:\User\Загрузки\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`.
 - В Godot 4.7 добавлен встроенный класс `VirtualJoystick`, поэтому наш джойстик назван `TouchJoystick` (`res://scripts/ui/virtual_joystick.gd`).
-- `WorldEnvironment` пост-процессинг обесцвечивает также HDR-оверлей улик до ярко-светлого силуэта; цветная подсветка поверх ЧБ оставлена на отдельный проход/шейдер при необходимости.
+- `WorldEnvironment` пост-процессинг обесцвечивает также HDR-оверлей улик/охраны/напарника до оттенков разной яркости; для сохранения насыщенных 3 цветов поверх ЧБ на устройстве понадобится отдельный `SubViewport`/шейдер (отмечено в ревью M2.5 как non-blocking visual follow-up).
+- Незакоммиченные пользовательские материалы в `resources/materials/` (`mat_*.tres`) не затрагивались и оставлены в рабочем каталоге.
 - Milestone 1 успешно смержен в `main` и запушен в `https://github.com/Ali-bit-bot-ux/LastCut`.
 - Шаг 8 проверен: `--import` и `--script res://tests/run_tests.gd` (25/25 passed, 0 ошибок). `VisualRoot` изолирует меши; добавлены `character_id` (`victor`/`dan`) и разделение `Q`/`E`.
 - Шаг 9 проверен: `--import` и `--script res://tests/run_tests.gd` (29/29 passed, 0 ошибок). Реализованы `Interactable`, `ElectricPanelInteractable` (только `victor`), `JammedDoorInteractable` (только `dan`), `TargetCaseInteractable`, `SecurityCameraProp`, фокус игрока и кнопка/подсказка в `GameHUD`.

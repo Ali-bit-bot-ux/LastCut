@@ -187,3 +187,98 @@ func test_inactive_deactivate_does_not_clobber_saturation() -> void:
 	ability.deactivate(true)
 	assert_approx(_world_env.environment.adjustment_saturation, 0.35, 0.001, "Inactive immediate deactivate must not overwrite saturation.")
 
+
+func test_cold_calculation_highlights_clues_interactables_guards_and_ally_by_color() -> void:
+	var player_scene: PackedScene = load("res://scenes/player_character.tscn") as PackedScene
+	var guard_scene: PackedScene = load("res://scenes/guard.tscn") as PackedScene
+	var door_scene: PackedScene = load("res://scenes/jammed_door.tscn") as PackedScene
+	var panel_scene: PackedScene = load("res://scenes/electric_panel.tscn") as PackedScene
+	assert_not_null(door_scene, "jammed_door.tscn must exist.")
+	assert_not_null(panel_scene, "electric_panel.tscn must exist.")
+	var p1: CharacterProfile = load("res://resources/character_1_profile.tres") as CharacterProfile
+	var p2: CharacterProfile = load("res://resources/character_2_profile.tres") as CharacterProfile
+
+	var victor: PlayerCharacter = player_scene.instantiate() as PlayerCharacter
+	victor.position = Vector3(0.0, 0.0, 4.0)
+	_fixture_root.add_child(victor)
+	victor.apply_profile(p1, _world_env)
+	victor.set_active(false)
+
+	var dan: PlayerCharacter = player_scene.instantiate() as PlayerCharacter
+	dan.position = Vector3(4.0, 0.0, 4.0)
+	_fixture_root.add_child(dan)
+	dan.apply_profile(p2, _world_env)
+	dan.set_active(false)
+
+	var guard: GuardAI = guard_scene.instantiate() as GuardAI
+	guard.position = Vector3(0.0, 0.0, -3.0)
+	_fixture_root.add_child(guard)
+
+	var clue: Node3D = _spawn_clue(Vector3(-3.0, 0.5, 0.0))
+	var door: Interactable = door_scene.instantiate() as Interactable
+	door.position = Vector3(3.0, 0.0, -3.0)
+	_fixture_root.add_child(door)
+
+	var panel: Interactable = panel_scene.instantiate() as Interactable
+	panel.position = Vector3(-3.0, 1.3, -3.0)
+	_fixture_root.add_child(panel)
+
+	var clue_mesh: MeshInstance3D = _find_first_mesh(clue)
+	var door_mesh: MeshInstance3D = _find_first_mesh(door)
+	var panel_mesh: MeshInstance3D = _find_first_mesh(panel)
+	var guard_mesh: MeshInstance3D = _find_first_mesh(guard.get_visual_root())
+	var guard_label: Label3D = guard.get_node_or_null("StateIndicator/StateLabel3D") as Label3D
+	var dan_mesh: MeshInstance3D = _find_first_mesh(dan.get_visual_root())
+	var victor_mesh: MeshInstance3D = _find_first_mesh(victor.get_visual_root())
+
+	assert_not_null(clue_mesh)
+	assert_not_null(door_mesh)
+	assert_not_null(panel_mesh)
+	assert_not_null(guard_mesh)
+	assert_not_null(guard_label)
+	assert_not_null(dan_mesh)
+	assert_not_null(victor_mesh)
+	assert_true(panel.is_in_group(&"clue") and panel.is_in_group(&"interactable"), "ElectricPanel must be dual-group.")
+
+	var ability: ColdCalculationAbility = victor.get_ability() as ColdCalculationAbility
+	assert_not_null(ability)
+	ability.transition_duration = 0.08
+	ability.trigger()
+
+	# Clues & interactables -> amber / yellow
+	for m: MeshInstance3D in [clue_mesh, door_mesh, panel_mesh]:
+		var mat: StandardMaterial3D = m.material_overlay as StandardMaterial3D
+		assert_not_null(mat, "Clue/interactable must receive overlay.")
+		if mat != null:
+			assert_true(mat.no_depth_test)
+			var c: Color = mat.albedo_color
+			assert_true(c.r > 0.8 and c.g > 0.5 and c.r > c.b * 3.0 and c.g > c.b * 2.0, "Clue/interactable overlay must be amber/yellow, got: %s" % str(c))
+
+	# Guard -> red, and Label3D stays clean
+	var g_mat: StandardMaterial3D = guard_mesh.material_overlay as StandardMaterial3D
+	assert_not_null(g_mat, "Guard VisualRoot must receive overlay.")
+	if g_mat != null:
+		assert_true(g_mat.no_depth_test)
+		var gc: Color = g_mat.albedo_color
+		assert_true(gc.r > 0.8 and gc.r > gc.g * 3.0 and gc.r > gc.b * 3.0, "Guard overlay must be red, got: %s" % str(gc))
+	assert_eq(guard_label.material_overlay, null, "Guard StateLabel3D must not receive material_overlay.")
+
+	# Inactive teammate Dan -> cold cyan/white; active owner Victor -> NOT highlighted
+	var a_mat: StandardMaterial3D = dan_mesh.material_overlay as StandardMaterial3D
+	assert_not_null(a_mat, "Teammate VisualRoot must receive overlay.")
+	if a_mat != null:
+		assert_true(a_mat.no_depth_test)
+		var ac: Color = a_mat.albedo_color
+		assert_true(ac.b > ac.r and ac.g > ac.r and ac.b > 0.8, "Ally overlay must be cold cyan/white, got: %s" % str(ac))
+	assert_eq(victor_mesh.material_overlay, null, "Active owner Victor must not be highlighted.")
+
+	# Distinct material instances per category
+	assert_ne(clue_mesh.material_overlay, guard_mesh.material_overlay)
+	assert_ne(clue_mesh.material_overlay, dan_mesh.material_overlay)
+	assert_ne(guard_mesh.material_overlay, dan_mesh.material_overlay)
+
+	# Deactivate clears every overlay cleanly (including dual-group panel)
+	ability.deactivate(true)
+	for m: MeshInstance3D in [clue_mesh, door_mesh, panel_mesh, guard_mesh, dan_mesh, victor_mesh]:
+		assert_eq(m.material_overlay, null, "All overlays must clear cleanly on deactivate.")
+

@@ -26,6 +26,8 @@ signal touch_hud_toggled(enabled: bool)
 var _touch_hud_enabled: bool = false
 var _controls_locked: bool = false
 var _has_interaction_target: bool = false
+var _ability_highlighted: bool = false
+var _ability_hint_text: String = ""
 var _bound_ability: CharacterAbility = null
 var _feedback_tween: Tween = null
 
@@ -73,13 +75,11 @@ func bind_character(profile: CharacterProfile, ability: CharacterAbility) -> voi
 	_bound_ability = ability
 	if _bound_ability != null and is_instance_valid(_bound_ability):
 		_bound_ability.state_changed.connect(_on_ability_state_changed)
+		_bound_ability.availability_changed.connect(_on_ability_availability_changed)
 		_bound_ability.feedback_triggered.connect(_on_ability_feedback_triggered)
-		_ability_button.text = "[Q] %s" % _bound_ability.get_ability_name()
-		_ability_status_label.text = "Способность: %s (%s)" % [
-			_bound_ability.get_ability_name(),
-			_bound_ability.get_status_text(),
-		]
+		_apply_ability_availability(_bound_ability.is_target_available(), _bound_ability.get_availability_hint())
 	else:
+		_apply_ability_availability(false, "")
 		_ability_button.text = "[Q] Способность"
 		_ability_status_label.text = "Способность: нет"
 
@@ -167,6 +167,14 @@ func get_ability_button() -> Button:
 	return _ability_button
 
 
+func is_ability_highlighted() -> bool:
+	return _ability_highlighted
+
+
+func get_ability_hint_text() -> String:
+	return _ability_hint_text
+
+
 func get_character_name_text() -> String:
 	return _character_name_label.text if _character_name_label != null else ""
 
@@ -179,9 +187,15 @@ func _unbind_ability() -> void:
 	if _bound_ability != null and is_instance_valid(_bound_ability):
 		if _bound_ability.state_changed.is_connected(_on_ability_state_changed):
 			_bound_ability.state_changed.disconnect(_on_ability_state_changed)
+		if _bound_ability.availability_changed.is_connected(_on_ability_availability_changed):
+			_bound_ability.availability_changed.disconnect(_on_ability_availability_changed)
 		if _bound_ability.feedback_triggered.is_connected(_on_ability_feedback_triggered):
 			_bound_ability.feedback_triggered.disconnect(_on_ability_feedback_triggered)
 	_bound_ability = null
+	_ability_highlighted = false
+	_ability_hint_text = ""
+	if _ability_button != null:
+		_ability_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 
 func _kill_feedback_tween() -> void:
@@ -214,12 +228,44 @@ func _on_toggle_touch_button_pressed() -> void:
 	toggle_touch_hud()
 
 
-func _on_ability_state_changed(_is_active: bool, status_text: String) -> void:
-	if _bound_ability != null and is_instance_valid(_bound_ability):
+func _apply_ability_availability(is_available: bool, hint_text: String) -> void:
+	_ability_highlighted = is_available
+	_ability_hint_text = hint_text if is_available else ""
+	if _ability_button != null:
+		if is_available:
+			_ability_button.modulate = Color(1.0, 0.92, 0.35, 1.0)
+			var abil_name: String = _bound_ability.get_ability_name() if _bound_ability != null else "Способность"
+			_ability_button.text = "[Q] %s — %s" % [abil_name, hint_text] if not hint_text.is_empty() else "[Q] %s" % abil_name
+		else:
+			_ability_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
+			var abil_name: String = _bound_ability.get_ability_name() if _bound_ability != null else "Способность"
+			_ability_button.text = "[Q] %s" % abil_name
+	_update_ability_status_label()
+
+
+func _update_ability_status_label(status_override: String = "") -> void:
+	if _ability_status_label == null or _bound_ability == null or not is_instance_valid(_bound_ability):
+		return
+	var status_text: String = status_override if not status_override.is_empty() else _bound_ability.get_status_text()
+	if _ability_highlighted and not _bound_ability.is_active and not _ability_hint_text.is_empty():
+		_ability_status_label.text = "Способность: %s (%s • %s)" % [
+			_bound_ability.get_ability_name(),
+			status_text,
+			_ability_hint_text,
+		]
+	else:
 		_ability_status_label.text = "Способность: %s (%s)" % [
 			_bound_ability.get_ability_name(),
 			status_text,
 		]
+
+
+func _on_ability_state_changed(_is_active: bool, status_text: String) -> void:
+	_update_ability_status_label(status_text)
+
+
+func _on_ability_availability_changed(is_available: bool, hint_text: String) -> void:
+	_apply_ability_availability(is_available, hint_text)
 
 
 func _on_ability_feedback_triggered(message: String) -> void:

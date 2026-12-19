@@ -69,22 +69,110 @@ func _spawn_player(profile_path: String, pos: Vector3) -> PlayerCharacter:
 
 func test_bluff_out_of_range_and_alert_guard_rejected() -> void:
 	var guard: GuardAI = _spawn_guard(Vector3(0.0, 0.0, 0.0))
-	var dan: PlayerCharacter = _spawn_player(PROFILE_2_PATH, Vector3(0.0, 0.0, 5.2))
+	var dan: PlayerCharacter = _spawn_player(PROFILE_2_PATH, Vector3(0.0, 0.0, 7.8))
 	dan.set_active(true)
+	var bluff: BluffAbility = dan.get_ability() as BluffAbility
+	assert_approx(bluff.bluff_radius, 7.0, 0.001, "Default Bluff radius must be 7.0m.")
 
-	# Too far (> 4.0m)
+	# Too far (> 7.0m)
 	dan.trigger_ability()
-	assert_eq(guard.get_state(), GuardAI.State.PATROL, "Bluff beyond 4m must not distract guard.")
+	assert_eq(guard.get_state(), GuardAI.State.PATROL, "Bluff beyond 7m must not distract guard.")
 
-	# Move close, escalate guard to ALERT via front sight
-	dan.global_position = Vector3(0.0, 0.0, -2.5)
-	guard.suspicion_to_alert_time = 0.15
+	# 5.8m (formerly out of 4m range) must succeed at 7.0m radius
+	dan.global_position = Vector3(0.0, 0.0, 5.8)
+	await wait_physics_frames(2)
+	dan.trigger_ability()
+	assert_eq(guard.get_state(), GuardAI.State.DISTRACTED, "Bluff at 5.8m must succeed with 7m radius.")
+
+	# Fresh guard in ALERT must reject Bluff
+	var alert_guard: GuardAI = _spawn_guard(Vector3(12.0, 0.0, 0.0))
+	alert_guard.suspicion_to_alert_time = 0.15
+	dan.global_position = Vector3(12.0, 0.0, -2.5)
 	await wait_seconds(0.28)
-	assert_eq(guard.get_state(), GuardAI.State.ALERT)
+	assert_eq(alert_guard.get_state(), GuardAI.State.ALERT)
 
 	# Bluff must fail against ALERT guard
 	dan.trigger_ability()
-	assert_eq(guard.get_state(), GuardAI.State.ALERT, "Bluff must fail against ALERT guard.")
+	assert_eq(alert_guard.get_state(), GuardAI.State.ALERT, "Bluff must fail against ALERT guard.")
+
+
+func test_bluff_works_in_suspicious_state_and_resets_suspicion() -> void:
+	var guard: GuardAI = _spawn_guard(Vector3(0.0, 0.0, 0.0))
+	guard.suspicion_to_alert_time = 1.2
+	guard.vision_range = 9.0
+	var dan: PlayerCharacter = _spawn_player(PROFILE_2_PATH, Vector3(0.0, 0.0, -5.5))
+	dan.set_active(true)
+
+	await wait_seconds(0.45)
+	assert_eq(guard.get_state(), GuardAI.State.SUSPICIOUS, "Guard must be SUSPICIOUS before Bluff.")
+	assert_gt(guard.get_suspicion(), 0.25, "Guard suspicion must have accumulated.")
+
+	dan.trigger_ability()
+	assert_eq(guard.get_state(), GuardAI.State.DISTRACTED, "Bluff must distract a SUSPICIOUS guard.")
+	assert_approx(guard.get_suspicion(), 0.0, 0.001, "Bluff must reset suspicion to 0.0 immediately.")
+	assert_gt(guard.get_distraction_time_left(), 14.0, "Bluff must distract for 15 seconds.")
+
+
+func test_bluff_availability_detection_and_hud_highlight() -> void:
+	var hud_scene: PackedScene = load("res://scenes/hud.tscn") as PackedScene
+	var hud: GameHUD = hud_scene.instantiate() as GameHUD
+	_fixture_root.add_child(hud)
+
+	var guard: GuardAI = _spawn_guard(Vector3(0.0, 0.0, 0.0))
+	guard.suspicion_to_alert_time = 1.2
+	guard.vision_range = 9.0
+	var dan: PlayerCharacter = _spawn_player(PROFILE_2_PATH, Vector3(0.0, 0.0, 8.5))
+	var victor: PlayerCharacter = _spawn_player(PROFILE_1_PATH, Vector3(-12.0, 0.0, 12.0))
+	dan.set_active(true)
+	var bluff: BluffAbility = dan.get_ability() as BluffAbility
+	hud.bind_character(dan.profile, bluff)
+
+	# Out of range (8.5m > 7.0m)
+	await wait_process_frames(2)
+	assert_false(bluff.is_target_available(), "Bluff must not be available at 8.5m.")
+	assert_false(hud.is_ability_highlighted(), "HUD button must not be highlighted out of range.")
+
+	# Inside range (6.2m <= 7.0m) against PATROL guard
+	dan.global_position = Vector3(0.0, 0.0, 6.2)
+	await wait_process_frames(2)
+	assert_true(bluff.is_target_available(), "Bluff must be available at 6.2m against PATROL guard.")
+	assert_true(hud.is_ability_highlighted(), "HUD button must highlight when Bluff is available.")
+	assert_true(hud.get_ability_hint_text().contains("Блеф доступен"), "HUD hint must say 'Блеф доступен'.")
+	assert_true(hud.get_ability_button().text.contains("Блеф доступен"), "Ability button text must show 'Блеф доступен'.")
+
+	# Inside range against SUSPICIOUS guard -> still available
+	dan.global_position = Vector3(0.0, 0.0, -5.5)
+	await wait_seconds(0.25)
+	assert_eq(guard.get_state(), GuardAI.State.SUSPICIOUS)
+	assert_true(bluff.is_target_available(), "Bluff must stay available while guard is SUSPICIOUS.")
+	assert_true(hud.is_ability_highlighted())
+
+	# Trigger Bluff -> guard becomes DISTRACTED -> no longer newly bluffable
+	dan.trigger_ability()
+	assert_eq(guard.get_state(), GuardAI.State.DISTRACTED)
+	assert_false(bluff.is_target_available(), "Already DISTRACTED guard must not keep Bluff prompt highlighted.")
+	assert_false(hud.is_ability_highlighted(), "HUD highlight must clear once guard is DISTRACTED.")
+
+	# ALERT guard must not highlight Bluff
+	var guard2: GuardAI = _spawn_guard(Vector3(12.0, 0.0, 0.0))
+	guard2.suspicion_to_alert_time = 0.12
+	dan.global_position = Vector3(12.0, 0.0, -3.0)
+	await wait_seconds(0.25)
+	assert_eq(guard2.get_state(), GuardAI.State.ALERT)
+	assert_false(bluff.is_target_available(), "ALERT guard must not highlight Bluff.")
+	assert_false(hud.is_ability_highlighted())
+
+	# Rebinding HUD to Victor clears highlight cleanly even if Dan stands near a PATROL guard
+	var guard3: GuardAI = _spawn_guard(Vector3(-12.0, 0.0, 0.0))
+	dan.global_position = Vector3(-12.0, 0.0, 4.0)
+	await wait_process_frames(2)
+	assert_true(bluff.is_target_available())
+	assert_true(hud.is_ability_highlighted())
+
+	hud.bind_character(victor.profile, victor.get_ability())
+	assert_false(hud.is_ability_highlighted(), "Rebinding HUD to Victor must clear Bluff highlight.")
+	assert_eq(bluff.availability_changed.get_connections().size(), 0, "Old ability availability_changed must disconnect.")
+	assert_eq(guard3.get_state(), GuardAI.State.PATROL)
 
 
 func test_bluff_persists_after_switch_to_victor_and_ignores_rear() -> void:

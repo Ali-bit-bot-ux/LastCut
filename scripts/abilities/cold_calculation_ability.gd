@@ -8,17 +8,38 @@ const TARGET_SATURATION: float = 0.05
 
 var _base_saturation: float = 1.0
 var _saturation_tween: Tween = null
-var _highlight_material: StandardMaterial3D = null
+var _clue_material: StandardMaterial3D = null
+var _guard_material: StandardMaterial3D = null
+var _ally_material: StandardMaterial3D = null
 var _saved_overlays: Array[Dictionary] = []
 
 
 func _init() -> void:
-	_highlight_material = StandardMaterial3D.new()
-	_highlight_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_highlight_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_highlight_material.no_depth_test = true
-	_highlight_material.render_priority = 10
-	_highlight_material.albedo_color = Color(0.35, 2.2, 2.8, 0.78)
+	_clue_material = _create_overlay_material(Color(1.65, 1.15, 0.08, 0.82))
+	_guard_material = _create_overlay_material(Color(1.80, 0.12, 0.10, 0.85))
+	_ally_material = _create_overlay_material(Color(0.60, 1.35, 1.75, 0.82))
+
+
+func _create_overlay_material(color: Color) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.no_depth_test = true
+	mat.render_priority = 10
+	mat.albedo_color = color
+	return mat
+
+
+func get_clue_highlight_material() -> StandardMaterial3D:
+	return _clue_material
+
+
+func get_guard_highlight_material() -> StandardMaterial3D:
+	return _guard_material
+
+
+func get_ally_highlight_material() -> StandardMaterial3D:
+	return _ally_material
 
 
 func setup(owner_node: Node3D, world_env: WorldEnvironment) -> void:
@@ -46,7 +67,7 @@ func deactivate(immediate: bool = false) -> void:
 	var was_active: bool = is_active
 	var had_tween: bool = _saturation_tween != null and _saturation_tween.is_valid()
 	is_active = false
-	_restore_clue_overlays()
+	_restore_overlays()
 	_kill_saturation_tween()
 
 	if _world_environment != null and _world_environment.environment != null and (was_active or had_tween):
@@ -61,7 +82,7 @@ func deactivate(immediate: bool = false) -> void:
 
 func _activate() -> void:
 	is_active = true
-	_apply_clue_overlays()
+	_apply_overlays()
 	_kill_saturation_tween()
 
 	if _world_environment != null and _world_environment.environment != null:
@@ -71,27 +92,42 @@ func _activate() -> void:
 	state_changed.emit(true, get_status_text())
 
 
-func _apply_clue_overlays() -> void:
-	_restore_clue_overlays()
+func _apply_overlays() -> void:
+	_restore_overlays()
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return
 
-	var clues: Array[Node] = tree.get_nodes_in_group(CLUE_GROUP)
-	for clue_node: Node in clues:
-		if not is_instance_valid(clue_node):
+	var visited_ids: Dictionary = {}
+	_apply_category_overlay(tree.get_nodes_in_group(GuardAI.GUARD_GROUP), _guard_material, visited_ids)
+	_apply_category_overlay(tree.get_nodes_in_group(PlayerCharacter.OPERATIVE_GROUP), _ally_material, visited_ids)
+	_apply_category_overlay(tree.get_nodes_in_group(CLUE_GROUP), _clue_material, visited_ids)
+	_apply_category_overlay(tree.get_nodes_in_group(Interactable.INTERACTABLE_GROUP), _clue_material, visited_ids)
+
+
+func _apply_category_overlay(nodes: Array[Node], mat: StandardMaterial3D, visited_ids: Dictionary) -> void:
+	for target_node: Node in nodes:
+		if not is_instance_valid(target_node) or target_node == _owner_node:
 			continue
+		var scope_node: Node = target_node
+		var visual_root: Node = target_node.get_node_or_null("VisualRoot")
+		if visual_root != null:
+			scope_node = visual_root
 		var geometries: Array[GeometryInstance3D] = []
-		_collect_geometry_instances(clue_node, geometries)
+		_collect_geometry_instances(scope_node, geometries)
 		for geo: GeometryInstance3D in geometries:
+			var inst_id: int = geo.get_instance_id()
+			if visited_ids.has(inst_id):
+				continue
+			visited_ids[inst_id] = true
 			_saved_overlays.append({
 				"node": geo,
 				"overlay": geo.material_overlay,
 			})
-			geo.material_overlay = _highlight_material
+			geo.material_overlay = mat
 
 
-func _restore_clue_overlays() -> void:
+func _restore_overlays() -> void:
 	for entry: Dictionary in _saved_overlays:
 		var node_variant: Variant = entry.get("node")
 		if node_variant != null and is_instance_valid(node_variant) and node_variant is GeometryInstance3D:
@@ -105,7 +141,7 @@ func _restore_clue_overlays() -> void:
 
 
 func _collect_geometry_instances(node: Node, out_list: Array[GeometryInstance3D]) -> void:
-	if node is GeometryInstance3D:
+	if node is GeometryInstance3D and not (node is Label3D):
 		out_list.append(node as GeometryInstance3D)
 	for child: Node in node.get_children():
 		_collect_geometry_instances(child, out_list)

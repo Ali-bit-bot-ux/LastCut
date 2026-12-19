@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/ai/guard_ai.gd" id="1_guard"]
 
@@ -35,6 +35,23 @@ size = Vector3(0.16, 0.14, 0.34)
 radius = 0.16
 height = 0.32
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bar_bg"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.08, 0.09, 0.12, 0.88)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bar_bg"]
+material = SubResource("StandardMaterial3D_bar_bg")
+size = Vector3(0.94, 0.11, 0.03)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bar_fill"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.18, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bar_fill"]
+material = SubResource("StandardMaterial3D_bar_fill")
+size = Vector3(0.9, 0.07, 0.04)
+
 [node name="Guard" type="CharacterBody3D" groups=["guard"]]
 script = ExtResource("1_guard")
 
@@ -70,8 +87,18 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, 0)
 [node name="BeaconMesh" type="MeshInstance3D" parent="StateIndicator"]
 mesh = SubResource("SphereMesh_beacon")
 
+[node name="SuspicionBarBg" type="MeshInstance3D" parent="StateIndicator"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+visible = false
+mesh = SubResource("BoxMesh_bar_bg")
+
+[node name="SuspicionBarFill" type="MeshInstance3D" parent="StateIndicator"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+visible = false
+mesh = SubResource("BoxMesh_bar_fill")
+
 [node name="StateLabel3D" type="Label3D" parent="StateIndicator"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
 billboard = 1
 text = "PATROL"
 font_size = 44

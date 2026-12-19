@@ -3,6 +3,8 @@ extends CharacterBody3D
 
 const GUARD_GROUP: StringName = &"guard"
 const DEFAULT_GRAVITY: float = 18.0
+const SUSPICION_BAR_WIDTH: float = 0.9
+const SUSPICION_BAR_SLOTS: int = 8
 
 enum State {
 	PATROL = 0,
@@ -12,6 +14,7 @@ enum State {
 }
 
 signal state_changed(new_state: State, previous_state: State)
+signal suspicion_changed(suspicion: float)
 signal alert_triggered(target: Node3D)
 
 @export var patrol_speed: float = 2.4
@@ -19,8 +22,8 @@ signal alert_triggered(target: Node3D)
 @export var patrol_wait_time: float = 0.35
 @export var vision_range: float = 9.0
 @export var vision_half_angle_deg: float = 45.0
-@export var suspicion_to_alert_time: float = 1.1
-@export var suspicion_decay_time: float = 1.2
+@export var suspicion_to_alert_time: float = 2.4
+@export var suspicion_decay_time: float = 1.6
 @export var distracted_front_range: float = 5.0
 @export var distracted_front_half_angle_deg: float = 22.0
 @export var patrol_waypoint_paths: Array[NodePath] = []
@@ -29,6 +32,8 @@ signal alert_triggered(target: Node3D)
 @onready var _nav_agent: NavigationAgent3D = $NavigationAgent3D as NavigationAgent3D
 @onready var _vision_ray: RayCast3D = $VisionRay as RayCast3D
 @onready var _beacon_mesh: MeshInstance3D = get_node_or_null("StateIndicator/BeaconMesh") as MeshInstance3D
+@onready var _suspicion_bar_bg: MeshInstance3D = get_node_or_null("StateIndicator/SuspicionBarBg") as MeshInstance3D
+@onready var _suspicion_bar_fill: MeshInstance3D = get_node_or_null("StateIndicator/SuspicionBarFill") as MeshInstance3D
 @onready var _state_label: Label3D = get_node_or_null("StateIndicator/StateLabel3D") as Label3D
 
 var _state: State = State.PATROL
@@ -36,11 +41,13 @@ var _patrol_points: Array[Vector3] = []
 var _waypoint_index: int = 0
 var _wait_timer: float = 0.0
 var _suspicion_timer: float = 0.0
+var _last_emitted_suspicion: float = -1.0
 var _distraction_source: Node3D = null
 var _distraction_time_left: float = 0.0
 var _alert_target: Node3D = null
 var _last_displayed_second: int = -1
 var _indicator_materials: Dictionary = {}
+var _suspicion_fill_material: StandardMaterial3D = null
 var _current_nav_target: Vector3 = Vector3.INF
 var _last_nav_map_iteration: int = -1
 
@@ -99,11 +106,18 @@ func apply_distraction(source: Node3D, duration: float = 15.0) -> bool:
 	velocity.x = 0.0
 	velocity.z = 0.0
 	_set_state(State.DISTRACTED)
+	_emit_suspicion_if_changed()
 	return true
 
 
 func get_state() -> State:
 	return _state
+
+
+func get_suspicion() -> float:
+	if _state == State.ALERT:
+		return 1.0
+	return clampf(_suspicion_timer / maxf(suspicion_to_alert_time, 0.05), 0.0, 1.0)
 
 
 func get_visual_root() -> Node3D:
@@ -129,11 +143,12 @@ func get_alert_target() -> Node3D:
 func _process_patrol(delta: float) -> void:
 	var seen_op: PlayerCharacter = _find_visible_operative(vision_range, vision_half_angle_deg, null)
 	if seen_op != null:
-		_suspicion_timer = delta
+		_suspicion_timer = minf(delta, suspicion_to_alert_time)
 		_alert_target = seen_op
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_set_state(State.SUSPICIOUS)
+		_emit_suspicion_if_changed()
 		return
 
 	if _patrol_points.is_empty() or patrol_speed <= 0.0:
@@ -201,16 +216,24 @@ func _process_suspicious(delta: float) -> void:
 	if seen_op != null:
 		_alert_target = seen_op
 		_face_position(seen_op.global_position, delta)
-		_suspicion_timer += delta
+		_suspicion_timer = minf(_suspicion_timer + delta, suspicion_to_alert_time)
 		if _suspicion_timer >= suspicion_to_alert_time:
 			_set_state(State.ALERT)
+			_emit_suspicion_if_changed()
 			alert_triggered.emit(seen_op)
+		else:
+			_update_indicator_label()
+			_emit_suspicion_if_changed()
 	else:
 		_suspicion_timer -= delta * (suspicion_to_alert_time / maxf(suspicion_decay_time, 0.05))
 		if _suspicion_timer <= 0.0:
 			_suspicion_timer = 0.0
 			_alert_target = null
 			_set_state(State.PATROL)
+			_emit_suspicion_if_changed()
+		else:
+			_update_indicator_label()
+			_emit_suspicion_if_changed()
 
 
 func _process_distracted(delta: float) -> void:
@@ -238,9 +261,11 @@ func _process_distracted(delta: float) -> void:
 	)
 	if intruder != null:
 		_alert_target = intruder
+		_suspicion_timer = suspicion_to_alert_time
 		_distraction_time_left = 0.0
 		_distraction_source = null
 		_set_state(State.ALERT)
+		_emit_suspicion_if_changed()
 		alert_triggered.emit(intruder)
 		return
 
@@ -328,7 +353,9 @@ func _get_state_label_and_color() -> Array[Variant]:
 		State.PATROL:
 			return ["PATROL", Color(0.25, 0.9, 0.45, 1.0)]
 		State.SUSPICIOUS:
-			return ["SUSPICIOUS", Color(1.0, 0.82, 0.18, 1.0)]
+			var ratio: float = get_suspicion()
+			var pct: int = clampi(int(roundf(ratio * 100.0)), 0, 100)
+			return ["SUSPICIOUS [%s] %d%%" % [_format_suspicion_bar(ratio), pct], Color(1.0, 0.82, 0.18, 1.0)]
 		State.DISTRACTED:
 			var sec: int = ceili(maxf(_distraction_time_left, 0.0))
 			return ["DISTRACTED (%ds)" % sec, Color(0.28, 0.82, 1.0, 1.0)]
@@ -337,12 +364,41 @@ func _get_state_label_and_color() -> Array[Variant]:
 	return ["PATROL", Color(0.25, 0.9, 0.45, 1.0)]
 
 
+func _format_suspicion_bar(ratio: float) -> String:
+	var filled: int = clampi(int(roundf(ratio * float(SUSPICION_BAR_SLOTS))), 0, SUSPICION_BAR_SLOTS)
+	return "█".repeat(filled) + "░".repeat(SUSPICION_BAR_SLOTS - filled)
+
+
+func _emit_suspicion_if_changed() -> void:
+	var current: float = get_suspicion()
+	if absf(current - _last_emitted_suspicion) > 0.0005:
+		_last_emitted_suspicion = current
+		suspicion_changed.emit(current)
+
+
+func _update_suspicion_bar() -> void:
+	var show_bar: bool = (_state == State.SUSPICIOUS)
+	if _suspicion_bar_bg != null:
+		_suspicion_bar_bg.visible = show_bar
+	if _suspicion_bar_fill != null:
+		_suspicion_bar_fill.visible = show_bar
+		if show_bar:
+			var ratio: float = get_suspicion()
+			_suspicion_bar_fill.scale.x = maxf(ratio, 0.01)
+			_suspicion_bar_fill.position.x = -SUSPICION_BAR_WIDTH * 0.5 * (1.0 - ratio)
+			if _suspicion_fill_material == null:
+				_suspicion_fill_material = StandardMaterial3D.new()
+				_suspicion_fill_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				_suspicion_bar_fill.material_override = _suspicion_fill_material
+			_suspicion_fill_material.albedo_color = Color(1.0, 0.85, 0.18, 1.0).lerp(Color(1.0, 0.25, 0.18, 1.0), ratio)
+
+
 func _update_indicator_label() -> void:
-	if _state_label == null:
-		return
-	var info: Array[Variant] = _get_state_label_and_color()
-	_state_label.text = str(info[0])
-	_state_label.modulate = info[1] as Color
+	if _state_label != null:
+		var info: Array[Variant] = _get_state_label_and_color()
+		_state_label.text = str(info[0])
+		_state_label.modulate = info[1] as Color
+	_update_suspicion_bar()
 
 
 func _apply_indicator_visuals() -> void:
@@ -361,6 +417,7 @@ func _apply_indicator_visuals() -> void:
 			mat.albedo_color = color
 			_indicator_materials[_state] = mat
 		_beacon_mesh.material_override = mat
+	_update_suspicion_bar()
 
 
 func _load_waypoints_from_paths() -> void:
@@ -371,4 +428,3 @@ func _load_waypoints_from_paths() -> void:
 			loaded.append((node as Node3D).global_position)
 	if not loaded.is_empty():
 		set_patrol_points(loaded)
-

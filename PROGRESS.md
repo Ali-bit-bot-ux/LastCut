@@ -1,6 +1,13 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 2 завершён (39/39 автотестов, 0 ошибок/предупреждений)
+## Текущий статус: Milestone 2.5 в работе (ветка `feature/m2-balance-ux-textures`)
+
+### Milestone 2.5 (баланс, UX и подготовка PBR-текстур)
+- [x] Шаг 14: PBR-текстуры разложены по `assets/textures/{asphalt,brick,concrete,metal}/` (15 `.jpg`: только `Color`, `Roughness`, `NormalGL`), удалён `Metal025_1K-JPG_Metalness.jpg` и `.tmp_tex/`, обновлены `SPEC.md`/`PLAN.md`/`AGENTS.md`
+- [ ] Шаг 15: Плавная шкала подозрительности `suspicion` (`0.0 -> 1.0`, `~2.4 с`) и 3D-индикатор в `GuardAI`
+- [ ] Шаг 16: «Блеф» Дэна — радиус `7 м`, работа в `PATROL`/`SUSPICIOUS`, подсветка кнопки в `GameHUD`
+- [ ] Шаг 17: Трёхцветная подсветка в «Холодном расчёте» Виктора
+- [ ] Шаг 18: Независимое ревью, финальная проверка, merge в `main` и push в GitHub
 
 ### Milestone 1 (завершён и запушен в `origin/main`)
 - [x] Шаги 1–7: фундамент, профили, способности, контроллер, мультитач-HUD, GTA 5 `CharacterSwitcher`, CSG-арена, ревью (24/24 passed)

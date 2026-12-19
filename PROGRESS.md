@@ -1,14 +1,14 @@
 # PROGRESS LOG
 
-## Текущий статус: Шаг 4 завершён, выполняется Шаг 5
+## Текущий статус: Шаг 5 завершён, выполняется Шаг 6
 - [x] Проведено интервью и утверждён `SPEC.md`
 - [x] Согласован `PLAN.md`
 - [x] Шаг 1: Конфигурация проекта Godot 4 (Mobile), структура каталогов и headless-раннер тестов
 - [x] Шаг 2: Ресурс `CharacterProfile`, `AbilityTypes` и два профиля оперативников (`.tres`)
 - [x] Шаг 3: Модульная система способностей, «Холодный расчёт» (`ColdCalculationAbility`), заглушка Персонажа 2 и сцена улики
 - [x] Шаг 4: FPS-контроллер `PlayerCharacter` и регистрация `InputActions`
-- [/] Шаг 5: Гибридный UI — `VirtualJoystick`, `TouchLookArea` (мультитач) и `GameHUD`
-- [ ] Шаг 6: `CharacterSwitcher` (адаптивный перелёт GTA 5) и основная сцена `TestArena` (CSG + улики)
+- [x] Шаг 5: Гибридный UI — `TouchJoystick`, `TouchLookArea` (мультитач) и `GameHUD`
+- [/] Шаг 6: `CharacterSwitcher` (адаптивный перелёт GTA 5) и основная сцена `TestArena` (CSG + улики)
 - [ ] Шаг 7: Независимое код-ревью в чистом контексте и финальная проверка
 
 ## Решения и заметки
@@ -19,4 +19,5 @@
 - Шаг 2 проверен: `--import` и `--script res://tests/run_tests.gd` (5/5 passed, 0 ошибок). В `run_tests.gd` добавлена проверка `can_instantiate()`, чтобы битый скрипт не вешал раннер до watchdog.
 - Шаг 3 проверен: `--import` и `--script res://tests/run_tests.gd` (10/10 passed, 0 ошибок). `ColdCalculationAbility` сохраняет `_base_saturation` в `setup()`, использует `no_depth_test = true`, безопасно восстанавливает оверлеи через `Array[Dictionary]` с проверками `is_instance_valid`.
 - Шаг 4 проверен: `--import` и `--script res://tests/run_tests.gd` (14/14 passed, 0 ошибок). `PlayerCharacter` применяет `move_speed` из `CharacterProfile`, скрывает модель в активном FPS-режиме, обнуляет скорость при деактивации и ограничивает pitch в `[-85°, +85°]`.
+- Шаг 5 проверен: `--import` и `--script res://tests/run_tests.gd` (18/18 passed, 0 ошибок). В Godot 4.7 добавлен встроенный класс `VirtualJoystick`, поэтому наш компонент переименован в `class_name TouchJoystick` (`res://scripts/ui/virtual_joystick.gd`). Проверена изоляция мультитача, исключение кнопок из `TouchLookArea` и перепривязка сигналов способностей в `GameHUD`.
 

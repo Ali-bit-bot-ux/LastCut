@@ -1,0 +1,198 @@
+class_name GameHUD
+extends CanvasLayer
+
+signal switch_requested()
+signal ability_requested()
+signal move_vector_changed(vec: Vector2)
+signal look_delta_received(delta: Vector2)
+signal touch_hud_toggled(enabled: bool)
+
+@export var auto_detect_touch: bool = true
+@export var force_touch_hud_on_pc: bool = false
+
+@onready var _root_control: Control = $RootControl as Control
+@onready var _character_name_label: Label = $RootControl/TopLeftPanel/VBox/CharacterNameLabel as Label
+@onready var _stats_label: Label = $RootControl/TopLeftPanel/VBox/StatsLabel as Label
+@onready var _ability_status_label: Label = $RootControl/TopLeftPanel/VBox/AbilityStatusLabel as Label
+@onready var _feedback_label: Label = $RootControl/FeedbackLabel as Label
+@onready var _toggle_touch_button: Button = $RootControl/ToggleTouchHudButton as Button
+@onready var _touch_joystick: TouchJoystick = $RootControl/TouchJoystick as TouchJoystick
+@onready var _touch_look_area: TouchLookArea = $RootControl/TouchLookArea as TouchLookArea
+@onready var _action_buttons: Control = $RootControl/ActionButtons as Control
+@onready var _switch_button: Button = $RootControl/ActionButtons/SwitchCharacterButton as Button
+@onready var _ability_button: Button = $RootControl/ActionButtons/AbilityButton as Button
+
+var _touch_hud_enabled: bool = false
+var _bound_ability: CharacterAbility = null
+var _feedback_tween: Tween = null
+
+
+func _ready() -> void:
+	_touch_look_area.register_excluded_control(_switch_button)
+	_touch_look_area.register_excluded_control(_ability_button)
+	_touch_look_area.register_excluded_control(_toggle_touch_button)
+
+	_touch_joystick.joystick_updated.connect(_on_joystick_updated)
+	_touch_look_area.look_dragged.connect(_on_look_dragged)
+	_switch_button.pressed.connect(_on_switch_button_pressed)
+	_ability_button.pressed.connect(_on_ability_button_pressed)
+	_toggle_touch_button.pressed.connect(_on_toggle_touch_button_pressed)
+
+	var detected_touch: bool = false
+	if auto_detect_touch:
+		detected_touch = OS.has_feature("android") or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+	set_touch_hud_enabled(force_touch_hud_on_pc or detected_touch)
+
+
+func _exit_tree() -> void:
+	_unbind_ability()
+	_kill_feedback_tween()
+
+
+func bind_character(profile: CharacterProfile, ability: CharacterAbility) -> void:
+	_unbind_ability()
+
+	if profile != null:
+		_character_name_label.text = "Оперативник: %s" % profile.display_name
+		_stats_label.text = "Скорость: %.1f | Шум: %.2f | Стаб.: %.2f | Ближний: %.0f | HP: %.0f" % [
+			profile.move_speed,
+			profile.noise_level,
+			profile.aim_stability,
+			profile.melee_damage,
+			profile.max_health,
+		]
+	else:
+		_character_name_label.text = "Оперативник: —"
+		_stats_label.text = ""
+
+	_bound_ability = ability
+	if _bound_ability != null and is_instance_valid(_bound_ability):
+		_bound_ability.state_changed.connect(_on_ability_state_changed)
+		_bound_ability.feedback_triggered.connect(_on_ability_feedback_triggered)
+		_ability_button.text = "[Q] %s" % _bound_ability.get_ability_name()
+		_ability_status_label.text = "Способность: %s (%s)" % [
+			_bound_ability.get_ability_name(),
+			_bound_ability.get_status_text(),
+		]
+	else:
+		_ability_button.text = "[Q] Способность"
+		_ability_status_label.text = "Способность: нет"
+
+
+func set_touch_hud_enabled(enabled: bool) -> void:
+	_touch_hud_enabled = enabled
+	if _touch_joystick != null:
+		_touch_joystick.visible = enabled
+		if not enabled:
+			_touch_joystick.reset()
+	if _touch_look_area != null:
+		_touch_look_area.visible = enabled
+		if not enabled:
+			_touch_look_area.reset()
+	if _toggle_touch_button != null:
+		_toggle_touch_button.text = "[F1] Тач-HUD: %s" % ("ВКЛ" if enabled else "ВЫКЛ")
+	touch_hud_toggled.emit(enabled)
+
+
+func toggle_touch_hud() -> void:
+	set_touch_hud_enabled(not _touch_hud_enabled)
+
+
+func is_touch_hud_enabled() -> bool:
+	return _touch_hud_enabled
+
+
+func set_controls_locked(locked: bool) -> void:
+	if _switch_button != null:
+		_switch_button.disabled = locked
+	if _ability_button != null:
+		_ability_button.disabled = locked
+	if locked:
+		if _touch_joystick != null:
+			_touch_joystick.reset()
+		if _touch_look_area != null:
+			_touch_look_area.reset()
+
+
+func show_feedback(message: String, duration: float = 2.0) -> void:
+	if _feedback_label == null:
+		return
+	_kill_feedback_tween()
+	_feedback_label.text = message
+	_feedback_label.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_feedback_label.visible = not message.is_empty()
+	if not message.is_empty() and duration > 0.0:
+		_feedback_tween = create_tween()
+		_feedback_tween.tween_interval(duration)
+		_feedback_tween.tween_property(_feedback_label, "modulate:a", 0.0, 0.35)
+
+
+func get_virtual_joystick() -> TouchJoystick:
+	return _touch_joystick
+
+
+func get_touch_look_area() -> TouchLookArea:
+	return _touch_look_area
+
+
+func get_switch_button() -> Button:
+	return _switch_button
+
+
+func get_ability_button() -> Button:
+	return _ability_button
+
+
+func get_character_name_text() -> String:
+	return _character_name_label.text if _character_name_label != null else ""
+
+
+func get_feedback_text() -> String:
+	return _feedback_label.text if _feedback_label != null else ""
+
+
+func _unbind_ability() -> void:
+	if _bound_ability != null and is_instance_valid(_bound_ability):
+		if _bound_ability.state_changed.is_connected(_on_ability_state_changed):
+			_bound_ability.state_changed.disconnect(_on_ability_state_changed)
+		if _bound_ability.feedback_triggered.is_connected(_on_ability_feedback_triggered):
+			_bound_ability.feedback_triggered.disconnect(_on_ability_feedback_triggered)
+	_bound_ability = null
+
+
+func _kill_feedback_tween() -> void:
+	if _feedback_tween != null and _feedback_tween.is_valid():
+		_feedback_tween.kill()
+	_feedback_tween = null
+
+
+func _on_joystick_updated(vector: Vector2) -> void:
+	move_vector_changed.emit(vector)
+
+
+func _on_look_dragged(relative: Vector2) -> void:
+	look_delta_received.emit(relative)
+
+
+func _on_switch_button_pressed() -> void:
+	switch_requested.emit()
+
+
+func _on_ability_button_pressed() -> void:
+	ability_requested.emit()
+
+
+func _on_toggle_touch_button_pressed() -> void:
+	toggle_touch_hud()
+
+
+func _on_ability_state_changed(_is_active: bool, status_text: String) -> void:
+	if _bound_ability != null and is_instance_valid(_bound_ability):
+		_ability_status_label.text = "Способность: %s (%s)" % [
+			_bound_ability.get_ability_name(),
+			status_text,
+		]
+
+
+func _on_ability_feedback_triggered(message: String) -> void:
+	show_feedback(message, 2.2)

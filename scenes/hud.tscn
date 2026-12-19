@@ -1,0 +1,145 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/game_hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/ui/virtual_joystick.gd" id="2_joystick"]
+[ext_resource type="Script" path="res://scripts/ui/touch_look_area.gd" id="3_look"]
+
+[node name="GameHUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="RootControl" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TouchLookArea" type="Control" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_left = 0.45
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_look")
+
+[node name="TopLeftPanel" type="PanelContainer" parent="RootControl"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 560.0
+offset_bottom = 116.0
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="RootControl/TopLeftPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="CharacterNameLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Оперативник: —"
+
+[node name="StatsLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Скорость: —"
+
+[node name="AbilityStatusLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "Способность: —"
+
+[node name="ToggleTouchHudButton" type="Button" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -210.0
+offset_top = 18.0
+offset_right = -20.0
+offset_bottom = 60.0
+grow_horizontal = 0
+focus_mode = 0
+text = "[F1] Тач-HUD: ВЫКЛ"
+
+[node name="FeedbackLabel" type="Label" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 128.0
+offset_right = 280.0
+offset_bottom = 166.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TouchJoystick" type="Control" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -220.0
+offset_right = 220.0
+offset_bottom = -40.0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("2_joystick")
+
+[node name="ActionButtons" type="VBoxContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -170.0
+offset_right = -24.0
+offset_bottom = -28.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 12
+
+[node name="AbilityButton" type="Button" parent="RootControl/ActionButtons"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+focus_mode = 0
+text = "[Q] Способность"
+
+[node name="SwitchCharacterButton" type="Button" parent="RootControl/ActionButtons"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+focus_mode = 0
+text = "[TAB] Сменить персонажа"
+
+[node name="ControlsHintLabel" type="Label" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -36.0
+offset_right = 260.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 0.72)
+theme_override_font_sizes/font_size = 12
+text = "ПК: WASD — движение | Мышь — обзор (Esc курсор) | Q/E — способность | TAB — смена"
+horizontal_alignment = 1

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 
@@ -23,27 +23,42 @@ roughness = 0.2
 material = SubResource("StandardMaterial3D_visor")
 size = Vector3(0.42, 0.16, 0.22)
 
-[node name="PlayerCharacter" type="CharacterBody3D"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_arrow"]
+albedo_color = Color(0.95, 0.9, 0.25, 1)
+roughness = 0.35
+
+[sub_resource type="BoxMesh" id="BoxMesh_arrow"]
+material = SubResource("StandardMaterial3D_arrow")
+size = Vector3(0.14, 0.14, 0.32)
+
+[node name="PlayerCharacter" type="CharacterBody3D" groups=["operative"]]
 script = ExtResource("1_player")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("CapsuleShape3D_body")
 
-[node name="VisualBody" type="Node3D" parent="."]
+[node name="VisualRoot" type="Node3D" parent="."]
 
-[node name="BodyMesh" type="MeshInstance3D" parent="VisualBody"]
+[node name="BodyMesh" type="MeshInstance3D" parent="VisualRoot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 mesh = SubResource("CapsuleMesh_body")
 
-[node name="VisorMesh" type="MeshInstance3D" parent="VisualBody"]
+[node name="VisorMesh" type="MeshInstance3D" parent="VisualRoot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.54, -0.28)
 mesh = SubResource("BoxMesh_visor")
+
+[node name="FacingArrowMesh" type="MeshInstance3D" parent="VisualRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, -0.44)
+mesh = SubResource("BoxMesh_arrow")
 
 [node name="HeadPivot" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 
 [node name="CameraMount" type="Marker3D" parent="HeadPivot"]
 
-[node name="AbilitySlot" type="Node" parent="."]
+[node name="InteractionRay" type="RayCast3D" parent="HeadPivot"]
+target_position = Vector3(0, 0, -2.6)
+enabled = true
 
+[node name="AbilitySlot" type="Node" parent="."]

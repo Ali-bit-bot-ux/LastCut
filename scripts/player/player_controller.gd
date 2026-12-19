@@ -3,14 +3,15 @@ extends CharacterBody3D
 
 const MAX_PITCH_RAD: float = deg_to_rad(85.0)
 const DEFAULT_GRAVITY: float = 18.0
+const OPERATIVE_GROUP: StringName = &"operative"
 
 @export var profile: CharacterProfile
 @export var look_sensitivity: float = 0.0028
 
-@onready var _visual_body: Node3D = $VisualBody as Node3D
-@onready var _body_mesh: MeshInstance3D = $VisualBody/BodyMesh as MeshInstance3D
+@onready var _visual_root: Node3D = $VisualRoot as Node3D
 @onready var _head_pivot: Node3D = $HeadPivot as Node3D
 @onready var _camera_mount: Marker3D = $HeadPivot/CameraMount as Marker3D
+@onready var _interaction_ray: RayCast3D = get_node_or_null("HeadPivot/InteractionRay") as RayCast3D
 @onready var _ability_slot: Node = $AbilitySlot
 
 var _is_active: bool = false
@@ -22,8 +23,12 @@ var _world_environment: WorldEnvironment = null
 
 func _ready() -> void:
 	InputActions.ensure_registered()
-	if _visual_body != null:
-		_visual_body.visible = not _is_active
+	if not is_in_group(OPERATIVE_GROUP):
+		add_to_group(OPERATIVE_GROUP)
+	if _interaction_ray != null:
+		_interaction_ray.add_exception(self)
+	if _visual_root != null:
+		_visual_root.visible = not _is_active
 	if profile != null and _ability == null:
 		apply_profile(profile, _world_environment)
 
@@ -83,8 +88,8 @@ func set_world_environment(world_env: WorldEnvironment) -> void:
 
 func set_active(active: bool) -> void:
 	_is_active = active
-	if _visual_body != null:
-		_visual_body.visible = not active
+	if _visual_root != null:
+		_visual_root.visible = not active
 	if not active:
 		_touch_move_input = Vector2.ZERO
 		velocity.x = 0.0
@@ -95,10 +100,20 @@ func is_active() -> bool:
 	return _is_active
 
 
+func get_visual_root() -> Node3D:
+	return _visual_root
+
+
 func is_visual_body_visible() -> bool:
-	if _visual_body == null:
+	if _visual_root == null:
 		return false
-	return _visual_body.visible
+	return _visual_root.visible
+
+
+func get_character_id() -> StringName:
+	if profile == null:
+		return &""
+	return profile.character_id
 
 
 func set_touch_move_input(vec: Vector2) -> void:
@@ -161,7 +176,10 @@ func _get_combined_move_input() -> Vector2:
 
 
 func _apply_operative_tint(ability_type: AbilityTypes.Type) -> void:
-	if _body_mesh == null:
+	if _visual_root == null:
+		return
+	var body_mesh: MeshInstance3D = _visual_root.get_node_or_null("BodyMesh") as MeshInstance3D
+	if body_mesh == null or not is_instance_valid(body_mesh):
 		return
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	match ability_type:
@@ -172,5 +190,4 @@ func _apply_operative_tint(ability_type: AbilityTypes.Type) -> void:
 		_:
 			mat.albedo_color = Color(0.55, 0.55, 0.58, 1.0)
 	mat.roughness = 0.55
-	_body_mesh.material_override = mat
-
+	body_mesh.material_override = mat

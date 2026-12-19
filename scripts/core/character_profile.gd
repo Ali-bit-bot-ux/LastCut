@@ -1,6 +1,7 @@
 class_name CharacterProfile
 extends Resource
 
+@export var character_id: StringName = &""
 @export var display_name: String = "Operative"
 @export_range(0.5, 20.0, 0.1) var move_speed: float = 5.0
 @export_range(0.0, 1.0, 0.05) var noise_level: float = 0.5

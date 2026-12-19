@@ -118,6 +118,59 @@ func test_input_actions_registered_idempotently() -> void:
 	assert_true(InputMap.has_action(InputActions.MOVE_RIGHT))
 	assert_true(InputMap.has_action(InputActions.SWITCH_CHARACTER))
 	assert_true(InputMap.has_action(InputActions.USE_ABILITY))
+	assert_true(InputMap.has_action(InputActions.INTERACT))
 	assert_true(InputMap.has_action(InputActions.TOGGLE_TOUCH_HUD))
 	assert_true(InputMap.has_action(InputActions.RELEASE_MOUSE))
+
+	var ability_has_q: bool = false
+	var ability_has_e: bool = false
+	for ev: InputEvent in InputMap.action_get_events(InputActions.USE_ABILITY):
+		if ev is InputEventKey:
+			var key_ev: InputEventKey = ev as InputEventKey
+			if key_ev.physical_keycode == KEY_Q or key_ev.keycode == KEY_Q:
+				ability_has_q = true
+			if key_ev.physical_keycode == KEY_E or key_ev.keycode == KEY_E:
+				ability_has_e = true
+	assert_true(ability_has_q, "USE_ABILITY must be bound to Q.")
+	assert_false(ability_has_e, "USE_ABILITY must not conflict with E (reserved for INTERACT).")
+
+	var interact_has_e: bool = false
+	for ev: InputEvent in InputMap.action_get_events(InputActions.INTERACT):
+		if ev is InputEventKey:
+			var key_ev: InputEventKey = ev as InputEventKey
+			if key_ev.physical_keycode == KEY_E or key_ev.keycode == KEY_E:
+				interact_has_e = true
+	assert_true(interact_has_e, "INTERACT must be bound to E.")
+
+
+func test_visual_root_slot_and_swappable_model_children() -> void:
+	var player: PlayerCharacter = _spawn_player(PROFILE_1_PATH, Vector3.ZERO)
+	assert_true(player.has_node("VisualRoot"), "PlayerCharacter must contain VisualRoot model slot.")
+	var visual_root: Node3D = player.get_visual_root()
+	assert_not_null(visual_root, "get_visual_root() must return VisualRoot.")
+	assert_eq(player.get_character_id(), &"victor", "Character 1 ID must be victor.")
+
+	var has_forward_indicator: bool = false
+	for child: Node in visual_root.get_children():
+		if child is MeshInstance3D:
+			var mesh_child: MeshInstance3D = child as MeshInstance3D
+			if mesh_child.position.z < -0.2:
+				has_forward_indicator = true
+	assert_true(has_forward_indicator, "VisualRoot must contain a forward (-Z) facing indicator mesh.")
+
+	# Simulate swapping placeholder meshes out for a future .glb + AnimationTree
+	for child: Node in visual_root.get_children():
+		child.free()
+	await wait_process_frames(1)
+
+	var profile_2: CharacterProfile = load(PROFILE_2_PATH) as CharacterProfile
+	player.apply_profile(profile_2, _world_env)
+	assert_eq(player.get_character_id(), &"dan")
+	player.set_active(false)
+	assert_true(player.is_visual_body_visible())
+	player.set_active(true)
+	assert_false(player.is_visual_body_visible())
+	player.set_touch_move_input(Vector2(0.0, -1.0))
+	await wait_physics_frames(10)
+	assert_gt(player.global_position.length(), 0.2, "Movement must still work when VisualRoot meshes are replaced.")
 

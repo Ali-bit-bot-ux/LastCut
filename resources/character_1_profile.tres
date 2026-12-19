@@ -4,7 +4,8 @@
 
 [resource]
 script = ExtResource("1_profile")
-display_name = "Аналитик"
+character_id = &"victor"
+display_name = "Виктор"
 move_speed = 4.6
 noise_level = 0.2
 aim_stability = 0.95

@@ -147,6 +147,20 @@ func test_player_focus_detection_and_hud_interact_button_exclusion() -> void:
 	await wait_physics_frames(2)
 	assert_eq(victor.find_focused_interactable(), null, "Player out of range must not focus panel.")
 
+	# Wall between player and panel blocks focus even within range
+	var wall: StaticBody3D = StaticBody3D.new()
+	var wall_shape: CollisionShape3D = CollisionShape3D.new()
+	var wall_box: BoxShape3D = BoxShape3D.new()
+	wall_box.size = Vector3(3.0, 3.0, 0.3)
+	wall_shape.shape = wall_box
+	wall.position = Vector3(0.0, 1.5, 1.0)
+	wall.add_child(wall_shape)
+	_fixture_root.add_child(wall)
+	victor.position = Vector3(0.0, 0.0, 2.0)
+	await wait_physics_frames(2)
+	assert_eq(victor.find_focused_interactable(), null, "Wall must block interactable focus.")
+	wall.queue_free()
+
 	# HUD prompt & TouchLookArea button exclusion
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH) as PackedScene
 	var hud: GameHUD = hud_scene.instantiate() as GameHUD

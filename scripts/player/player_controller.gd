@@ -23,6 +23,7 @@ var _world_environment: WorldEnvironment = null
 
 func _ready() -> void:
 	InputActions.ensure_registered()
+	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
 	if not is_in_group(OPERATIVE_GROUP):
 		add_to_group(OPERATIVE_GROUP)
 	if _interaction_ray != null:
@@ -155,7 +156,7 @@ func find_focused_interactable() -> Interactable:
 			if collider is Interactable:
 				var ray_target: Interactable = collider as Interactable
 				var eye_pos: Vector3 = _head_pivot.global_position if _head_pivot != null else global_position
-				if ray_target.is_available() and eye_pos.distance_to(ray_target.global_position) <= ray_target.interact_distance + 0.35:
+				if ray_target.is_available() and eye_pos.distance_to(ray_target.get_focus_position()) <= ray_target.interact_distance + 0.35:
 					return ray_target
 
 	var tree: SceneTree = get_tree()
@@ -167,6 +168,9 @@ func find_focused_interactable() -> Interactable:
 	var best_target: Interactable = null
 	var best_dist: float = INF
 
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state if get_world_3d() != null else null
+	var exclude_rids: Array[RID] = [get_rid()]
+
 	var nodes: Array[Node] = tree.get_nodes_in_group(Interactable.INTERACTABLE_GROUP)
 	for node: Node in nodes:
 		if not (node is Interactable) or not is_instance_valid(node):
@@ -174,13 +178,18 @@ func find_focused_interactable() -> Interactable:
 		var item: Interactable = node as Interactable
 		if not item.is_available():
 			continue
-		var target_pos: Vector3 = item.global_position
+		var target_pos: Vector3 = item.get_focus_position()
 		var offset: Vector3 = target_pos - origin
 		var dist: float = offset.length()
 		if dist > item.interact_distance or dist < 0.001:
 			continue
 		var dir: Vector3 = offset / dist
 		if look_forward.dot(dir) >= 0.45 and dist < best_dist:
+			if space_state != null:
+				var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, target_pos, collision_mask, exclude_rids)
+				var hit: Dictionary = space_state.intersect_ray(query)
+				if not hit.is_empty() and hit.get("collider") != item:
+					continue
 			best_dist = dist
 			best_target = item
 

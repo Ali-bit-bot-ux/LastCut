@@ -202,3 +202,98 @@ func test_exact_eight_meter_boundary_uses_overhead_gta() -> void:
 	assert_false(switcher.is_transitioning())
 	assert_true(p2.is_active())
 
+
+func _wait_for_switch(switcher: CharacterSwitcher, max_wait: float = 2.5) -> void:
+	var start_ms: int = Time.get_ticks_msec()
+	var max_ms: int = int(max_wait * 1000.0)
+	while switcher.is_transitioning() and (Time.get_ticks_msec() - start_ms) < max_ms:
+		await wait_process_frames(1)
+	assert_false(switcher.is_transitioning(), "CharacterSwitcher transition should finish within %.1fs." % max_wait)
+
+
+func test_pier4_full_duo_tactical_loop() -> void:
+	var arena_scene: PackedScene = load(ARENA_SCENE_PATH) as PackedScene
+	var arena: TestArena = arena_scene.instantiate() as TestArena
+	_fixture_root.add_child(arena)
+	await wait_physics_frames(5)
+
+	var nav_region: NavigationRegion3D = arena.get_navigation_region()
+	assert_not_null(nav_region, "Pier 4 arena must contain NavigationRegion3D.")
+	if nav_region != null:
+		assert_not_null(nav_region.navigation_mesh, "NavigationMesh must be baked.")
+		if nav_region.navigation_mesh != null:
+			assert_gt(float(nav_region.navigation_mesh.get_polygon_count()), 0.0, "NavigationMesh must contain polygons.")
+
+	var guard: GuardAI = arena.get_guard()
+	var panel: ElectricPanelInteractable = arena.get_electric_panel()
+	var sec_cam: SecurityCameraProp = arena.get_security_camera()
+	var door: JammedDoorInteractable = arena.get_jammed_door()
+	var target_case: TargetCaseInteractable = arena.get_target_case()
+	var switcher: CharacterSwitcher = arena.get_switcher()
+	var hud: GameHUD = arena.get_hud()
+
+	assert_not_null(guard)
+	assert_not_null(panel)
+	assert_not_null(sec_cam)
+	assert_not_null(door)
+	assert_not_null(target_case)
+	if guard == null or panel == null or sec_cam == null or door == null or target_case == null:
+		return
+
+	# 1. Switch to Dan, distract the corridor guard with Bluff
+	var victor: PlayerCharacter = switcher.get_active_character()
+	hud.switch_requested.emit()
+	await _wait_for_switch(switcher)
+	var dan: PlayerCharacter = switcher.get_active_character()
+	assert_eq(dan.get_character_id(), &"dan")
+
+	dan.global_position = guard.global_position + Vector3(2.2, 0.0, 0.0)
+	await wait_physics_frames(2)
+	hud.ability_requested.emit()
+	assert_eq(guard.get_state(), GuardAI.State.DISTRACTED, "Dan Bluff must distract Pier 4 guard.")
+
+	# 2. Switch back to Victor — guard MUST stay distracted!
+	hud.switch_requested.emit()
+	await _wait_for_switch(switcher)
+	assert_eq(switcher.get_active_character(), victor)
+	assert_eq(guard.get_state(), GuardAI.State.DISTRACTED, "Guard must remain DISTRACTED after switching to Victor.")
+
+	# Victor disables ElectricPanel -> cuts SecurityCamera power
+	victor.global_position = panel.global_position + Vector3(0.0, -panel.global_position.y, 1.5)
+	victor.rotation.y = 0.0
+	await wait_physics_frames(2)
+	hud.interact_requested.emit()
+	assert_true(panel.is_power_cut(), "Victor must cut power on ElectricPanel.")
+	assert_false(sec_cam.is_powered, "SecurityCameraProp must power down.")
+
+	# 3. Victor tries JammedDoor -> denied
+	victor.global_position = door.global_position + Vector3(-0.35, -door.global_position.y, 1.6)
+	victor.rotation.y = 0.0
+	await wait_physics_frames(2)
+	hud.interact_requested.emit()
+	assert_false(door.is_open(), "Victor must not open JammedDoor.")
+	assert_true(hud.get_feedback_text().contains("Дэн"), "HUD must indicate Dan is required.")
+
+	# Move Victor away BEFORE switching so PhysicsServer3D settles before Dan approaches
+	victor.global_position = Vector3(1.5, 0.0, -6.5)
+
+	# 4. Switch to Dan -> open JammedDoor
+	hud.switch_requested.emit()
+	await _wait_for_switch(switcher)
+	assert_eq(switcher.get_active_character(), dan, "Active operative must be Dan before opening door.")
+	dan.global_position = door.global_position + Vector3(0.35, -door.global_position.y, 1.6)
+	dan.rotation.y = 0.0
+	await wait_physics_frames(2)
+	assert_eq(dan.find_focused_interactable(), door, "Dan must focus JammedDoor.")
+	hud.interact_requested.emit()
+	assert_true(door.is_open(), "Dan must open JammedDoor.")
+
+	# 5. Secure TargetCase inside vault
+	dan.global_position = target_case.global_position + Vector3(0.0, -target_case.global_position.y, 1.5)
+	dan.rotation.y = 0.0
+	await wait_physics_frames(2)
+	var focused_case: Interactable = dan.find_focused_interactable()
+	assert_eq(focused_case, target_case, "Dan must focus TargetCase.")
+	hud.interact_requested.emit()
+	assert_true(target_case.is_secured(), "TargetCase must be secured to complete duo loop.")
+

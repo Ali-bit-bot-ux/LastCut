@@ -12,7 +12,7 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_bluff_stealth.gd",
 ]
 
-const WATCHDOG_TIMEOUT_SEC: float = 20.0
+const WATCHDOG_TIMEOUT_SEC: float = 35.0
 
 var _completed: bool = false
 
@@ -61,6 +61,7 @@ func _execute_suite() -> void:
 			suite.before_each()
 			await suite.call(method_name)
 			suite.after_each()
+			await process_frame
 
 			var label: String = "%s::%s" % [suite_path.get_file(), method_name]
 			if suite.failures.is_empty():

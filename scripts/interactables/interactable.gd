@@ -44,6 +44,15 @@ func get_denial_reason() -> String:
 	return "Недоступно для этого персонажа"
 
 
+func get_focus_position() -> Vector3:
+	for child: Node in get_children():
+		if child is CollisionShape3D:
+			var col: CollisionShape3D = child as CollisionShape3D
+			if not col.disabled:
+				return col.global_position
+	return global_position
+
+
 func get_prompt_text(character: PlayerCharacter) -> String:
 	if not is_available():
 		return ""

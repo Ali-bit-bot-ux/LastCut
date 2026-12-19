@@ -5,7 +5,7 @@
 ### Milestone 2.5 (баланс, UX и подготовка PBR-текстур)
 - [x] Шаг 14: PBR-текстуры разложены по `assets/textures/{asphalt,brick,concrete,metal}/` (15 `.jpg`: только `Color`, `Roughness`, `NormalGL`), удалён `Metal025_1K-JPG_Metalness.jpg` и `.tmp_tex/`, обновлены `SPEC.md`/`PLAN.md`/`AGENTS.md`
 - [x] Шаг 15: Плавная шкала подозрительности `suspicion` (`0.0 -> 1.0`, `~2.4 с`, `suspicion_changed`, 3D-полоска `SuspicionBarBg`/`SuspicionBarFill` + текстовый индикатор с `%`) в `GuardAI` (40/40 passed, 0 ошибок)
-- [ ] Шаг 16: «Блеф» Дэна — радиус `7 м`, работа в `PATROL`/`SUSPICIOUS`, подсветка кнопки в `GameHUD`
+- [x] Шаг 16: «Блеф» Дэна — радиус `7 м`, работа в `PATROL`/`SUSPICIOUS` со сбросом подозрительности в 0, `availability_changed`, подсветка кнопки и «Блеф доступен» в `GameHUD` (42/42 passed, 0 ошибок)
 - [ ] Шаг 17: Трёхцветная подсветка в «Холодном расчёте» Виктора
 - [ ] Шаг 18: Независимое ревью, финальная проверка, merge в `main` и push в GitHub
 

@@ -2,6 +2,7 @@ class_name CharacterAbility
 extends Node
 
 signal state_changed(is_active: bool, status_text: String)
+signal availability_changed(is_available: bool, hint_text: String)
 signal feedback_triggered(message: String)
 
 var is_active: bool = false
@@ -29,4 +30,12 @@ func get_ability_name() -> String:
 
 func get_status_text() -> String:
 	return "ВКЛ" if is_active else "ВЫКЛ"
+
+
+func is_target_available() -> bool:
+	return false
+
+
+func get_availability_hint() -> String:
+	return ""
 

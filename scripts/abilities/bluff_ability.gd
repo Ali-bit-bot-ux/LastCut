@@ -1,14 +1,19 @@
 class_name BluffAbility
 extends CharacterAbility
 
-@export var bluff_radius: float = 4.0
+const AVAILABILITY_HINT: String = "Блеф доступен"
+
+@export var bluff_radius: float = 7.0
 @export var bluff_duration: float = 15.0
 
 var _distracted_guard: GuardAI = null
 var _last_reported_sec: int = -1
+var _target_available: bool = false
 
 
 func _process(_delta: float) -> void:
+	_refresh_availability()
+
 	if _distracted_guard == null or not is_instance_valid(_distracted_guard):
 		if is_active:
 			is_active = false
@@ -41,20 +46,38 @@ func get_status_text() -> String:
 	return "ГОТОВ"
 
 
+func has_available_target() -> bool:
+	return _find_nearest_bluffable_guard() != null
+
+
+func is_target_available() -> bool:
+	return has_available_target()
+
+
+func get_availability_hint() -> String:
+	return AVAILABILITY_HINT if is_target_available() else ""
+
+
 func trigger() -> void:
 	if _owner_node == null or not is_instance_valid(_owner_node):
 		return
 
 	var target_guard: GuardAI = _find_nearest_bluffable_guard()
 	if target_guard == null:
-		var fail_msg: String = "Блеф: нет охранника в радиусе %.0f м (или уже тревога)" % bluff_radius
+		var fail_msg: String
+		if is_active:
+			fail_msg = "Блеф уже активен или нет нового охранника в радиусе %.0f м" % bluff_radius
+		else:
+			fail_msg = "Блеф: нет охранника в радиусе %.0f м (или уже тревога)" % bluff_radius
 		feedback_triggered.emit(fail_msg)
 		state_changed.emit(is_active, get_status_text())
+		_refresh_availability()
 		return
 
 	var applied: bool = target_guard.apply_distraction(_owner_node, bluff_duration)
 	if not applied:
 		feedback_triggered.emit("Блеф не сработал: охранник в тревоге")
+		_refresh_availability()
 		return
 
 	_distracted_guard = target_guard
@@ -63,6 +86,7 @@ func trigger() -> void:
 	var ok_msg: String = "Блеф: охранник отвлечён на %.0f с" % bluff_duration
 	feedback_triggered.emit(ok_msg)
 	state_changed.emit(true, get_status_text())
+	_refresh_availability()
 
 
 func deactivate(_immediate: bool = false) -> void:
@@ -71,7 +95,23 @@ func deactivate(_immediate: bool = false) -> void:
 	pass
 
 
+func _refresh_availability() -> void:
+	var now_available: bool = has_available_target()
+	if now_available != _target_available:
+		_target_available = now_available
+		availability_changed.emit(_target_available, AVAILABILITY_HINT if _target_available else "")
+
+
+func _is_guard_bluffable(guard: GuardAI) -> bool:
+	if guard == null or not is_instance_valid(guard):
+		return false
+	var st: GuardAI.State = guard.get_state()
+	return st == GuardAI.State.PATROL or st == GuardAI.State.SUSPICIOUS
+
+
 func _find_nearest_bluffable_guard() -> GuardAI:
+	if _owner_node == null or not is_instance_valid(_owner_node):
+		return null
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return null
@@ -85,7 +125,7 @@ func _find_nearest_bluffable_guard() -> GuardAI:
 		if not (node is GuardAI) or not is_instance_valid(node):
 			continue
 		var guard: GuardAI = node as GuardAI
-		if guard.get_state() == GuardAI.State.ALERT:
+		if not _is_guard_bluffable(guard):
 			continue
 		var dist: float = owner_pos.distance_to(guard.global_position)
 		if dist <= bluff_radius and dist < best_dist:

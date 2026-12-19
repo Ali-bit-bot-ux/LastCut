@@ -18,6 +18,6 @@
 - [x] Шаг 3: Модульная система способностей, «Холодный расчёт» (`ColdCalculationAbility`), заглушка Персонажа 2 и сцена улики
 - [x] Шаг 4: FPS-контроллер `PlayerCharacter` и регистрация `InputActions`
 - [x] Шаг 5: Гибридный UI — `TouchJoystick`, `TouchLookArea` (мультитач) и `GameHUD`
-- [ ] Шаг 6: `CharacterSwitcher` (адаптивный перелёт GTA 5) и основная сцена `TestArena` (CSG + улики)
+- [x] Шаг 6: `CharacterSwitcher` (адаптивный перелёт GTA 5) и основная сцена `TestArena` (CSG + улики)
 - [ ] Шаг 7: Независимое код-ревью в чистом контексте и финальная проверка
 

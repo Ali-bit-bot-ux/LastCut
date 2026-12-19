@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CharacterProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+display_name = "Аналитик"
+move_speed = 4.6
+noise_level = 0.2
+aim_stability = 0.95
+melee_damage = 20.0
+max_health = 90.0
+ability_type = 1

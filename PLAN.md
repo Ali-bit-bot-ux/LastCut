@@ -14,7 +14,7 @@
 
 ## Шаги реализации
 - [x] Шаг 1: Конфигурация проекта Godot 4 (Mobile), структура каталогов и headless-раннер тестов
-- [ ] Шаг 2: Ресурс `CharacterProfile`, `AbilityTypes` и два профиля оперативников (`.tres`)
+- [x] Шаг 2: Ресурс `CharacterProfile`, `AbilityTypes` и два профиля оперативников (`.tres`)
 - [ ] Шаг 3: Модульная система способностей, «Холодный расчёт» (`ColdCalculationAbility`), заглушка Персонажа 2 и сцена улики
 - [ ] Шаг 4: FPS-контроллер `PlayerCharacter` и регистрация `InputActions`
 - [ ] Шаг 5: Гибридный UI — `VirtualJoystick`, `TouchLookArea` (мультитач) и `GameHUD`

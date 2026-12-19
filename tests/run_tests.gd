@@ -2,6 +2,7 @@ extends SceneTree
 
 const TEST_SUITES: Array[String] = [
 	"res://tests/test_smoke.gd",
+	"res://tests/test_character_profile.gd",
 ]
 
 const WATCHDOG_TIMEOUT_SEC: float = 20.0
@@ -33,6 +34,10 @@ func _execute_suite() -> void:
 			continue
 
 		var gd_script: GDScript = script_res as GDScript
+		if not gd_script.can_instantiate():
+			printerr("[FAIL] %s — script failed to compile / cannot instantiate." % suite_path)
+			failed_count += 1
+			continue
 		var raw_instance: Variant = gd_script.new()
 		if not (raw_instance is TestCase):
 			printerr("[FAIL] %s — script does not extend TestCase." % suite_path)

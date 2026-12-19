@@ -438,7 +438,12 @@ func _fire_at_target(target_op: PlayerCharacter) -> void:
 	if spread_rad > 0.0001:
 		var yaw_off: float = randf_range(-spread_rad, spread_rad)
 		var pitch_off: float = randf_range(-spread_rad * 0.6, spread_rad * 0.6)
-		shot_dir = (base_dir.rotated(Vector3.UP, yaw_off)).rotated(Vector3.RIGHT, pitch_off).normalized()
+		var right_axis: Vector3 = base_dir.cross(Vector3.UP)
+		if right_axis.length_squared() < 0.0001:
+			right_axis = Vector3.RIGHT
+		else:
+			right_axis = right_axis.normalized()
+		shot_dir = base_dir.rotated(Vector3.UP, yaw_off).rotated(right_axis, pitch_off).normalized()
 
 	var end_point: Vector3 = origin + shot_dir * max_combat_sight_range
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
@@ -449,10 +454,12 @@ func _fire_at_target(target_op: PlayerCharacter) -> void:
 	var did_hit: bool = false
 	var applied_damage: float = 0.0
 	if not hit.is_empty():
-		hit_pos = hit.get("position") as Vector3
-		var collider: Object = hit.get("collider")
-		if collider is PlayerCharacter:
-			var hit_op: PlayerCharacter = collider as PlayerCharacter
+		var pos_var: Variant = hit.get("position")
+		if pos_var is Vector3:
+			hit_pos = pos_var as Vector3
+		var collider_var: Variant = hit.get("collider")
+		if collider_var is PlayerCharacter:
+			var hit_op: PlayerCharacter = collider_var as PlayerCharacter
 			if not hit_op.is_downed() and not hit_op.is_dead():
 				applied_damage = hit_op.take_damage(shot_damage, self)
 				did_hit = applied_damage > 0.0
@@ -481,9 +488,10 @@ func _spawn_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
 	tracer.mesh = box
 	parent_node.add_child(tracer)
 	tracer.global_position = from_pos.lerp(to_pos, 0.5)
-	tracer.look_at(to_pos, Vector3.UP)
+	var up_vec: Vector3 = Vector3.FORWARD if absf(seg.normalized().dot(Vector3.UP)) > 0.99 else Vector3.UP
+	tracer.look_at(to_pos, up_vec)
 
-	var tw: Tween = create_tween()
+	var tw: Tween = tracer.create_tween()
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.08)
 	tw.tween_callback(tracer.queue_free)
 

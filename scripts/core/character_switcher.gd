@@ -260,6 +260,11 @@ func _finish_transition(target_index: int) -> void:
 	var target_char: PlayerCharacter = _characters[target_index]
 	if not is_instance_valid(target_char):
 		return
+	if target_char.is_downed() or target_char.is_dead():
+		if not switch_to_standing_ally():
+			_active_index = target_index
+			switch_completed.emit(target_char, _active_index)
+		return
 
 	_attach_camera_to_character(target_char)
 	target_char.set_active(true)

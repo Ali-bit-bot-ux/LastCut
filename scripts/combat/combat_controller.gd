@@ -303,9 +303,10 @@ func _spawn_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
 	tracer.mesh = box
 	_owner_char.get_parent().add_child(tracer)
 	tracer.global_position = from_pos.lerp(to_pos, 0.5)
-	tracer.look_at(to_pos, Vector3.UP)
+	var up_vec: Vector3 = Vector3.FORWARD if absf(seg.normalized().dot(Vector3.UP)) > 0.99 else Vector3.UP
+	tracer.look_at(to_pos, up_vec)
 
-	var tw: Tween = create_tween()
+	var tw: Tween = tracer.create_tween()
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.07)
 	tw.tween_callback(tracer.queue_free)
 

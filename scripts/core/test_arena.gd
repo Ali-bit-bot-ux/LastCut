@@ -66,6 +66,7 @@ func _ready() -> void:
 		_target_case.objective_secured.connect(_on_objective_secured)
 	if _bonus_safe != null:
 		_bonus_safe.bonus_loot_secured.connect(_on_bonus_loot_secured)
+		_bonus_safe.cracking_cancelled.connect(_on_bonus_safe_cancelled)
 	if _extraction_zone != null:
 		_extraction_zone.extraction_triggered.connect(_on_extraction_triggered)
 	if _guard != null:
@@ -114,6 +115,8 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	if get_tree() != null:
+		get_tree().paused = false
 	if not _is_headless:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
@@ -151,14 +154,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _switcher.is_transitioning() or _mission_ended:
 		return
 
-	if event is InputEventMouseButton and not _hud.is_touch_hud_enabled() and not _is_headless:
-		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-			else:
-				_on_fire_requested()
-			return
+	if event.is_action_pressed(InputActions.FIRE_WEAPON) and not _hud.is_touch_hud_enabled() and not _is_headless:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+		else:
+			_on_fire_requested()
+		return
 
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not _hud.is_touch_hud_enabled():
 		var motion: InputEventMouseMotion = event as InputEventMouseMotion
@@ -275,6 +276,7 @@ func _on_melee_requested() -> void:
 
 func _on_restart_requested() -> void:
 	if get_tree() != null:
+		get_tree().paused = false
 		get_tree().reload_current_scene()
 
 
@@ -301,8 +303,10 @@ func _on_touch_hud_toggled(enabled: bool) -> void:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
-func _on_switch_started(_from_char: PlayerCharacter, to_char: PlayerCharacter, mode: CharacterSwitcher.TransitionMode) -> void:
+func _on_switch_started(from_char: PlayerCharacter, to_char: PlayerCharacter, mode: CharacterSwitcher.TransitionMode) -> void:
 	_hud.set_controls_locked(true)
+	if from_char != null and from_char.is_downed():
+		return
 	var label: String = "Быстрый переход" if mode == CharacterSwitcher.TransitionMode.DIRECT_SHORT else "Обзорный перелёт"
 	var target_name: String = to_char.profile.display_name if to_char != null and to_char.profile != null else "…"
 	_hud.show_feedback("%s -> %s" % [label, target_name], 0.8)
@@ -343,10 +347,16 @@ func _on_bonus_loot_secured(_character: PlayerCharacter, amount: int, was_loud: 
 		_hud.show_feedback("Сейф вскрыт тихо! +$%d" % amount, 2.5)
 
 
+func _on_bonus_safe_cancelled() -> void:
+	_hud.show_feedback("Взлом сейфа прерван", 1.8)
+
+
 func _on_extraction_triggered(_character: PlayerCharacter) -> void:
 	if _mission_ended or not _primary_secured:
 		return
 	_mission_ended = true
+	if get_tree() != null:
+		get_tree().paused = true
 	if not _is_headless:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	var is_silent: bool = not _went_loud
@@ -414,6 +424,8 @@ func _trigger_mission_failed(reason: String) -> void:
 	if _mission_ended:
 		return
 	_mission_ended = true
+	if get_tree() != null:
+		get_tree().paused = true
 	if not _is_headless:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	if _hud != null:

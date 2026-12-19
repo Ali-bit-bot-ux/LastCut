@@ -1,6 +1,6 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 3 в работе (ветка `feature/milestone-3-combat-heist`)
+## Текущий статус: Milestone 3 завершён (56/56 автотестов, 0 ошибок/предупреждений)
 
 ### Milestone 3 (боевка, тревога, ранение/спасение и цикл ограбления)
 - [x] Шаг 19: Обновлены `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md`, увеличен `WATCHDOG_TIMEOUT_SEC` до `55.0 с`
@@ -8,7 +8,7 @@
 - [x] Шаг 21: Боевое поведение `GuardAI` (`100 HP`, `NEUTRALIZED`, `NoiseSystem`, преследование и стрельба с трейсером, пропуск вырубленных в `ColdCalculationAbility`) (50/50 passed, 0 ошибок)
 - [x] Шаг 22: `CombatController`, бинды `FIRE_WEAPON`/`RELOAD_WEAPON`/`MELEE_ATTACK`, стрельба с разбросом/Aim Assist/перезарядкой, ближний бой и backstab (54/54 passed, 0 ошибок)
 - [x] Шаг 23: `BonusSafe`, `ExtractionZone`, боевой HUD/экраны итога и точечная интеграция в `test_arena.tscn` (материалы и свет сохранены, 56/56 passed, 0 ошибок)
-- [ ] Шаг 24: Независимое ревью M3, финальная проверка, merge в `main` и push в GitHub
+- [x] Шаг 24: Независимое ревью M3, фиксы (race-condition переключения на `DOWNED`, пауза дерева при завершении миссии, `tracer.create_tween()`, safe `look_at`, локальная ось pitch-разброса, `InputActions.FIRE_WEAPON`, toast-приоритет ранения, отступ кнопок HUD), финальная проверка, merge в `main` и push в GitHub
 
 ### Milestone 2.5 (завершён и запушен в `origin/main`)
 - [x] Шаг 14: PBR-текстуры разложены по `assets/textures/{asphalt,brick,concrete,metal}/` (15 `.jpg`: только `Color`, `Roughness`, `NormalGL`), удалён `Metal025_1K-JPG_Metalness.jpg` и `.tmp_tex/`, обновлены `SPEC.md`/`PLAN.md`/`AGENTS.md`

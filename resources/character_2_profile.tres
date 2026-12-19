@@ -8,8 +8,8 @@ character_id = &"dan"
 display_name = "Дэн"
 move_speed = 6.2
 noise_level = 0.75
-aim_stability = 0.65
-melee_damage = 45.0
-max_health = 140.0
+aim_stability = 0.6
+melee_damage = 55.0
+max_health = 120.0
 ability_type = 2
 

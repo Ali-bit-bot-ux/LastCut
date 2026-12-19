@@ -46,7 +46,7 @@
 ### Milestone 3 (боевка, тревога, ранение/спасение и цикл ограбления)
 - Архитектура: `HealthComponent` (у оперативников `DOWNED` с таймером `30 с` и `revive` на `50% HP`; у охраны `100 HP` и `NEUTRALIZED`), `NoiseSystem` (оповещение ближайшей охраны при выстрелах и шумном взломе), `CombatController` (RayCast-стрельба из камеры с разбросом от `aim_stability`, Aim Assist `6°`, перезарядка, ближний бой `2.2 м` и тихий backstab с 1 удара), `BonusSafeInteractable` (Виктор `3.0 с` тихо / Дэн мгновенно шумно), `ExtractionZone` (открывается после `TargetCase`), боевые кнопки и экраны итога/поражения в `GameHUD`.
 - [x] Шаг 19: Обновление `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md` и увеличение watchdog-таймера в `run_tests.gd`
-- [ ] Шаг 20: `HealthComponent`, `DOWNED` (`30 с`), автопереключение в `CharacterSwitcher`, спасение (`2.5 м`, `50% HP`) и `mission_failed`
+- [x] Шаг 20: `HealthComponent`, `DOWNED` (`30 с`), автопереключение в `CharacterSwitcher`, спасение (`2.5 м`, `50% HP`) и `mission_failed`
 - [ ] Шаг 21: Боевое поведение `GuardAI` (`100 HP`, `NEUTRALIZED`, реакция на шум, преследование по `NavMesh` на `6–10 м`, стрельба с трейсером)
 - [ ] Шаг 22: `CombatController` и боевые бинды (`InputActions`), стрельба с разбросом/Aim Assist/перезарядкой, ближний бой и тихое оглушение со спины
 - [ ] Шаг 23: Цикл ограбления (`BonusSafe`, `ExtractionZone`), боевой HUD/экраны итога и точечная интеграция в `test_arena.tscn` без изменения материалов/света

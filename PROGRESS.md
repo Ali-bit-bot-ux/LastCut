@@ -4,7 +4,7 @@
 
 ### Milestone 3 (боевка, тревога, ранение/спасение и цикл ограбления)
 - [x] Шаг 19: Обновлены `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md`, увеличен `WATCHDOG_TIMEOUT_SEC` до `55.0 с`
-- [ ] Шаг 20: `HealthComponent`, `DOWNED` (`30 с`), автопереключение, спасение (`2.5 м`, `50% HP`) и `mission_failed`
+- [x] Шаг 20: `HealthComponent`, `DOWNED` (`30 с`), автопереключение в `CharacterSwitcher`, спасение (`2.5 м`, `50% HP`) и `mission_failed` (46/46 passed, 0 ошибок)
 - [ ] Шаг 21: Боевое поведение `GuardAI` (`100 HP`, `NEUTRALIZED`, `NoiseSystem`, преследование и стрельба)
 - [ ] Шаг 22: `CombatController`, бинды ввода, огнестрел с разбросом/Aim Assist/перезарядкой, ближний бой и backstab
 - [ ] Шаг 23: `BonusSafe`, `ExtractionZone`, боевой HUD/экраны итога и интеграция в `test_arena.tscn`

@@ -28,6 +28,9 @@ var _controls_locked: bool = false
 var _has_interaction_target: bool = false
 var _ability_highlighted: bool = false
 var _ability_hint_text: String = ""
+var _mission_end_visible: bool = false
+var _mission_victory: bool = false
+var _mission_summary_text: String = ""
 var _bound_ability: CharacterAbility = null
 var _feedback_tween: Tween = null
 
@@ -181,6 +184,26 @@ func get_character_name_text() -> String:
 
 func get_feedback_text() -> String:
 	return _feedback_label.text if _feedback_label != null else ""
+
+
+func show_mission_failed(reason: String) -> void:
+	_mission_end_visible = true
+	_mission_victory = false
+	_mission_summary_text = reason
+	set_controls_locked(true)
+	show_feedback("МИССИЯ ПРОВАЛЕНА: %s" % reason, 0.0)
+
+
+func is_mission_end_visible() -> bool:
+	return _mission_end_visible
+
+
+func is_mission_victory() -> bool:
+	return _mission_victory
+
+
+func get_mission_summary_text() -> String:
+	return _mission_summary_text
 
 
 func _unbind_ability() -> void:

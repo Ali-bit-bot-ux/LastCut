@@ -29,10 +29,12 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_disconnect_character_signals()
 	_kill_tween()
 
 
 func setup(characters: Array[PlayerCharacter], initial_index: int = 0) -> void:
+	_disconnect_character_signals()
 	_kill_tween()
 	_ensure_camera()
 	_characters = characters.duplicate()
@@ -42,6 +44,10 @@ func setup(characters: Array[PlayerCharacter], initial_index: int = 0) -> void:
 	if _characters.is_empty():
 		_active_index = -1
 		return
+
+	for ch: PlayerCharacter in _characters:
+		if is_instance_valid(ch) and not ch.downed_entered.is_connected(_on_character_downed):
+			ch.downed_entered.connect(_on_character_downed)
 
 	var clamped_index: int = clampi(initial_index, 0, _characters.size() - 1)
 	_active_index = clamped_index
@@ -75,6 +81,8 @@ func switch_to_index(target_index: int) -> bool:
 	var from_char: PlayerCharacter = _characters[_active_index] if (_active_index >= 0 and _active_index < _characters.size()) else null
 	var to_char: PlayerCharacter = _characters[target_index]
 	if from_char == null or not is_instance_valid(from_char) or not is_instance_valid(to_char):
+		return false
+	if to_char.is_downed() or to_char.is_dead():
 		return false
 
 	_ensure_camera()
@@ -155,6 +163,19 @@ func switch_to_index(target_index: int) -> bool:
 			_finish_transition(target_index)
 	)
 	return true
+
+
+func switch_to_standing_ally() -> bool:
+	for i: int in range(_characters.size()):
+		if i == _active_index:
+			continue
+		var ch: PlayerCharacter = _characters[i]
+		if ch != null and is_instance_valid(ch) and not ch.is_downed() and not ch.is_dead():
+			if _is_transitioning:
+				_kill_tween()
+				_is_transitioning = false
+			return switch_to_index(i)
+	return false
 
 
 func is_transitioning() -> bool:
@@ -249,4 +270,16 @@ func _kill_tween() -> void:
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
 	_active_tween = null
+
+
+func _disconnect_character_signals() -> void:
+	for ch: PlayerCharacter in _characters:
+		if is_instance_valid(ch) and ch.downed_entered.is_connected(_on_character_downed):
+			ch.downed_entered.disconnect(_on_character_downed)
+
+
+func _on_character_downed(character: PlayerCharacter) -> void:
+	var active_char: PlayerCharacter = get_active_character()
+	if character == active_char:
+		switch_to_standing_ally()
 

@@ -9,7 +9,7 @@ display_name = "Виктор"
 move_speed = 4.6
 noise_level = 0.2
 aim_stability = 0.95
-melee_damage = 20.0
-max_health = 90.0
+melee_damage = 25.0
+max_health = 75.0
 ability_type = 1
 

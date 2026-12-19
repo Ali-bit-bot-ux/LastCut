@@ -1,6 +1,8 @@
 class_name TestArena
 extends Node3D
 
+signal mission_failed(reason: String)
+
 @onready var _world_environment: WorldEnvironment = $WorldEnvironment as WorldEnvironment
 @onready var _switcher: CharacterSwitcher = $CharacterSwitcher as CharacterSwitcher
 @onready var _hud: GameHUD = $GameHUD as GameHUD
@@ -14,6 +16,7 @@ extends Node3D
 @onready var _target_case: TargetCaseInteractable = get_node_or_null("Interactables/TargetCase") as TargetCaseInteractable
 
 var _is_headless: bool = false
+var _mission_ended: bool = false
 
 
 func _ready() -> void:
@@ -50,6 +53,12 @@ func _ready() -> void:
 	if _guard != null:
 		_guard.alert_triggered.connect(_on_guard_alert_triggered)
 
+	for op: PlayerCharacter in [_operative_one, _operative_two]:
+		if op != null:
+			op.downed_entered.connect(_on_operative_downed)
+			op.revived_completed.connect(_on_operative_revived)
+			op.bleedout_expired.connect(_on_operative_bleedout_expired)
+
 	var roster: Array[PlayerCharacter] = [_operative_one, _operative_two]
 	_switcher.setup(roster, 0)
 
@@ -72,7 +81,10 @@ func _process(_delta: float) -> void:
 		return
 
 	var focused: Interactable = active_char.find_focused_interactable()
-	if focused != null:
+	var revivable: PlayerCharacter = active_char.find_revivable_teammate()
+	if revivable != null:
+		_hud.set_interaction_prompt(active_char.get_revive_prompt_text(revivable), true)
+	elif focused != null:
 		_hud.set_interaction_prompt(focused.get_prompt_text(active_char), true)
 	else:
 		_hud.set_interaction_prompt("", false)
@@ -186,11 +198,11 @@ func _on_ability_requested() -> void:
 
 
 func _on_interact_requested() -> void:
-	if _switcher.is_transitioning():
+	if _switcher.is_transitioning() or _mission_ended:
 		return
 	var active_char: PlayerCharacter = _switcher.get_active_character()
 	if active_char != null:
-		active_char.try_interact_focused()
+		active_char.try_interact_or_revive()
 
 
 func _on_move_vector_changed(vec: Vector2) -> void:
@@ -245,3 +257,42 @@ func _on_objective_secured(character: PlayerCharacter) -> void:
 
 func _on_guard_alert_triggered(_target: Node3D) -> void:
 	_hud.show_feedback("ТРЕВОГА: охранник заметил оперативника!", 2.5)
+
+
+func _on_operative_downed(character: PlayerCharacter) -> void:
+	if _mission_ended:
+		return
+	var op_name: String = character.profile.display_name if character != null and character.profile != null else "Оперативник"
+	if _are_all_operatives_downed():
+		_trigger_mission_failed("Оба оперативника ранены!")
+	else:
+		_hud.show_feedback("%s ранен! Поднимите напарника (30 с)" % op_name, 3.0)
+
+
+func _on_operative_revived(character: PlayerCharacter) -> void:
+	var op_name: String = character.profile.display_name if character != null and character.profile != null else "Оперативник"
+	_hud.show_feedback("%s снова в строю (50%% HP)!" % op_name, 2.0)
+
+
+func _on_operative_bleedout_expired(character: PlayerCharacter) -> void:
+	if _mission_ended:
+		return
+	var op_name: String = character.profile.display_name if character != null and character.profile != null else "Оперативник"
+	_trigger_mission_failed("Истекло время спасения: %s" % op_name)
+
+
+func _are_all_operatives_downed() -> bool:
+	var standing_count: int = 0
+	for op: PlayerCharacter in [_operative_one, _operative_two]:
+		if op != null and not op.is_downed() and not op.is_dead():
+			standing_count += 1
+	return standing_count == 0
+
+
+func _trigger_mission_failed(reason: String) -> void:
+	if _mission_ended:
+		return
+	_mission_ended = true
+	if _hud != null:
+		_hud.show_mission_failed(reason)
+	mission_failed.emit(reason)

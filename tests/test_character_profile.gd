@@ -52,4 +52,9 @@ func test_operative_profiles_load_and_differ() -> void:
 	assert_eq(profile_2.ability_type, AbilityTypes.Type.BLUFF)
 	assert_ne(profile_1.move_speed, profile_2.move_speed, "Operatives must have distinct move_speed.")
 	assert_ne(profile_1.ability_type, profile_2.ability_type, "Operatives must have distinct abilities.")
+	assert_approx(profile_1.max_health, 75.0, 0.01, "Victor must have 75 max_health.")
+	assert_approx(profile_2.max_health, 120.0, 0.01, "Dan must have 120 max_health.")
+	assert_gt(profile_1.aim_stability, profile_2.aim_stability, "Victor must have higher aim_stability than Dan.")
+	assert_true(profile_2.melee_damage >= 50.0, "Dan must have strong melee_damage (>= 50).")
+	assert_gt(profile_2.melee_damage, profile_1.melee_damage, "Dan melee_damage must exceed Victor.")
 

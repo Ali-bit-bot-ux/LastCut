@@ -8,15 +8,16 @@
   - `CharacterProfile` (`Resource`) + `AbilityTypes` хранят данные оперативников в `res://resources/*.tres`.
   - `CharacterAbility` определяет единый контракт способностей; `AbilityFactory` создаёт `ColdCalculationAbility` (Персонаж 1) и `StubPulseAbility` (Персонаж 2).
   - `PlayerCharacter` управляет движением/обзором, учитывает `move_speed` профиля и скрывает собственную модель в активном FPS-режиме.
-  - `VirtualJoystick`, `TouchLookArea` и `GameHUD` изолируют мультитач по `touch.index`, поддерживают исключение кнопок и автодетект + ручное переключение тач-HUD на ПК.
+  - `TouchJoystick`, `TouchLookArea` и `GameHUD` изолируют мультитач по `touch.index`, поддерживают исключение кнопок и автодетект + ручное переключение тач-HUD на ПК.
   - `CharacterSwitcher` реализует адаптивный перелёт камеры в стиле GTA 5 (< 8 м: прямой Tween 0.4 с; ≥ 8 м: 3-фазный подъём/перелёт/спуск 0.85 с) через slerp кватернионов без gimbal lock, с блокировкой ввода и авто-отключением способности.
   - `TestArena` объединяет CSG-уровень, 4 улики в группе `"clue"`, двух персонажей, `WorldEnvironment`, `CharacterSwitcher` и `GameHUD`.
 
 ## Шаги реализации
-- [ ] Шаг 1: Конфигурация проекта Godot 4 (Mobile), структура каталогов и headless-раннер тестов
-- [ ] Шаг 2: Ресурс `CharacterProfile`, `AbilityTypes` и два профиля оперативников (`.tres`)
-- [ ] Шаг 3: Модульная система способностей, «Холодный расчёт» (`ColdCalculationAbility`), заглушка Персонажа 2 и сцена улики
-- [ ] Шаг 4: FPS-контроллер `PlayerCharacter` и регистрация `InputActions`
-- [ ] Шаг 5: Гибридный UI — `VirtualJoystick`, `TouchLookArea` (мультитач) и `GameHUD`
-- [ ] Шаг 6: `CharacterSwitcher` (адаптивный перелёт GTA 5) и основная сцена `TestArena` (CSG + улики)
-- [ ] Шаг 7: Независимое код-ревью в чистом контексте и финальная проверка
+- [x] Шаг 1: Конфигурация проекта Godot 4 (Mobile), структура каталогов и headless-раннер тестов
+- [x] Шаг 2: Ресурс `CharacterProfile`, `AbilityTypes` и два профиля оперативников (`.tres`)
+- [x] Шаг 3: Модульная система способностей, «Холодный расчёт» (`ColdCalculationAbility`), заглушка Персонажа 2 и сцена улики
+- [x] Шаг 4: FPS-контроллер `PlayerCharacter` и регистрация `InputActions`
+- [x] Шаг 5: Гибридный UI — `TouchJoystick`, `TouchLookArea` (мультитач) и `GameHUD`
+- [x] Шаг 6: `CharacterSwitcher` (адаптивный перелёт GTA 5) и основная сцена `TestArena` (CSG + улики)
+- [x] Шаг 7: Независимое код-ревью в чистом контексте и финальная проверка
+

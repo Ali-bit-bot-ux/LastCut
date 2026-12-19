@@ -1,0 +1,41 @@
+class_name InputActions
+extends RefCounted
+
+const MOVE_FORWARD: StringName = &"move_forward"
+const MOVE_BACK: StringName = &"move_back"
+const MOVE_LEFT: StringName = &"move_left"
+const MOVE_RIGHT: StringName = &"move_right"
+const SWITCH_CHARACTER: StringName = &"switch_character"
+const USE_ABILITY: StringName = &"use_ability"
+const TOGGLE_TOUCH_HUD: StringName = &"toggle_touch_hud"
+const RELEASE_MOUSE: StringName = &"release_mouse"
+
+
+static func ensure_registered() -> void:
+	_bind_key(MOVE_FORWARD, KEY_W)
+	_bind_key(MOVE_BACK, KEY_S)
+	_bind_key(MOVE_LEFT, KEY_A)
+	_bind_key(MOVE_RIGHT, KEY_D)
+	_bind_key(SWITCH_CHARACTER, KEY_TAB)
+	_bind_key(USE_ABILITY, KEY_Q)
+	_bind_key(USE_ABILITY, KEY_E)
+	_bind_key(TOGGLE_TOUCH_HUD, KEY_F1)
+	_bind_key(RELEASE_MOUSE, KEY_ESCAPE)
+
+
+static func _bind_key(action_name: StringName, keycode: Key) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+
+	var existing_events: Array[InputEvent] = InputMap.action_get_events(action_name)
+	for event: InputEvent in existing_events:
+		if event is InputEventKey:
+			var key_event: InputEventKey = event as InputEventKey
+			if key_event.physical_keycode == keycode or key_event.keycode == keycode:
+				return
+
+	var new_event: InputEventKey = InputEventKey.new()
+	new_event.physical_keycode = keycode
+	new_event.keycode = keycode
+	InputMap.action_add_event(action_name, new_event)
+

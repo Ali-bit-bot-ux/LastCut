@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CharacterProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/character_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+display_name = "Штурмовик"
+move_speed = 6.2
+noise_level = 0.75
+aim_stability = 0.65
+melee_damage = 45.0
+max_health = 140.0
+ability_type = 2
+

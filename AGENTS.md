@@ -18,7 +18,7 @@
 - `res://scripts/ai/` — ИИ охранника (`GuardAI` FSM) и построение NavMesh (`NavMeshBuilder`)
 - `res://scripts/combat/` — здоровье/ранение (`HealthComponent`), боевка (`CombatController`) и шум (`NoiseSystem`)
 - `res://scripts/ui/` — виртуальный джойстик (`TouchJoystick`), сенсорный обзор (`TouchLookArea`), HUD (`GameHUD`)
-- `res://resources/` — ресурсы профилей персонажей (`.tres`) и общие материалы/окружение
+- `res://resources/` — ресурсы профилей персонажей (`.tres`) и `res://resources/materials/` (5 настроенных PBR-материалов `mat_*.tres` с Triplanar UV1)
 - `res://assets/textures/` — PBR-текстуры окружения (`concrete/`, `asphalt/`, `brick/`, `metal/`), строго по 3 карты на материал (`Color`, `Roughness`, `NormalGL`)
 - `res://tests/` — юнит- и сценовые автотесты (headless)
 
@@ -41,3 +41,4 @@ $GODOT = "D:\User\Загрузки\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-st
 - Соблюдать TDD: сначала падающий тест (Red), затем минимальная реализация (Green), затем рефакторинг (Refactor).
 - Обновлять `PROGRESS.md` после каждого завершённого шага.
 - Делать атомарный `git commit` после прохождения проверок на каждом шаге плана.
+- **Защита Art Pass:** КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО перезаписывать, сбрасывать или удалять файлы в `res://resources/materials/` и `res://assets/textures/`, а также затирать назначенные материалы/свет при любых правках `test_arena.tscn` и сцен интерактивных объектов/улик.

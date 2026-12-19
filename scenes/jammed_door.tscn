@@ -1,6 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://dgdkq1mht5a1x"]
 
-[ext_resource type="Script" path="res://scripts/interactables/jammed_door_interactable.gd" id="1_door"]
+[ext_resource type="Script" uid="uid://cu72ctqawtc43" path="res://scripts/interactables/jammed_door_interactable.gd" id="1_door"]
+[ext_resource type="Material" uid="uid://cjxfnkyhw8i2c" path="res://resources/materials/mat_metal.tres" id="2_k4lxr"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door"]
 size = Vector3(2.1, 2.5, 0.35)
@@ -11,7 +12,7 @@ roughness = 0.72
 
 [sub_resource type="BoxMesh" id="BoxMesh_door"]
 material = SubResource("StandardMaterial3D_door")
-size = Vector3(2.0, 2.4, 0.18)
+size = Vector3(2, 2.4, 0.18)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_handle"]
 albedo_color = Color(0.92, 0.82, 0.35, 1)
@@ -21,21 +22,21 @@ roughness = 0.3
 material = SubResource("StandardMaterial3D_handle")
 size = Vector3(0.28, 0.1, 0.28)
 
-[node name="JammedDoor" type="StaticBody3D" groups=["interactable"]]
+[node name="JammedDoor" type="StaticBody3D" unique_id=1776323074 groups=["interactable"]]
 script = ExtResource("1_door")
 
-[node name="BlockerCollision" type="CollisionShape3D" parent="."]
+[node name="BlockerCollision" type="CollisionShape3D" parent="." unique_id=1975257217]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
 shape = SubResource("BoxShape3D_door")
 
-[node name="DoorPivot" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 0, 0)
+[node name="DoorPivot" type="Node3D" parent="." unique_id=1971975402]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 0)
 
-[node name="DoorMesh" type="MeshInstance3D" parent="DoorPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 1.2, 0)
+[node name="DoorMesh" type="MeshInstance3D" parent="DoorPivot" unique_id=299470775]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.2, 0)
 mesh = SubResource("BoxMesh_door")
+surface_material_override/0 = ExtResource("2_k4lxr")
 
-[node name="HandleMesh" type="MeshInstance3D" parent="DoorPivot"]
+[node name="HandleMesh" type="MeshInstance3D" parent="DoorPivot" unique_id=360450435]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.72, 1.05, 0)
 mesh = SubResource("BoxMesh_handle")
-

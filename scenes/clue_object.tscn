@@ -1,4 +1,6 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://di60c3kjigpme"]
+
+[ext_resource type="Material" uid="uid://cjxfnkyhw8i2c" path="res://resources/materials/mat_metal.tres" id="1_5g2yj"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_clue"]
 size = Vector3(0.65, 0.65, 0.65)
@@ -11,11 +13,11 @@ roughness = 0.35
 material = SubResource("StandardMaterial3D_clue")
 size = Vector3(0.65, 0.65, 0.65)
 
-[node name="ClueObject" type="StaticBody3D" groups=["clue"]]
+[node name="ClueObject" type="StaticBody3D" unique_id=2107619435 groups=["clue"]]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1899781057]
 shape = SubResource("BoxShape3D_clue")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=2086112716]
 mesh = SubResource("BoxMesh_clue")
-
+surface_material_override/0 = ExtResource("1_5g2yj")

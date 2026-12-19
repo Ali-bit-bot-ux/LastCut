@@ -1,6 +1,11 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 3 завершён (56/56 автотестов, 0 ошибок/предупреждений)
+## Текущий статус: Milestone 3 + Art Pass Шаг 1 завершены (56/56 автотестов, 0 ошибок/предупреждений)
+
+### Art Pass — Шаг 1 (выполнено разработчиком вручную в Godot Editor)
+- [x] Настроены 5 PBR-материалов в `res://resources/materials/` (`mat_concrete`, `mat_concrete_plates`, `mat_asphalt`, `mat_bricks`, `mat_metal`) с `Color`/`Roughness`/`NormalGL` и `UV1 Triplanar`.
+- [x] Материалы применены к геометрии `test_arena.tscn` и дочерним сценам (`clue_object.tscn`, `jammed_door.tscn` и др.) через `Surface Material Override` / `Material Override`.
+- [x] Правило защиты Art Pass зафиксировано в `SPEC.md` и `AGENTS.md`.
 
 ### Milestone 3 (боевка, тревога, ранение/спасение и цикл ограбления)
 - [x] Шаг 19: Обновлены `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md`, увеличен `WATCHDOG_TIMEOUT_SEC` до `55.0 с`

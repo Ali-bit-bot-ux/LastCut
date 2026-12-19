@@ -144,3 +144,10 @@
 - Звуковые эффекты, музыка, голосовые реплики и полноценные анимации.
 - Финальные 3D-модели `.glb` (используются капсулы/примитивы внутри `VisualRoot` и CSG). Настроенные PBR-материалы в `res://resources/materials/` и текущие материалы/свет `scenes/test_arena.tscn` сохраняются без изменений.
 - Система сохранений, главное меню, магазин/прогрессия, настройки графики, монетизация и экспорт APK/AAB для Google Play.
+
+## Ручные изменения (Art Pass — Шаг 1, выполнено разработчиком в Godot Editor)
+- Настроены 5 PBR-материалов (`StandardMaterial3D`) в `res://resources/materials/`:
+  - `mat_concrete.tres`, `mat_concrete_plates.tres`, `mat_asphalt.tres`, `mat_bricks.tres`, `mat_metal.tres`
+  - Подключены карты `Color`, `Roughness`, `NormalGL` из `res://assets/textures/`, включен `UV1 -> Triplanar = On` (`Scale = 0.5, 0.5, 0.5`), для асфальта настроен мокрый блеск (`Roughness = 0.4`), для металла — `Metallic = 0.65`.
+- Материалы вручную применены к CSG-геометрии в `res://scenes/test_arena.tscn` (пол, стены, перегородки/колонны) и к дочерним сценам интерактивных объектов (двери, щиток, ящики через `Surface Material Override` / `Material Override`).
+- **Ограничение для агента:** НЕ перезаписывать, не сбрасывать и не удалять файлы в `res://resources/materials/` и `res://assets/textures/`, а также сохранять назначенные материалы при любых правках `test_arena.tscn` и сцен `interactables`.

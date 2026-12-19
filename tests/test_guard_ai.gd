@@ -136,3 +136,18 @@ func test_suspicious_decays_back_to_patrol_when_sight_lost() -> void:
 	await wait_seconds(0.38)
 	assert_eq(guard.get_state(), GuardAI.State.PATROL, "Guard must decay from SUSPICIOUS back to PATROL.")
 
+
+func test_guard_visual_root_swap_safety() -> void:
+	_bake_nav()
+	var guard: GuardAI = _spawn_guard(Vector3(0.0, 0.0, 0.0))
+	var visual_root: Node3D = guard.get_visual_root()
+	assert_not_null(visual_root)
+	for child: Node in visual_root.get_children():
+		child.free()
+	await wait_process_frames(1)
+
+	guard.set_patrol_points([Vector3(0.0, 0.0, 0.0), Vector3(4.0, 0.0, 0.0)])
+	await wait_physics_frames(10)
+	assert_eq(guard.get_state(), GuardAI.State.PATROL)
+	assert_true(guard.get_state_indicator_text().contains("PATROL"), "StateIndicator must stay intact outside VisualRoot.")
+

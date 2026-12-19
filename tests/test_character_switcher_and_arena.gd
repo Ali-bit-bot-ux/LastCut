@@ -224,6 +224,13 @@ func test_pier4_full_duo_tactical_loop() -> void:
 		if nav_region.navigation_mesh != null:
 			assert_gt(float(nav_region.navigation_mesh.get_polygon_count()), 0.0, "NavigationMesh must contain polygons.")
 
+	var nav_map: RID = nav_region.get_navigation_map()
+	var closed_path: PackedVector3Array = NavigationServer3D.map_get_path(
+		nav_map, Vector3(4.5, 0.0, -6.5), Vector3(4.5, 0.0, -10.5), true
+	)
+	var closed_end_z: float = closed_path[closed_path.size() - 1].z if not closed_path.is_empty() else 0.0
+	assert_gt(closed_end_z, -9.2, "NavMesh path must be blocked while JammedDoor is closed.")
+
 	var guard: GuardAI = arena.get_guard()
 	var panel: ElectricPanelInteractable = arena.get_electric_panel()
 	var sec_cam: SecurityCameraProp = arena.get_security_camera()
@@ -287,6 +294,14 @@ func test_pier4_full_duo_tactical_loop() -> void:
 	assert_eq(dan.find_focused_interactable(), door, "Dan must focus JammedDoor.")
 	hud.interact_requested.emit()
 	assert_true(door.is_open(), "Dan must open JammedDoor.")
+
+	# Wait for deferred NavMesh re-bake after JammedDoor opens and verify vault path connects
+	await wait_physics_frames(5)
+	var open_path: PackedVector3Array = NavigationServer3D.map_get_path(
+		nav_map, Vector3(4.5, 0.0, -6.5), Vector3(4.5, 0.0, -10.5), true
+	)
+	var open_end_z: float = open_path[open_path.size() - 1].z if not open_path.is_empty() else 0.0
+	assert_lt(open_end_z, -10.0, "NavMesh path must connect into vault after JammedDoor opens.")
 
 	# 5. Secure TargetCase inside vault
 	dan.global_position = target_case.global_position + Vector3(0.0, -target_case.global_position.y, 1.5)

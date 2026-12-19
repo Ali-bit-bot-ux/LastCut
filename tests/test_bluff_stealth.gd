@@ -137,3 +137,26 @@ func test_bluff_timer_expires_back_to_patrol() -> void:
 
 	await wait_seconds(0.35)
 	assert_eq(guard.get_state(), GuardAI.State.PATROL, "Expired distraction must return guard to PATROL.")
+
+
+func test_bluff_retrigger_out_of_range_keeps_active_state() -> void:
+	var guard: GuardAI = _spawn_guard(Vector3(0.0, 0.0, 0.0))
+	var dan: PlayerCharacter = _spawn_player(PROFILE_2_PATH, Vector3(0.0, 0.0, 2.5))
+	dan.set_active(true)
+	var bluff: BluffAbility = dan.get_ability() as BluffAbility
+
+	var emitted_states: Array[bool] = []
+	bluff.state_changed.connect(func(active: bool, _text: String) -> void: emitted_states.append(active))
+
+	dan.trigger_ability()
+	assert_true(bluff.is_active)
+	assert_eq(guard.get_state(), GuardAI.State.DISTRACTED)
+
+	# Move out of range and re-trigger Bluff while guard is still distracted
+	emitted_states.clear()
+	dan.global_position = Vector3(0.0, 0.0, 8.0)
+	dan.trigger_ability()
+	assert_true(bluff.is_active, "Active Bluff state must stay true when re-trigger fails out of range.")
+	assert_eq(guard.get_state(), GuardAI.State.DISTRACTED)
+	assert_gt(float(emitted_states.size()), 0.0)
+	assert_true(emitted_states[emitted_states.size() - 1], "state_changed must not emit false while distraction is active.")

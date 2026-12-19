@@ -144,7 +144,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.3, -8)
 linked_nodes = Array[NodePath]([NodePath("../SecurityCamera"), NodePath("../SecurityLight")])
 
 [node name="SecurityCamera" parent="Interactables" instance=ExtResource("10_cam")]
-transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 1.6, 3.1, -2.2)
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 2.5, 2.35, -1.9)
 
 [node name="SecurityLight" type="OmniLight3D" parent="Interactables"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, -5)

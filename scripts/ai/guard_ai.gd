@@ -40,6 +40,9 @@ var _distraction_source: Node3D = null
 var _distraction_time_left: float = 0.0
 var _alert_target: Node3D = null
 var _last_displayed_second: int = -1
+var _indicator_materials: Dictionary = {}
+var _current_nav_target: Vector3 = Vector3.INF
+var _last_nav_map_iteration: int = -1
 
 
 func _ready() -> void:
@@ -47,6 +50,9 @@ func _ready() -> void:
 		add_to_group(GUARD_GROUP)
 	if _vision_ray != null:
 		_vision_ray.add_exception(self)
+	if _nav_agent != null:
+		_nav_agent.path_desired_distance = maxf(_nav_agent.path_desired_distance, 0.9)
+		_nav_agent.target_desired_distance = maxf(_nav_agent.target_desired_distance, 0.9)
 
 	if _patrol_points.is_empty():
 		_load_waypoints_from_paths()
@@ -77,8 +83,10 @@ func set_patrol_points(points: Array[Vector3]) -> void:
 	_patrol_points = points.duplicate()
 	_waypoint_index = 0
 	_wait_timer = 0.0
+	_last_nav_map_iteration = -1
 	if _nav_agent != null and not _patrol_points.is_empty():
-		_nav_agent.target_position = _patrol_points[0]
+		_current_nav_target = _patrol_points[0]
+		_nav_agent.target_position = _current_nav_target
 
 
 func apply_distraction(source: Node3D, duration: float = 15.0) -> bool:
@@ -144,15 +152,21 @@ func _process_patrol(delta: float) -> void:
 	if horiz_dist <= 0.55:
 		_waypoint_index = (_waypoint_index + 1) % _patrol_points.size()
 		_wait_timer = patrol_wait_time
-		_nav_agent.target_position = _patrol_points[_waypoint_index]
+		if _nav_agent != null:
+			_current_nav_target = _patrol_points[_waypoint_index]
+			_nav_agent.target_position = _current_nav_target
 		velocity.x = 0.0
 		velocity.z = 0.0
 		return
 
 	if _nav_agent != null:
-		_nav_agent.target_position = target_point
 		var nav_map: RID = _nav_agent.get_navigation_map()
-		if nav_map.is_valid() and NavigationServer3D.map_get_iteration_id(nav_map) > 0:
+		var map_iteration: int = NavigationServer3D.map_get_iteration_id(nav_map) if nav_map.is_valid() else 0
+		if map_iteration > 0:
+			if not _current_nav_target.is_equal_approx(target_point) or map_iteration != _last_nav_map_iteration:
+				_current_nav_target = target_point
+				_last_nav_map_iteration = map_iteration
+				_nav_agent.target_position = target_point
 			var next_pos: Vector3 = _nav_agent.get_next_path_position()
 			var move_dir: Vector3 = next_pos - global_position
 			move_dir.y = 0.0
@@ -161,9 +175,12 @@ func _process_patrol(delta: float) -> void:
 				velocity.x = move_dir.x * patrol_speed
 				velocity.z = move_dir.z * patrol_speed
 				_face_direction(move_dir, delta)
-				return
+			else:
+				velocity.x = 0.0
+				velocity.z = 0.0
+			return
 
-	# Fallback direct steering while nav map warms up
+	# Fallback direct steering ONLY while nav map warms up (never when map is valid)
 	var fallback_dir: Vector3 = target_point - global_position
 	fallback_dir.y = 0.0
 	if fallback_dir.length_squared() > 0.0025:
@@ -211,7 +228,7 @@ func _process_distracted(delta: float) -> void:
 	var whole_sec: int = ceili(maxf(_distraction_time_left, 0.0))
 	if whole_sec != _last_displayed_second:
 		_last_displayed_second = whole_sec
-		_apply_indicator_visuals()
+		_update_indicator_label()
 
 	# Only notice a DIFFERENT operative walking straight into the narrow front gaze cone
 	var intruder: PlayerCharacter = _find_visible_operative(
@@ -306,31 +323,43 @@ func _set_state(new_state: State) -> void:
 	state_changed.emit(new_state, previous)
 
 
-func _apply_indicator_visuals() -> void:
-	var label_text: String = "PATROL"
-	var color: Color = Color(0.25, 0.9, 0.45, 1.0)
+func _get_state_label_and_color() -> Array[Variant]:
 	match _state:
 		State.PATROL:
-			label_text = "PATROL"
-			color = Color(0.25, 0.9, 0.45, 1.0)
+			return ["PATROL", Color(0.25, 0.9, 0.45, 1.0)]
 		State.SUSPICIOUS:
-			label_text = "SUSPICIOUS"
-			color = Color(1.0, 0.82, 0.18, 1.0)
+			return ["SUSPICIOUS", Color(1.0, 0.82, 0.18, 1.0)]
 		State.DISTRACTED:
 			var sec: int = ceili(maxf(_distraction_time_left, 0.0))
-			label_text = "DISTRACTED (%ds)" % sec
-			color = Color(0.28, 0.82, 1.0, 1.0)
+			return ["DISTRACTED (%ds)" % sec, Color(0.28, 0.82, 1.0, 1.0)]
 		State.ALERT:
-			label_text = "ALERT"
-			color = Color(1.0, 0.22, 0.2, 1.0)
+			return ["ALERT", Color(1.0, 0.22, 0.2, 1.0)]
+	return ["PATROL", Color(0.25, 0.9, 0.45, 1.0)]
+
+
+func _update_indicator_label() -> void:
+	if _state_label == null:
+		return
+	var info: Array[Variant] = _get_state_label_and_color()
+	_state_label.text = str(info[0])
+	_state_label.modulate = info[1] as Color
+
+
+func _apply_indicator_visuals() -> void:
+	var info: Array[Variant] = _get_state_label_and_color()
+	var label_text: String = str(info[0])
+	var color: Color = info[1] as Color
 
 	if _state_label != null:
 		_state_label.text = label_text
 		_state_label.modulate = color
 	if _beacon_mesh != null:
-		var mat: StandardMaterial3D = StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = color
+		var mat: StandardMaterial3D = _indicator_materials.get(_state) as StandardMaterial3D
+		if mat == null:
+			mat = StandardMaterial3D.new()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.albedo_color = color
+			_indicator_materials[_state] = mat
 		_beacon_mesh.material_override = mat
 
 

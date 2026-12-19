@@ -170,6 +170,9 @@ func find_focused_interactable() -> Interactable:
 
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state if get_world_3d() != null else null
 	var exclude_rids: Array[RID] = [get_rid()]
+	for op_node: Node in tree.get_nodes_in_group(OPERATIVE_GROUP):
+		if op_node is CollisionObject3D and op_node != self:
+			exclude_rids.append((op_node as CollisionObject3D).get_rid())
 
 	var nodes: Array[Node] = tree.get_nodes_in_group(Interactable.INTERACTABLE_GROUP)
 	for node: Node in nodes:

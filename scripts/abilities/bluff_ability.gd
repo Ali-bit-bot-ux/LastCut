@@ -49,7 +49,7 @@ func trigger() -> void:
 	if target_guard == null:
 		var fail_msg: String = "Блеф: нет охранника в радиусе %.0f м (или уже тревога)" % bluff_radius
 		feedback_triggered.emit(fail_msg)
-		state_changed.emit(false, get_status_text())
+		state_changed.emit(is_active, get_status_text())
 		return
 
 	var applied: bool = target_guard.apply_distraction(_owner_node, bluff_duration)

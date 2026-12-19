@@ -24,6 +24,8 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _ability_button: Button = $RootControl/ActionButtons/AbilityButton as Button
 
 var _touch_hud_enabled: bool = false
+var _controls_locked: bool = false
+var _has_interaction_target: bool = false
 var _bound_ability: CharacterAbility = null
 var _feedback_tween: Tween = null
 
@@ -106,8 +108,9 @@ func is_touch_hud_enabled() -> bool:
 
 
 func set_controls_locked(locked: bool) -> void:
+	_controls_locked = locked
 	if _interact_button != null:
-		_interact_button.disabled = locked or _interaction_prompt_label.text.is_empty()
+		_interact_button.disabled = locked or not _has_interaction_target
 	if _switch_button != null:
 		_switch_button.disabled = locked
 	if _ability_button != null:
@@ -119,11 +122,12 @@ func set_controls_locked(locked: bool) -> void:
 
 
 func set_interaction_prompt(text: String, has_target: bool) -> void:
+	_has_interaction_target = has_target
 	if _interaction_prompt_label != null:
 		_interaction_prompt_label.text = text
 		_interaction_prompt_label.visible = not text.is_empty()
 	if _interact_button != null:
-		_interact_button.disabled = not has_target
+		_interact_button.disabled = _controls_locked or not has_target
 
 
 func show_feedback(message: String, duration: float = 2.0) -> void:

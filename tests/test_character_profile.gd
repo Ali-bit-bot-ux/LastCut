@@ -6,6 +6,7 @@ const PROFILE_2_PATH: String = "res://resources/character_2_profile.tres"
 
 func test_character_profile_properties_round_trip() -> void:
 	var profile: CharacterProfile = CharacterProfile.new()
+	profile.character_id = &"test_op"
 	profile.display_name = "Test Operative"
 	profile.move_speed = 5.5
 	profile.noise_level = 0.35
@@ -14,6 +15,7 @@ func test_character_profile_properties_round_trip() -> void:
 	profile.max_health = 115.0
 	profile.ability_type = AbilityTypes.Type.COLD_CALCULATION
 
+	assert_eq(profile.character_id, &"test_op")
 	assert_eq(profile.display_name, "Test Operative")
 	assert_approx(profile.move_speed, 5.5, 0.001)
 	assert_approx(profile.noise_level, 0.35, 0.001)
@@ -37,15 +39,17 @@ func test_operative_profiles_load_and_differ() -> void:
 	var profile_1: CharacterProfile = res_1 as CharacterProfile
 	var profile_2: CharacterProfile = res_2 as CharacterProfile
 
-	assert_false(profile_1.display_name.is_empty(), "Character 1 must have display_name.")
-	assert_false(profile_2.display_name.is_empty(), "Character 2 must have display_name.")
+	assert_eq(profile_1.character_id, &"victor", "Character 1 must have character_id 'victor'.")
+	assert_eq(profile_2.character_id, &"dan", "Character 2 must have character_id 'dan'.")
+	assert_eq(profile_1.display_name, "Виктор", "Character 1 must be named Виктор.")
+	assert_eq(profile_2.display_name, "Дэн", "Character 2 must be named Дэн.")
 	assert_gt(profile_1.move_speed, 0.0, "Character 1 move_speed must be positive.")
 	assert_gt(profile_2.move_speed, 0.0, "Character 2 move_speed must be positive.")
 	assert_gt(profile_1.max_health, 0.0, "Character 1 max_health must be positive.")
 	assert_gt(profile_2.max_health, 0.0, "Character 2 max_health must be positive.")
 
 	assert_eq(profile_1.ability_type, AbilityTypes.Type.COLD_CALCULATION)
-	assert_eq(profile_2.ability_type, AbilityTypes.Type.TACTICAL_PULSE_STUB)
+	assert_eq(profile_2.ability_type, AbilityTypes.Type.BLUFF)
 	assert_ne(profile_1.move_speed, profile_2.move_speed, "Operatives must have distinct move_speed.")
 	assert_ne(profile_1.ability_type, profile_2.ability_type, "Operatives must have distinct abilities.")
 

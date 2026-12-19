@@ -1,32 +1,35 @@
 # PROGRESS LOG
 
-## Текущий статус: Все шаги завершены (24/24 автотестов, 0 ошибок)
-- [x] Проведено интервью и утверждён `SPEC.md`
-- [x] Согласован `PLAN.md`
-- [x] Шаг 1: Конфигурация проекта Godot 4 (Mobile), структура каталогов и headless-раннер тестов
-- [x] Шаг 2: Ресурс `CharacterProfile`, `AbilityTypes` и два профиля оперативников (`.tres`)
-- [x] Шаг 3: Модульная система способностей, «Холодный расчёт» (`ColdCalculationAbility`), заглушка Персонажа 2 и сцена улики
-- [x] Шаг 4: FPS-контроллер `PlayerCharacter` и регистрация `InputActions`
-- [x] Шаг 5: Гибридный UI — `TouchJoystick`, `TouchLookArea` (мультитач) и `GameHUD`
-- [x] Шаг 6: `CharacterSwitcher` (адаптивный перелёт GTA 5) и основная сцена `TestArena` (CSG + улики)
-- [x] Шаг 7: Независимое код-ревью в чистом контексте и финальная проверка
+## Текущий статус: Milestone 2 завершён (39/39 автотестов, 0 ошибок/предупреждений)
+
+### Milestone 1 (завершён и запушен в `origin/main`)
+- [x] Шаги 1–7: фундамент, профили, способности, контроллер, мультитач-HUD, GTA 5 `CharacterSwitcher`, CSG-арена, ревью (24/24 passed)
+
+### Milestone 2 (ветка `feature/milestone-2-stealth-bluff` -> `main`)
+- [x] Шаг 0: Пуш Milestone 1 в `https://github.com/Ali-bit-bot-ux/LastCut` и обновление документации под M2
+- [x] Шаг 8: Слот `VisualRoot`, профили Виктора и Дэна (`character_id`) и разделение `Q`/`E`
+- [x] Шаг 9: Система `Interactable` — щиток (Виктор), заклинившая дверь (Дэн), целевой кейс и HUD-промпт/кнопка
+- [x] Шаг 10: `GuardAI` FSM (`PATROL -> SUSPICIOUS -> DISTRACTED -> ALERT`), `NavigationAgent3D`, конус зрения и 3D-индикатор
+- [x] Шаг 11: Способность Дэна «Блеф» (`BluffAbility`) вместо заглушки и сохранение `DISTRACTED` при переключении
+- [x] Шаг 12: Расширение CSG-сцены («Причал №4») и end-to-end интеграция полного цикла дуэта
+- [x] Шаг 13: Независимое код-ревью M2, финальная проверка, merge в `main` и push в GitHub
 
 ## Решения и заметки
 - Обнаружен установленный бинарник Godot `4.7.2.stable.official` по пути `D:\User\Загрузки\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`.
-- После каждого добавления `.gd` (с `class_name`), `.tscn`, `.tres`, `.svg` обязательно запускаем `--headless --path . --import` перед тестами.
-- Для `CharacterSwitcher` используем `Basis.from_euler(Vector3(-deg_to_rad(80.0), yaw, 0.0))` и quaternion slerp, чтобы избежать gimbal lock.
-- Шаг 1 проверен: `--import` и `--script res://tests/run_tests.gd` (3/3 passed, 0 ошибок).
-- Шаг 2 проверен: `--import` и `--script res://tests/run_tests.gd` (5/5 passed, 0 ошибок). В `run_tests.gd` добавлена проверка `can_instantiate()`, чтобы битый скрипт не вешал раннер до watchdog.
-- Шаг 3 проверен: `--import` и `--script res://tests/run_tests.gd` (10/10 passed, 0 ошибок). `ColdCalculationAbility` сохраняет `_base_saturation` в `setup()`, использует `no_depth_test = true`, безопасно восстанавливает оверлеи через `Array[Dictionary]` с проверками `is_instance_valid`.
-- Шаг 4 проверен: `--import` и `--script res://tests/run_tests.gd` (14/14 passed, 0 ошибок). `PlayerCharacter` применяет `move_speed` из `CharacterProfile`, скрывает модель в активном FPS-режиме, обнуляет скорость при деактивации и ограничивает pitch в `[-85°, +85°]`.
-- Шаг 5 проверен: `--import` и `--script res://tests/run_tests.gd` (18/18 passed, 0 ошибок). В Godot 4.7 добавлен встроенный класс `VirtualJoystick`, поэтому наш компонент переименован в `class_name TouchJoystick` (`res://scripts/ui/virtual_joystick.gd`). Проверена изоляция мультитача, исключение кнопок из `TouchLookArea` и перепривязка сигналов способностей в `GameHUD`.
-- Шаг 6 проверен: `--import`, `--script res://tests/run_tests.gd` (21/21 passed, 0 ошибок) и smoke-запуск `--quit-after 5` главной сцены `res://scenes/test_arena.tscn` (exit 0). Проверены оба режима перелёта (`DIRECT_SHORT` < 8 м и `OVERHEAD_GTA` >= 8 м с подъёмом камеры), блокировка повторных нажатий и авто-отключение «Холодного расчёта».
-- Шаг 7 (независимое код-ревью): замечаний `Critical` не обнаружено. Исправлены `Warning`:
-  - `TouchJoystick` и `TouchLookArea`: добавлены `set_locked()` / `_is_locked`, чтобы новые касания во время перелёта камеры игнорировались.
-  - `ColdCalculationAbility`: `deactivate(immediate)` сбрасывает `adjustment_saturation` только если способность была активна или шёл tween; зафиксирован нюанс, что `WorldEnvironment` пост-процессинг обесцвечивает также HDR-оверлей улик до ярко-белого/светло-голубого (при необходимости чисто цветной подсветки поверх ЧБ в будущем — вынести в отдельный композитный проход/шейдер).
-  - `PlayerCharacter` / `TestArena`: добавлен `set_world_environment()`, убрана двойная инициализация способностей при запуске `TestArena`.
-  - `CharacterSwitcher`: усилены проверки валидности и границ `_active_index`.
-  - Убраны неиспользуемые `@onready` поля в `GameHUD`, выровнен расчёт радиуса в `TouchJoystick`.
-  - Добавлены автотесты: блокировка новых тачей, реальное отключение сигналов при ребинде `GameHUD`, пустая группа `"clue"`, неактивный `deactivate(true)`, точная граница `8.0 м`.
-  - Финальная проверка: `--import`, `--script res://tests/run_tests.gd` (**24/24 passed**, 0 ошибок), `--quit-after 5` (exit 0). В репозиторий также добавлены `*.gd.uid` файлы (рекомендация Godot 4.4+).
-
+- В Godot 4.7 добавлен встроенный класс `VirtualJoystick`, поэтому наш джойстик назван `TouchJoystick` (`res://scripts/ui/virtual_joystick.gd`).
+- `WorldEnvironment` пост-процессинг обесцвечивает также HDR-оверлей улик до ярко-светлого силуэта; цветная подсветка поверх ЧБ оставлена на отдельный проход/шейдер при необходимости.
+- Milestone 1 успешно смержен в `main` и запушен в `https://github.com/Ali-bit-bot-ux/LastCut`.
+- Шаг 8 проверен: `--import` и `--script res://tests/run_tests.gd` (25/25 passed, 0 ошибок). `VisualRoot` изолирует меши; добавлены `character_id` (`victor`/`dan`) и разделение `Q`/`E`.
+- Шаг 9 проверен: `--import` и `--script res://tests/run_tests.gd` (29/29 passed, 0 ошибок). Реализованы `Interactable`, `ElectricPanelInteractable` (только `victor`), `JammedDoorInteractable` (только `dan`), `TargetCaseInteractable`, `SecurityCameraProp`, фокус игрока и кнопка/подсказка в `GameHUD`.
+- Шаг 10 проверен: `--import` и `--script res://tests/run_tests.gd` (33/33 passed, 0 ошибок). Выровнены `cell_size = 0.25`, `cell_height = 0.25`, `agent_max_climb = 0.25`, `agent_radius = 0.5` в `NavMeshBuilder` для полного отсутствия предупреждений навигации.
+- Шаг 11 проверен: `--import` и `--script res://tests/run_tests.gd` (36/36 passed, 0 ошибок и 0 предупреждений). `StubPulseAbility` заменён на `BluffAbility`; подтверждено сохранение `DISTRACTED` и фокуса на Дэне после переключения на Виктора.
+- Шаг 12 проверен: `--import`, `--script res://tests/run_tests.gd` (37/37 passed, 0 ошибок и 0 предупреждений) и `--quit-after 5` (exit 0). Добавлены: защита фокуса от стен (`intersect_ray`), `Interactable.get_focus_position()` (центр `CollisionShape3D`), запекание NavMesh из `CSGCombiner3D.bake_collision_shape()`, `platform_on_leave = DO_NOTHING` у `PlayerCharacter`, сброс `queue_free()` между тестами в `run_tests.gd` и полный e2e-сценарий «Причала №4».
+- Шаг 13 (независимое ревью M2 + исправления):
+  - **Critical (`NavMeshBuilder`):** теперь запекает и `CSGCombiner3D.bake_collision_shape()`, и все активные `CollisionShape3D` на `StaticBody3D` (через `BoxMesh`/примитивы без предупреждений `RenderingServer`); `JammedDoor` реально блокирует NavMesh при закрытии и открывает проход в хранилище после взлома.
+  - **`GuardAI`:** добавлено отслеживание `map_iteration`, убран переход к прямому движению при готовой карте навигации, кэшируются материалы 3D-маяка, `path_desired_distance`/`target_desired_distance` подняты до `0.9` (выше вертикального сдвига Recast `2 * cell_height = 0.50`).
+  - **`BluffAbility`:** `state_changed` больше не шлёт `false` при неудачном повторном триггере во время активного отвлечения; радиус 4 м работает как голосовой/ближний (без LOS-проверки по `SPEC.md`).
+  - **`GameHUD`:** добавлен `_controls_locked`, чтобы `set_interaction_prompt()` не разблокировал кнопку во время перелёта камеры.
+  - **`PlayerCharacter`:** исключены коллайдеры напарников из raycast-проверки фокуса на `Interactable`.
+  - **`scenes/test_arena.tscn`:** `SecurityCamera` опущена на стену `NorthDividerEast` (`y = 2.35, z = -1.9`).
+  - Добавлены тесты: смена содержимого `VisualRoot` у охранника, повторный вызов «Блефа» вне радиуса и проверка NavMesh-блокировки/открытия двери `JammedDoor`.
+  - Финальная проверка: `--import`, `--script res://tests/run_tests.gd` (**39/39 passed**, 0 ошибок и 0 предупреждений), `--quit-after 5` (exit 0).

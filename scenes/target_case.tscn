@@ -1,0 +1,25 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/target_case_interactable.gd" id="1_case"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_case"]
+size = Vector3(0.75, 0.5, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_case"]
+albedo_color = Color(0.95, 0.72, 0.16, 1)
+metallic = 0.45
+roughness = 0.3
+
+[sub_resource type="BoxMesh" id="BoxMesh_case"]
+material = SubResource("StandardMaterial3D_case")
+size = Vector3(0.72, 0.46, 0.42)
+
+[node name="TargetCase" type="StaticBody3D" groups=["clue", "interactable"]]
+script = ExtResource("1_case")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_case")
+
+[node name="CaseMesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_case")
+

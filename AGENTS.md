@@ -7,20 +7,23 @@
 - **Тесты:** встроенный headless-раннер на `SceneTree` (без сторонних аддонов), расположен в `res://tests/`
 - **Локальный бинарник Godot (`$env:GODOT_BIN`):**
   `D:\User\Загрузки\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`
+- **Удалённый репозиторий:** `https://github.com/Ali-bit-bot-ux/LastCut` (`origin`)
 
 ## Структура каталогов
-- `res://scenes/` — сцены (`.tscn`): уровень, игрок, HUD, объекты-улики
+- `res://scenes/` — сцены (`.tscn`): уровень, персонажи, охранник, интерактивные объекты, HUD, объекты-улики
 - `res://scripts/core/` — ядро, константы/перечисления, `CharacterProfile`, `CharacterSwitcher`, `InputActions`, `TestArena`
-- `res://scripts/player/` — контроллер FPS-персонажа и агрегация ввода
-- `res://scripts/abilities/` — базовый класс/интерфейс способности и реализации (`ColdCalculationAbility`, заглушка для 2-го персонажа)
-- `res://scripts/ui/` — виртуальный джойстик, сенсорный обзор, HUD
+- `res://scripts/player/` — контроллер FPS-персонажа, фокус на `Interactable` и агрегация ввода
+- `res://scripts/abilities/` — базовый класс способности и реализации (`ColdCalculationAbility`, `BluffAbility`)
+- `res://scripts/interactables/` — базовый `Interactable`, щиток, заклинившая дверь, целевой кейс, тестовая камера
+- `res://scripts/ai/` — ИИ охранника (`GuardAI` FSM) и построение NavMesh (`NavMeshBuilder`)
+- `res://scripts/ui/` — виртуальный джойстик (`TouchJoystick`), сенсорный обзор (`TouchLookArea`), HUD (`GameHUD`)
 - `res://resources/` — ресурсы профилей персонажей (`.tres`) и общие материалы/окружение
 - `res://tests/` — юнит- и сценовые автотесты (headless)
 
 ## Команды (Windows PowerShell 5.1)
 ```powershell
 $GODOT = "D:\User\Загрузки\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
-# 1. Обновление кэша классов и импорт ресурсов (обязательно после добавления/переименования .gd/.tscn/.tres/.svg)
+# 1. Обновление кэша классов и импорт ресурсов (обязательно после добавления/переименования/удаления .gd/.tscn/.tres/.svg)
 & $GODOT --headless --path . --import
 
 # 2. Запуск автотестов (headless)

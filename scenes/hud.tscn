@@ -106,24 +106,51 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -280.0
-offset_top = -170.0
+offset_top = -236.0
 offset_right = -24.0
 offset_bottom = -28.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
+
+[node name="InteractButton" type="Button" parent="RootControl/ActionButtons"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+disabled = true
+focus_mode = 0
+text = "[E] Взаимодействовать"
 
 [node name="AbilityButton" type="Button" parent="RootControl/ActionButtons"]
-custom_minimum_size = Vector2(0, 62)
+custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 focus_mode = 0
 text = "[Q] Способность"
 
 [node name="SwitchCharacterButton" type="Button" parent="RootControl/ActionButtons"]
-custom_minimum_size = Vector2(0, 62)
+custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 focus_mode = 0
 text = "[TAB] Сменить персонажа"
+
+[node name="InteractionPromptLabel" type="Label" parent="RootControl"]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -82.0
+offset_right = 280.0
+offset_bottom = -46.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.55, 1, 0.72, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="ControlsHintLabel" type="Label" parent="RootControl"]
 layout_mode = 1
@@ -132,15 +159,15 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -260.0
+offset_left = -310.0
 offset_top = -36.0
-offset_right = 260.0
+offset_right = 310.0
 offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 0.72)
 theme_override_font_sizes/font_size = 12
-text = "ПК: WASD — движение | Мышь — обзор (Esc курсор) | Q/E — способность | TAB — смена"
+text = "ПК: WASD — движение | Мышь — обзор (Esc курсор) | Q — способность | E — взаимодействие | TAB — смена"
 horizontal_alignment = 1
 

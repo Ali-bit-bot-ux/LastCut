@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal switch_requested()
 signal ability_requested()
+signal interact_requested()
 signal move_vector_changed(vec: Vector2)
 signal look_delta_received(delta: Vector2)
 signal touch_hud_toggled(enabled: bool)
@@ -14,24 +15,30 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _stats_label: Label = $RootControl/TopLeftPanel/VBox/StatsLabel as Label
 @onready var _ability_status_label: Label = $RootControl/TopLeftPanel/VBox/AbilityStatusLabel as Label
 @onready var _feedback_label: Label = $RootControl/FeedbackLabel as Label
+@onready var _interaction_prompt_label: Label = $RootControl/InteractionPromptLabel as Label
 @onready var _toggle_touch_button: Button = $RootControl/ToggleTouchHudButton as Button
 @onready var _touch_joystick: TouchJoystick = $RootControl/TouchJoystick as TouchJoystick
 @onready var _touch_look_area: TouchLookArea = $RootControl/TouchLookArea as TouchLookArea
+@onready var _interact_button: Button = $RootControl/ActionButtons/InteractButton as Button
 @onready var _switch_button: Button = $RootControl/ActionButtons/SwitchCharacterButton as Button
 @onready var _ability_button: Button = $RootControl/ActionButtons/AbilityButton as Button
 
 var _touch_hud_enabled: bool = false
+var _controls_locked: bool = false
+var _has_interaction_target: bool = false
 var _bound_ability: CharacterAbility = null
 var _feedback_tween: Tween = null
 
 
 func _ready() -> void:
+	_touch_look_area.register_excluded_control(_interact_button)
 	_touch_look_area.register_excluded_control(_switch_button)
 	_touch_look_area.register_excluded_control(_ability_button)
 	_touch_look_area.register_excluded_control(_toggle_touch_button)
 
 	_touch_joystick.joystick_updated.connect(_on_joystick_updated)
 	_touch_look_area.look_dragged.connect(_on_look_dragged)
+	_interact_button.pressed.connect(_on_interact_button_pressed)
 	_switch_button.pressed.connect(_on_switch_button_pressed)
 	_ability_button.pressed.connect(_on_ability_button_pressed)
 	_toggle_touch_button.pressed.connect(_on_toggle_touch_button_pressed)
@@ -101,6 +108,9 @@ func is_touch_hud_enabled() -> bool:
 
 
 func set_controls_locked(locked: bool) -> void:
+	_controls_locked = locked
+	if _interact_button != null:
+		_interact_button.disabled = locked or not _has_interaction_target
 	if _switch_button != null:
 		_switch_button.disabled = locked
 	if _ability_button != null:
@@ -109,6 +119,15 @@ func set_controls_locked(locked: bool) -> void:
 		_touch_joystick.set_locked(locked)
 	if _touch_look_area != null:
 		_touch_look_area.set_locked(locked)
+
+
+func set_interaction_prompt(text: String, has_target: bool) -> void:
+	_has_interaction_target = has_target
+	if _interaction_prompt_label != null:
+		_interaction_prompt_label.text = text
+		_interaction_prompt_label.visible = not text.is_empty()
+	if _interact_button != null:
+		_interact_button.disabled = _controls_locked or not has_target
 
 
 func show_feedback(message: String, duration: float = 2.0) -> void:
@@ -130,6 +149,14 @@ func get_virtual_joystick() -> TouchJoystick:
 
 func get_touch_look_area() -> TouchLookArea:
 	return _touch_look_area
+
+
+func get_interact_button() -> Button:
+	return _interact_button
+
+
+func get_interaction_prompt_text() -> String:
+	return _interaction_prompt_label.text if _interaction_prompt_label != null else ""
 
 
 func get_switch_button() -> Button:
@@ -169,6 +196,10 @@ func _on_joystick_updated(vector: Vector2) -> void:
 
 func _on_look_dragged(relative: Vector2) -> void:
 	look_delta_received.emit(relative)
+
+
+func _on_interact_button_pressed() -> void:
+	interact_requested.emit()
 
 
 func _on_switch_button_pressed() -> void:

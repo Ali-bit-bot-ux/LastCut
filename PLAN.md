@@ -15,7 +15,7 @@
 ## Шаги реализации
 - [x] Шаг 1: Конфигурация проекта Godot 4 (Mobile), структура каталогов и headless-раннер тестов
 - [x] Шаг 2: Ресурс `CharacterProfile`, `AbilityTypes` и два профиля оперативников (`.tres`)
-- [ ] Шаг 3: Модульная система способностей, «Холодный расчёт» (`ColdCalculationAbility`), заглушка Персонажа 2 и сцена улики
+- [x] Шаг 3: Модульная система способностей, «Холодный расчёт» (`ColdCalculationAbility`), заглушка Персонажа 2 и сцена улики
 - [ ] Шаг 4: FPS-контроллер `PlayerCharacter` и регистрация `InputActions`
 - [ ] Шаг 5: Гибридный UI — `VirtualJoystick`, `TouchLookArea` (мультитач) и `GameHUD`
 - [ ] Шаг 6: `CharacterSwitcher` (адаптивный перелёт GTA 5) и основная сцена `TestArena` (CSG + улики)

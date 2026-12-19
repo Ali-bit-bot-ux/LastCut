@@ -1,12 +1,12 @@
 # PROGRESS LOG
 
-## Текущий статус: Шаг 2 завершён, выполняется Шаг 3
+## Текущий статус: Шаг 3 завершён, выполняется Шаг 4
 - [x] Проведено интервью и утверждён `SPEC.md`
 - [x] Согласован `PLAN.md`
 - [x] Шаг 1: Конфигурация проекта Godot 4 (Mobile), структура каталогов и headless-раннер тестов
 - [x] Шаг 2: Ресурс `CharacterProfile`, `AbilityTypes` и два профиля оперативников (`.tres`)
-- [/] Шаг 3: Модульная система способностей, «Холодный расчёт» (`ColdCalculationAbility`), заглушка Персонажа 2 и сцена улики
-- [ ] Шаг 4: FPS-контроллер `PlayerCharacter` и регистрация `InputActions`
+- [x] Шаг 3: Модульная система способностей, «Холодный расчёт» (`ColdCalculationAbility`), заглушка Персонажа 2 и сцена улики
+- [/] Шаг 4: FPS-контроллер `PlayerCharacter` и регистрация `InputActions`
 - [ ] Шаг 5: Гибридный UI — `VirtualJoystick`, `TouchLookArea` (мультитач) и `GameHUD`
 - [ ] Шаг 6: `CharacterSwitcher` (адаптивный перелёт GTA 5) и основная сцена `TestArena` (CSG + улики)
 - [ ] Шаг 7: Независимое код-ревью в чистом контексте и финальная проверка
@@ -17,4 +17,5 @@
 - Для `CharacterSwitcher` используем `Basis.from_euler(Vector3(-deg_to_rad(80.0), yaw, 0.0))` и quaternion slerp, чтобы избежать gimbal lock.
 - Шаг 1 проверен: `--import` и `--script res://tests/run_tests.gd` (3/3 passed, 0 ошибок).
 - Шаг 2 проверен: `--import` и `--script res://tests/run_tests.gd` (5/5 passed, 0 ошибок). В `run_tests.gd` добавлена проверка `can_instantiate()`, чтобы битый скрипт не вешал раннер до watchdog.
+- Шаг 3 проверен: `--import` и `--script res://tests/run_tests.gd` (10/10 passed, 0 ошибок). `ColdCalculationAbility` сохраняет `_base_saturation` в `setup()`, использует `no_depth_test = true`, безопасно восстанавливает оверлеи через `Array[Dictionary]` с проверками `is_instance_valid`.
 

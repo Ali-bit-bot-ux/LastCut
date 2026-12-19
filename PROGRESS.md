@@ -7,7 +7,7 @@
 - [x] Шаг 20: `HealthComponent`, `DOWNED` (`30 с`), автопереключение в `CharacterSwitcher`, спасение (`2.5 м`, `50% HP`) и `mission_failed` (46/46 passed, 0 ошибок)
 - [x] Шаг 21: Боевое поведение `GuardAI` (`100 HP`, `NEUTRALIZED`, `NoiseSystem`, преследование и стрельба с трейсером, пропуск вырубленных в `ColdCalculationAbility`) (50/50 passed, 0 ошибок)
 - [x] Шаг 22: `CombatController`, бинды `FIRE_WEAPON`/`RELOAD_WEAPON`/`MELEE_ATTACK`, стрельба с разбросом/Aim Assist/перезарядкой, ближний бой и backstab (54/54 passed, 0 ошибок)
-- [ ] Шаг 23: `BonusSafe`, `ExtractionZone`, боевой HUD/экраны итога и интеграция в `test_arena.tscn`
+- [x] Шаг 23: `BonusSafe`, `ExtractionZone`, боевой HUD/экраны итога и точечная интеграция в `test_arena.tscn` (материалы и свет сохранены, 56/56 passed, 0 ошибок)
 - [ ] Шаг 24: Независимое ревью M3, финальная проверка, merge в `main` и push в GitHub
 
 ### Milestone 2.5 (завершён и запушен в `origin/main`)

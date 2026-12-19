@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="CharacterProfile" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterProfile" format=3 uid="uid://bwxi7h07oeho8"]
 
-[ext_resource type="Script" path="res://scripts/core/character_profile.gd" id="1_profile"]
+[ext_resource type="Script" uid="uid://cq3die0awdwxy" path="res://scripts/core/character_profile.gd" id="1_profile"]
 
 [resource]
 script = ExtResource("1_profile")
@@ -12,4 +12,3 @@ aim_stability = 0.6
 melee_damage = 55.0
 max_health = 120.0
 ability_type = 2
-

@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://b0wthl1wmkfqh"]
+
+[ext_resource type="Texture2D" uid="uid://6pqivicy2886" path="res://assets/textures/concrete/Concrete031_1K-JPG_Color.jpg" id="1_8tgdm"]
+[ext_resource type="Texture2D" uid="uid://budjcqrhru2kp" path="res://assets/textures/concrete/Concrete031_1K-JPG_NormalGL.jpg" id="2_j6ljl"]
+[ext_resource type="Texture2D" uid="uid://fl1pv8wdqtwh" path="res://assets/textures/concrete/Concrete031_1K-JPG_Roughness.jpg" id="3_aby6i"]
+
+[resource]
+albedo_texture = ExtResource("1_8tgdm")
+roughness_texture = ExtResource("3_aby6i")
+normal_enabled = true
+normal_texture = ExtResource("2_j6ljl")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true

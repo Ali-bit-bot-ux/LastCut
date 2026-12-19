@@ -48,6 +48,6 @@
 - [x] Шаг 19: Обновление `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md` и увеличение watchdog-таймера в `run_tests.gd`
 - [x] Шаг 20: `HealthComponent`, `DOWNED` (`30 с`), автопереключение в `CharacterSwitcher`, спасение (`2.5 м`, `50% HP`) и `mission_failed`
 - [x] Шаг 21: Боевое поведение `GuardAI` (`100 HP`, `NEUTRALIZED`, реакция на шум, преследование по `NavMesh` на `6–10 м`, стрельба с трейсером)
-- [ ] Шаг 22: `CombatController` и боевые бинды (`InputActions`), стрельба с разбросом/Aim Assist/перезарядкой, ближний бой и тихое оглушение со спины
+- [x] Шаг 22: `CombatController` и боевые бинды (`InputActions`), стрельба с разбросом/Aim Assist/перезарядкой, ближний бой и тихое оглушение со спины
 - [ ] Шаг 23: Цикл ограбления (`BonusSafe`, `ExtractionZone`), боевой HUD/экраны итога и точечная интеграция в `test_arena.tscn` без изменения материалов/света
 - [ ] Шаг 24: Независимое ревью M3, финальная проверка, merge в `main` и push в GitHub

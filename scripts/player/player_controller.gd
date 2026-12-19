@@ -19,6 +19,7 @@ signal bleedout_expired(character: PlayerCharacter)
 @onready var _interaction_ray: RayCast3D = get_node_or_null("HeadPivot/InteractionRay") as RayCast3D
 @onready var _ability_slot: Node = $AbilitySlot
 @onready var _health_component: HealthComponent = get_node_or_null("HealthComponent") as HealthComponent
+@onready var _combat_controller: CombatController = get_node_or_null("CombatController") as CombatController
 
 var _is_active: bool = false
 var _head_pitch: float = 0.0
@@ -44,6 +45,8 @@ func _ready() -> void:
 		_health_component.downed.connect(_on_health_downed)
 		_health_component.revived.connect(_on_health_revived)
 		_health_component.depleted.connect(_on_health_depleted)
+	if _combat_controller != null:
+		_combat_controller.setup(self)
 	if profile != null and _ability == null:
 		apply_profile(profile, _world_environment)
 	elif profile != null and _health_component != null:
@@ -110,6 +113,8 @@ func set_active(active: bool) -> void:
 	if _visual_root != null:
 		_visual_root.visible = (not active) or is_downed() or is_dead()
 	if not active:
+		if _combat_controller != null:
+			_combat_controller.cancel_reload()
 		_touch_move_input = Vector2.ZERO
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -117,6 +122,40 @@ func set_active(active: bool) -> void:
 
 func get_health() -> HealthComponent:
 	return _health_component
+
+
+func get_combat() -> CombatController:
+	return _combat_controller
+
+
+func get_shoot_origin() -> Vector3:
+	if _head_pivot != null:
+		return _head_pivot.global_position
+	return global_position + Vector3(0.0, 1.5, 0.0)
+
+
+func get_shoot_forward() -> Vector3:
+	if _head_pivot != null:
+		return -_head_pivot.global_transform.basis.z.normalized()
+	return -global_transform.basis.z.normalized()
+
+
+func try_fire_weapon() -> bool:
+	if _combat_controller == null:
+		return false
+	return _combat_controller.try_fire()
+
+
+func try_reload_weapon() -> bool:
+	if _combat_controller == null:
+		return false
+	return _combat_controller.try_reload()
+
+
+func try_melee_attack() -> bool:
+	if _combat_controller == null:
+		return false
+	return _combat_controller.try_melee()
 
 
 func take_damage(amount: float, source: Node = null) -> float:
@@ -347,6 +386,8 @@ func _apply_operative_tint(ability_type: AbilityTypes.Type) -> void:
 
 func _on_health_downed(_bleedout_seconds: float) -> void:
 	deactivate_ability(false)
+	if _combat_controller != null:
+		_combat_controller.cancel_reload()
 	_touch_move_input = Vector2.ZERO
 	velocity.x = 0.0
 	velocity.z = 0.0

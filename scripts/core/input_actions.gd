@@ -8,6 +8,9 @@ const MOVE_RIGHT: StringName = &"move_right"
 const SWITCH_CHARACTER: StringName = &"switch_character"
 const USE_ABILITY: StringName = &"use_ability"
 const INTERACT: StringName = &"interact"
+const FIRE_WEAPON: StringName = &"fire_weapon"
+const RELOAD_WEAPON: StringName = &"reload_weapon"
+const MELEE_ATTACK: StringName = &"melee_attack"
 const TOGGLE_TOUCH_HUD: StringName = &"toggle_touch_hud"
 const RELEASE_MOUSE: StringName = &"release_mouse"
 
@@ -21,6 +24,9 @@ static func ensure_registered() -> void:
 	_bind_key(USE_ABILITY, KEY_Q)
 	_unbind_key(USE_ABILITY, KEY_E)
 	_bind_key(INTERACT, KEY_E)
+	_bind_mouse_button(FIRE_WEAPON, MOUSE_BUTTON_LEFT)
+	_bind_key(RELOAD_WEAPON, KEY_R)
+	_bind_key(MELEE_ATTACK, KEY_V)
 	_bind_key(TOGGLE_TOUCH_HUD, KEY_F1)
 	_bind_key(RELEASE_MOUSE, KEY_ESCAPE)
 
@@ -39,6 +45,22 @@ static func _bind_key(action_name: StringName, keycode: Key) -> void:
 	var new_event: InputEventKey = InputEventKey.new()
 	new_event.physical_keycode = keycode
 	new_event.keycode = keycode
+	InputMap.action_add_event(action_name, new_event)
+
+
+static func _bind_mouse_button(action_name: StringName, button_index: MouseButton) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+
+	var existing_events: Array[InputEvent] = InputMap.action_get_events(action_name)
+	for event: InputEvent in existing_events:
+		if event is InputEventMouseButton:
+			var mb_event: InputEventMouseButton = event as InputEventMouseButton
+			if mb_event.button_index == button_index:
+				return
+
+	var new_event: InputEventMouseButton = InputEventMouseButton.new()
+	new_event.button_index = button_index
 	InputMap.action_add_event(action_name, new_event)
 
 

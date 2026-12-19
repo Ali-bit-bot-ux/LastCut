@@ -1,7 +1,8 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/combat/health_component.gd" id="2_health"]
+[ext_resource type="Script" path="res://scripts/combat/combat_controller.gd" id="3_combat"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -68,3 +69,6 @@ enabled = true
 script = ExtResource("2_health")
 allow_downed = true
 bleedout_duration = 30.0
+
+[node name="CombatController" type="Node" parent="."]
+script = ExtResource("3_combat")

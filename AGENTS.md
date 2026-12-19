@@ -16,6 +16,7 @@
 - `res://scripts/abilities/` — базовый класс способности и реализации (`ColdCalculationAbility`, `BluffAbility`)
 - `res://scripts/interactables/` — базовый `Interactable`, щиток, заклинившая дверь, целевой кейс, тестовая камера
 - `res://scripts/ai/` — ИИ охранника (`GuardAI` FSM) и построение NavMesh (`NavMeshBuilder`)
+- `res://scripts/combat/` — здоровье/ранение (`HealthComponent`), боевка (`CombatController`) и шум (`NoiseSystem`)
 - `res://scripts/ui/` — виртуальный джойстик (`TouchJoystick`), сенсорный обзор (`TouchLookArea`), HUD (`GameHUD`)
 - `res://resources/` — ресурсы профилей персонажей (`.tres`) и общие материалы/окружение
 - `res://assets/textures/` — PBR-текстуры окружения (`concrete/`, `asphalt/`, `brick/`, `metal/`), строго по 3 карты на материал (`Color`, `Roughness`, `NormalGL`)

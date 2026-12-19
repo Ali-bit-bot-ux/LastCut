@@ -1,8 +1,16 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 2.5 завершён (43/43 автотестов, 0 ошибок/предупреждений)
+## Текущий статус: Milestone 3 в работе (ветка `feature/milestone-3-combat-heist`)
 
-### Milestone 2.5 (баланс, UX и подготовка PBR-текстур)
+### Milestone 3 (боевка, тревога, ранение/спасение и цикл ограбления)
+- [x] Шаг 19: Обновлены `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md`, увеличен `WATCHDOG_TIMEOUT_SEC` до `55.0 с`
+- [ ] Шаг 20: `HealthComponent`, `DOWNED` (`30 с`), автопереключение, спасение (`2.5 м`, `50% HP`) и `mission_failed`
+- [ ] Шаг 21: Боевое поведение `GuardAI` (`100 HP`, `NEUTRALIZED`, `NoiseSystem`, преследование и стрельба)
+- [ ] Шаг 22: `CombatController`, бинды ввода, огнестрел с разбросом/Aim Assist/перезарядкой, ближний бой и backstab
+- [ ] Шаг 23: `BonusSafe`, `ExtractionZone`, боевой HUD/экраны итога и интеграция в `test_arena.tscn`
+- [ ] Шаг 24: Независимое ревью M3, финальная проверка, merge в `main` и push в GitHub
+
+### Milestone 2.5 (завершён и запушен в `origin/main`)
 - [x] Шаг 14: PBR-текстуры разложены по `assets/textures/{asphalt,brick,concrete,metal}/` (15 `.jpg`: только `Color`, `Roughness`, `NormalGL`), удалён `Metal025_1K-JPG_Metalness.jpg` и `.tmp_tex/`, обновлены `SPEC.md`/`PLAN.md`/`AGENTS.md`
 - [x] Шаг 15: Плавная шкала подозрительности `suspicion` (`0.0 -> 1.0`, `~2.4 с`, `suspicion_changed`, 3D-полоска `SuspicionBarBg`/`SuspicionBarFill` + текстовый индикатор с `%`) в `GuardAI` (40/40 passed, 0 ошибок)
 - [x] Шаг 16: «Блеф» Дэна — радиус `7 м`, работа в `PATROL`/`SUSPICIOUS` со сбросом подозрительности в 0, `availability_changed`, подсветка кнопки и «Блеф доступен» в `GameHUD` (42/42 passed, 0 ошибок)

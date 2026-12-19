@@ -144,6 +144,56 @@ func deactivate_ability(immediate: bool = false) -> void:
 		_ability.deactivate(immediate)
 
 
+func find_focused_interactable() -> Interactable:
+	if not _is_active:
+		return null
+
+	if _interaction_ray != null:
+		_interaction_ray.force_raycast_update()
+		if _interaction_ray.is_colliding():
+			var collider: Object = _interaction_ray.get_collider()
+			if collider is Interactable:
+				var ray_target: Interactable = collider as Interactable
+				var eye_pos: Vector3 = _head_pivot.global_position if _head_pivot != null else global_position
+				if ray_target.is_available() and eye_pos.distance_to(ray_target.global_position) <= ray_target.interact_distance + 0.35:
+					return ray_target
+
+	var tree: SceneTree = get_tree()
+	if tree == null or _head_pivot == null:
+		return null
+
+	var origin: Vector3 = _head_pivot.global_position
+	var look_forward: Vector3 = -_head_pivot.global_transform.basis.z.normalized()
+	var best_target: Interactable = null
+	var best_dist: float = INF
+
+	var nodes: Array[Node] = tree.get_nodes_in_group(Interactable.INTERACTABLE_GROUP)
+	for node: Node in nodes:
+		if not (node is Interactable) or not is_instance_valid(node):
+			continue
+		var item: Interactable = node as Interactable
+		if not item.is_available():
+			continue
+		var target_pos: Vector3 = item.global_position
+		var offset: Vector3 = target_pos - origin
+		var dist: float = offset.length()
+		if dist > item.interact_distance or dist < 0.001:
+			continue
+		var dir: Vector3 = offset / dist
+		if look_forward.dot(dir) >= 0.45 and dist < best_dist:
+			best_dist = dist
+			best_target = item
+
+	return best_target
+
+
+func try_interact_focused() -> bool:
+	var target: Interactable = find_focused_interactable()
+	if target == null:
+		return false
+	return target.try_interact(self)
+
+
 func get_ability() -> CharacterAbility:
 	return _ability
 

@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="CharacterProfile" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterProfile" format=3 uid="uid://cvktmfgaw806v"]
 
-[ext_resource type="Script" path="res://scripts/core/character_profile.gd" id="1_profile"]
+[ext_resource type="Script" uid="uid://cq3die0awdwxy" path="res://scripts/core/character_profile.gd" id="1_profile"]
 
 [resource]
 script = ExtResource("1_profile")
@@ -9,7 +9,5 @@ display_name = "Виктор"
 move_speed = 4.6
 noise_level = 0.2
 aim_stability = 0.95
-melee_damage = 20.0
-max_health = 90.0
+max_health = 75.0
 ability_type = 1
-

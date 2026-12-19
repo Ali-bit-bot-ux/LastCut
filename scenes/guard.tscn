@@ -1,6 +1,7 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/ai/guard_ai.gd" id="1_guard"]
+[ext_resource type="Script" path="res://scripts/combat/health_component.gd" id="2_health"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_guard"]
 radius = 0.35
@@ -103,4 +104,9 @@ billboard = 1
 text = "PATROL"
 font_size = 44
 outline_size = 10
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2_health")
+max_health = 100.0
+allow_downed = false
 

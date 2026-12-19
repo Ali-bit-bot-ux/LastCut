@@ -109,6 +109,8 @@ func _apply_category_overlay(nodes: Array[Node], mat: StandardMaterial3D, visite
 	for target_node: Node in nodes:
 		if not is_instance_valid(target_node) or target_node == _owner_node:
 			continue
+		if target_node is GuardAI and (target_node as GuardAI).is_neutralized():
+			continue
 		var scope_node: Node = target_node
 		var visual_root: Node = target_node.get_node_or_null("VisualRoot")
 		if visual_root != null:

@@ -1,0 +1,312 @@
+class_name CombatController
+extends Node
+
+signal ammo_changed(mag_ammo: int, mag_capacity: int, reserve_ammo: int, is_reloading: bool)
+signal weapon_fired(hit_target: Node, hit_position: Vector3, spread_deg: float)
+signal reload_started(duration: float)
+signal reload_completed(mag_ammo: int, reserve_ammo: int)
+signal melee_performed(hit_guard: GuardAI, was_stealth_knockout: bool, damage_dealt: float)
+
+@export var mag_capacity: int = 8
+@export var initial_reserve_ammo: int = 24
+@export var fire_damage: float = 38.0
+@export var fire_range: float = 40.0
+@export var fire_cooldown: float = 0.25
+@export var reload_duration: float = 1.4
+@export var max_spread_deg: float = 7.5
+@export var aim_assist_half_angle_deg: float = 6.0
+@export var aim_assist_strength: float = 0.72
+@export var gunshot_noise_radius: float = 18.0
+@export var melee_range: float = 2.2
+@export var melee_cooldown: float = 0.4
+@export var melee_half_angle_deg: float = 60.0
+
+var _owner_char: PlayerCharacter = null
+var _mag_ammo: int = 8
+var _reserve_ammo: int = 24
+var _is_reloading: bool = false
+var _reload_timer: float = 0.0
+var _fire_cooldown_timer: float = 0.0
+var _melee_cooldown_timer: float = 0.0
+
+
+func _ready() -> void:
+	_mag_ammo = mag_capacity
+	_reserve_ammo = initial_reserve_ammo
+	emit_ammo_state()
+
+
+func _process(delta: float) -> void:
+	if _fire_cooldown_timer > 0.0:
+		_fire_cooldown_timer = maxf(_fire_cooldown_timer - delta, 0.0)
+	if _melee_cooldown_timer > 0.0:
+		_melee_cooldown_timer = maxf(_melee_cooldown_timer - delta, 0.0)
+
+	if _is_reloading:
+		_reload_timer -= delta
+		if _reload_timer <= 0.0:
+			_finish_reload()
+
+
+func setup(owner_character: PlayerCharacter) -> void:
+	_owner_char = owner_character
+	emit_ammo_state()
+
+
+func get_mag_ammo() -> int:
+	return _mag_ammo
+
+
+func get_reserve_ammo() -> int:
+	return _reserve_ammo
+
+
+func is_reloading() -> bool:
+	return _is_reloading
+
+
+func get_current_spread_deg() -> float:
+	var stability: float = 0.8
+	if _owner_char != null and _owner_char.profile != null:
+		stability = clampf(_owner_char.profile.aim_stability, 0.0, 1.0)
+	return maxf(max_spread_deg * (1.0 - stability), 0.15)
+
+
+func emit_ammo_state() -> void:
+	ammo_changed.emit(_mag_ammo, mag_capacity, _reserve_ammo, _is_reloading)
+
+
+func cancel_reload() -> void:
+	if not _is_reloading:
+		return
+	_is_reloading = false
+	_reload_timer = 0.0
+	emit_ammo_state()
+
+
+func try_reload() -> bool:
+	if _owner_char == null or not _owner_char.is_active() or _owner_char.is_downed() or _owner_char.is_dead():
+		return false
+	if _is_reloading or _mag_ammo >= mag_capacity or _reserve_ammo <= 0:
+		return false
+	_is_reloading = true
+	_reload_timer = maxf(reload_duration, 0.05)
+	reload_started.emit(_reload_timer)
+	emit_ammo_state()
+	return true
+
+
+func try_fire() -> bool:
+	if _owner_char == null or not _owner_char.is_active() or _owner_char.is_downed() or _owner_char.is_dead():
+		return false
+	if _is_reloading or _fire_cooldown_timer > 0.0 or _mag_ammo <= 0:
+		return false
+	if _owner_char.get_world_3d() == null:
+		return false
+
+	_mag_ammo -= 1
+	_fire_cooldown_timer = maxf(fire_cooldown, 0.0)
+	emit_ammo_state()
+
+	var origin: Vector3 = _owner_char.get_shoot_origin()
+	var base_forward: Vector3 = _owner_char.get_shoot_forward()
+	var exclude_rids: Array[RID] = _collect_operative_rids()
+	var assisted_dir: Vector3 = _apply_aim_assist(origin, base_forward, exclude_rids)
+
+	var spread_deg: float = 0.0
+	if max_spread_deg > 0.0:
+		spread_deg = get_current_spread_deg()
+	var shot_dir: Vector3 = assisted_dir
+	if spread_deg > 0.001:
+		var spread_rad: float = deg_to_rad(spread_deg)
+		var yaw_off: float = randf_range(-spread_rad, spread_rad)
+		var pitch_off: float = randf_range(-spread_rad, spread_rad)
+		var right_axis: Vector3 = assisted_dir.cross(Vector3.UP)
+		if right_axis.length_squared() < 0.0001:
+			right_axis = Vector3.RIGHT
+		else:
+			right_axis = right_axis.normalized()
+		shot_dir = assisted_dir.rotated(Vector3.UP, yaw_off).rotated(right_axis, pitch_off).normalized()
+
+	var end_point: Vector3 = origin + shot_dir * fire_range
+	var space_state: PhysicsDirectSpaceState3D = _owner_char.get_world_3d().direct_space_state
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, end_point, _owner_char.collision_mask, exclude_rids)
+	var hit: Dictionary = space_state.intersect_ray(query)
+
+	var hit_target: Node = null
+	var hit_pos: Vector3 = end_point
+	if not hit.is_empty():
+		var pos_var: Variant = hit.get("position")
+		if pos_var is Vector3:
+			hit_pos = pos_var as Vector3
+		var col_var: Variant = hit.get("collider")
+		if col_var is Node:
+			hit_target = col_var as Node
+			if col_var is GuardAI:
+				(col_var as GuardAI).take_damage(fire_damage, _owner_char, true)
+
+	_spawn_tracer(origin, hit_pos)
+	NoiseSystem.emit_noise(_owner_char.get_tree(), origin, gunshot_noise_radius, _owner_char)
+	weapon_fired.emit(hit_target, hit_pos, spread_deg)
+	return true
+
+
+func find_melee_target() -> GuardAI:
+	if _owner_char == null or not _owner_char.is_active() or _owner_char.is_downed() or _owner_char.is_dead():
+		return null
+	var tree: SceneTree = _owner_char.get_tree()
+	if tree == null:
+		return null
+
+	var origin: Vector3 = _owner_char.global_position
+	var look_flat: Vector3 = _owner_char.get_shoot_forward()
+	look_flat.y = 0.0
+	if look_flat.length_squared() < 0.0001:
+		look_flat = Vector3.FORWARD
+	else:
+		look_flat = look_flat.normalized()
+
+	var cos_limit: float = cos(deg_to_rad(melee_half_angle_deg))
+	var best_guard: GuardAI = null
+	var best_dist: float = melee_range + 0.001
+
+	for node: Node in tree.get_nodes_in_group(GuardAI.GUARD_GROUP):
+		if not (node is GuardAI) or not is_instance_valid(node):
+			continue
+		var guard: GuardAI = node as GuardAI
+		if guard.is_neutralized():
+			continue
+		var offset: Vector3 = guard.global_position - origin
+		offset.y = 0.0
+		var dist: float = offset.length()
+		if dist > melee_range or dist < 0.001:
+			continue
+		var dir: Vector3 = offset / dist
+		if look_flat.dot(dir) >= cos_limit and dist < best_dist:
+			best_dist = dist
+			best_guard = guard
+
+	return best_guard
+
+
+func try_melee() -> bool:
+	if _owner_char == null or not _owner_char.is_active() or _owner_char.is_downed() or _owner_char.is_dead():
+		return false
+	if _melee_cooldown_timer > 0.0:
+		return false
+
+	var guard: GuardAI = find_melee_target()
+	_melee_cooldown_timer = maxf(melee_cooldown, 0.0)
+	if guard == null:
+		melee_performed.emit(null, false, 0.0)
+		return false
+
+	var guard_forward: Vector3 = -guard.global_transform.basis.z
+	guard_forward.y = 0.0
+	guard_forward = guard_forward.normalized() if guard_forward.length_squared() > 0.0001 else Vector3.FORWARD
+	var attacker_to_guard: Vector3 = guard.global_position - _owner_char.global_position
+	attacker_to_guard.y = 0.0
+	attacker_to_guard = attacker_to_guard.normalized() if attacker_to_guard.length_squared() > 0.0001 else guard_forward
+
+	# Behind guard and guard is not in ALERT -> silent 1-hit knockout for either operative
+	var is_behind: bool = guard_forward.dot(attacker_to_guard) > 0.15
+	if is_behind and guard.get_state() != GuardAI.State.ALERT:
+		var remaining_hp: float = guard.get_health().get_current_health() if guard.get_health() != null else 100.0
+		guard.neutralize_silently(_owner_char)
+		melee_performed.emit(guard, true, remaining_hp)
+		return true
+
+	var dmg: float = _owner_char.profile.melee_damage if _owner_char.profile != null else 25.0
+	var applied: float = guard.take_damage(dmg, _owner_char, true)
+	melee_performed.emit(guard, false, applied)
+	return true
+
+
+func _finish_reload() -> void:
+	_is_reloading = false
+	_reload_timer = 0.0
+	var needed: int = mag_capacity - _mag_ammo
+	var loaded: int = mini(needed, _reserve_ammo)
+	_mag_ammo += loaded
+	_reserve_ammo -= loaded
+	reload_completed.emit(_mag_ammo, _reserve_ammo)
+	emit_ammo_state()
+
+
+func _collect_operative_rids() -> Array[RID]:
+	var rids: Array[RID] = []
+	if _owner_char == null:
+		return rids
+	rids.append(_owner_char.get_rid())
+	var tree: SceneTree = _owner_char.get_tree()
+	if tree == null:
+		return rids
+	for node: Node in tree.get_nodes_in_group(PlayerCharacter.OPERATIVE_GROUP):
+		if node is CollisionObject3D and is_instance_valid(node) and node != _owner_char:
+			rids.append((node as CollisionObject3D).get_rid())
+	return rids
+
+
+func _apply_aim_assist(origin: Vector3, base_dir: Vector3, exclude_rids: Array[RID]) -> Vector3:
+	if _owner_char == null or aim_assist_strength <= 0.0:
+		return base_dir
+	var tree: SceneTree = _owner_char.get_tree()
+	if tree == null or _owner_char.get_world_3d() == null:
+		return base_dir
+
+	var space_state: PhysicsDirectSpaceState3D = _owner_char.get_world_3d().direct_space_state
+	var cos_limit: float = cos(deg_to_rad(aim_assist_half_angle_deg))
+	var best_dot: float = cos_limit
+	var best_dir: Vector3 = base_dir
+
+	for node: Node in tree.get_nodes_in_group(GuardAI.GUARD_GROUP):
+		if not (node is GuardAI) or not is_instance_valid(node):
+			continue
+		var guard: GuardAI = node as GuardAI
+		if guard.is_neutralized():
+			continue
+		var aim_pt: Vector3 = guard.global_position + Vector3(0.0, 1.25, 0.0)
+		var to_guard: Vector3 = aim_pt - origin
+		var dist: float = to_guard.length()
+		if dist > fire_range or dist < 0.1:
+			continue
+		var dir_to_guard: Vector3 = to_guard / dist
+		var dot: float = base_dir.dot(dir_to_guard)
+		if dot > best_dot:
+			var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, aim_pt, _owner_char.collision_mask, exclude_rids)
+			var hit: Dictionary = space_state.intersect_ray(query)
+			if hit.is_empty() or hit.get("collider") == guard:
+				best_dot = dot
+				best_dir = dir_to_guard
+
+	if best_dir != base_dir:
+		return base_dir.lerp(best_dir, clampf(aim_assist_strength, 0.0, 1.0)).normalized()
+	return base_dir
+
+
+func _spawn_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
+	if _owner_char == null or _owner_char.get_parent() == null:
+		return
+	var seg: Vector3 = to_pos - from_pos
+	var length: float = seg.length()
+	if length < 0.15:
+		return
+
+	var tracer: MeshInstance3D = MeshInstance3D.new()
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(0.025, 0.025, length)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.92, 0.45, 0.92)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	box.material = mat
+	tracer.mesh = box
+	_owner_char.get_parent().add_child(tracer)
+	tracer.global_position = from_pos.lerp(to_pos, 0.5)
+	var up_vec: Vector3 = Vector3.FORWARD if absf(seg.normalized().dot(Vector3.UP)) > 0.99 else Vector3.UP
+	tracer.look_at(to_pos, up_vec)
+
+	var tw: Tween = tracer.create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.07)
+	tw.tween_callback(tracer.queue_free)
+

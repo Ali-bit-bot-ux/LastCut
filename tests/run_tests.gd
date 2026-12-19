@@ -10,9 +10,13 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_interactables.gd",
 	"res://tests/test_guard_ai.gd",
 	"res://tests/test_bluff_stealth.gd",
+	"res://tests/test_health_and_revive.gd",
+	"res://tests/test_guard_combat.gd",
+	"res://tests/test_combat_controller.gd",
+	"res://tests/test_heist_loop.gd",
 ]
 
-const WATCHDOG_TIMEOUT_SEC: float = 35.0
+const WATCHDOG_TIMEOUT_SEC: float = 55.0
 
 var _completed: bool = false
 

@@ -1,8 +1,16 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 2.5 завершён (43/43 автотестов, 0 ошибок/предупреждений)
+## Текущий статус: Milestone 3 завершён (56/56 автотестов, 0 ошибок/предупреждений)
 
-### Milestone 2.5 (баланс, UX и подготовка PBR-текстур)
+### Milestone 3 (боевка, тревога, ранение/спасение и цикл ограбления)
+- [x] Шаг 19: Обновлены `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md`, увеличен `WATCHDOG_TIMEOUT_SEC` до `55.0 с`
+- [x] Шаг 20: `HealthComponent`, `DOWNED` (`30 с`), автопереключение в `CharacterSwitcher`, спасение (`2.5 м`, `50% HP`) и `mission_failed` (46/46 passed, 0 ошибок)
+- [x] Шаг 21: Боевое поведение `GuardAI` (`100 HP`, `NEUTRALIZED`, `NoiseSystem`, преследование и стрельба с трейсером, пропуск вырубленных в `ColdCalculationAbility`) (50/50 passed, 0 ошибок)
+- [x] Шаг 22: `CombatController`, бинды `FIRE_WEAPON`/`RELOAD_WEAPON`/`MELEE_ATTACK`, стрельба с разбросом/Aim Assist/перезарядкой, ближний бой и backstab (54/54 passed, 0 ошибок)
+- [x] Шаг 23: `BonusSafe`, `ExtractionZone`, боевой HUD/экраны итога и точечная интеграция в `test_arena.tscn` (материалы и свет сохранены, 56/56 passed, 0 ошибок)
+- [x] Шаг 24: Независимое ревью M3, фиксы (race-condition переключения на `DOWNED`, пауза дерева при завершении миссии, `tracer.create_tween()`, safe `look_at`, локальная ось pitch-разброса, `InputActions.FIRE_WEAPON`, toast-приоритет ранения, отступ кнопок HUD), финальная проверка, merge в `main` и push в GitHub
+
+### Milestone 2.5 (завершён и запушен в `origin/main`)
 - [x] Шаг 14: PBR-текстуры разложены по `assets/textures/{asphalt,brick,concrete,metal}/` (15 `.jpg`: только `Color`, `Roughness`, `NormalGL`), удалён `Metal025_1K-JPG_Metalness.jpg` и `.tmp_tex/`, обновлены `SPEC.md`/`PLAN.md`/`AGENTS.md`
 - [x] Шаг 15: Плавная шкала подозрительности `suspicion` (`0.0 -> 1.0`, `~2.4 с`, `suspicion_changed`, 3D-полоска `SuspicionBarBg`/`SuspicionBarFill` + текстовый индикатор с `%`) в `GuardAI` (40/40 passed, 0 ошибок)
 - [x] Шаг 16: «Блеф» Дэна — радиус `7 м`, работа в `PATROL`/`SUSPICIOUS` со сбросом подозрительности в 0, `availability_changed`, подсветка кнопки и «Блеф доступен» в `GameHUD` (42/42 passed, 0 ошибок)

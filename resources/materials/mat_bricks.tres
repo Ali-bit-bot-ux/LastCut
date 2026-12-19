@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://c0rtcj18tcfor"]
+
+[ext_resource type="Texture2D" uid="uid://bj1qoyhxm0phu" path="res://assets/textures/brick/Bricks082C_1K-JPG_Color.jpg" id="1_b3lvl"]
+[ext_resource type="Texture2D" uid="uid://snqpuwfwupdh" path="res://assets/textures/brick/Bricks082C_1K-JPG_NormalGL.jpg" id="2_6tpwt"]
+[ext_resource type="Texture2D" uid="uid://c14we5soff08s" path="res://assets/textures/brick/Bricks082C_1K-JPG_Roughness.jpg" id="3_7pxps"]
+
+[resource]
+albedo_texture = ExtResource("1_b3lvl")
+roughness_texture = ExtResource("3_7pxps")
+normal_enabled = true
+normal_scale = 1.3
+normal_texture = ExtResource("2_6tpwt")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true

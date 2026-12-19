@@ -4,6 +4,10 @@ extends CanvasLayer
 signal switch_requested()
 signal ability_requested()
 signal interact_requested()
+signal fire_requested()
+signal reload_requested()
+signal melee_requested()
+signal restart_requested()
 signal move_vector_changed(vec: Vector2)
 signal look_delta_received(delta: Vector2)
 signal touch_hud_toggled(enabled: bool)
@@ -14,6 +18,9 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _character_name_label: Label = $RootControl/TopLeftPanel/VBox/CharacterNameLabel as Label
 @onready var _stats_label: Label = $RootControl/TopLeftPanel/VBox/StatsLabel as Label
 @onready var _ability_status_label: Label = $RootControl/TopLeftPanel/VBox/AbilityStatusLabel as Label
+@onready var _health_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/HealthLabel") as Label
+@onready var _ammo_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/AmmoLabel") as Label
+@onready var _objective_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/ObjectiveLabel") as Label
 @onready var _feedback_label: Label = $RootControl/FeedbackLabel as Label
 @onready var _interaction_prompt_label: Label = $RootControl/InteractionPromptLabel as Label
 @onready var _toggle_touch_button: Button = $RootControl/ToggleTouchHudButton as Button
@@ -22,12 +29,22 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _interact_button: Button = $RootControl/ActionButtons/InteractButton as Button
 @onready var _switch_button: Button = $RootControl/ActionButtons/SwitchCharacterButton as Button
 @onready var _ability_button: Button = $RootControl/ActionButtons/AbilityButton as Button
+@onready var _fire_button: Button = get_node_or_null("RootControl/CombatButtons/FireButton") as Button
+@onready var _reload_button: Button = get_node_or_null("RootControl/CombatButtons/ReloadButton") as Button
+@onready var _melee_button: Button = get_node_or_null("RootControl/CombatButtons/MeleeButton") as Button
+@onready var _mission_end_panel: PanelContainer = get_node_or_null("RootControl/MissionEndPanel") as PanelContainer
+@onready var _end_title_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndTitleLabel") as Label
+@onready var _end_summary_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndSummaryLabel") as Label
+@onready var _restart_button: Button = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/RestartButton") as Button
 
 var _touch_hud_enabled: bool = false
 var _controls_locked: bool = false
 var _has_interaction_target: bool = false
 var _ability_highlighted: bool = false
 var _ability_hint_text: String = ""
+var _mission_end_visible: bool = false
+var _mission_victory: bool = false
+var _mission_summary_text: String = ""
 var _bound_ability: CharacterAbility = null
 var _feedback_tween: Tween = null
 
@@ -37,6 +54,18 @@ func _ready() -> void:
 	_touch_look_area.register_excluded_control(_switch_button)
 	_touch_look_area.register_excluded_control(_ability_button)
 	_touch_look_area.register_excluded_control(_toggle_touch_button)
+	if _fire_button != null:
+		_touch_look_area.register_excluded_control(_fire_button)
+		_fire_button.pressed.connect(_on_fire_button_pressed)
+	if _reload_button != null:
+		_touch_look_area.register_excluded_control(_reload_button)
+		_reload_button.pressed.connect(_on_reload_button_pressed)
+	if _melee_button != null:
+		_touch_look_area.register_excluded_control(_melee_button)
+		_melee_button.pressed.connect(_on_melee_button_pressed)
+	if _restart_button != null:
+		_touch_look_area.register_excluded_control(_restart_button)
+		_restart_button.pressed.connect(_on_restart_button_pressed)
 
 	_touch_joystick.joystick_updated.connect(_on_joystick_updated)
 	_touch_look_area.look_dragged.connect(_on_look_dragged)
@@ -115,6 +144,12 @@ func set_controls_locked(locked: bool) -> void:
 		_switch_button.disabled = locked
 	if _ability_button != null:
 		_ability_button.disabled = locked
+	if _fire_button != null:
+		_fire_button.disabled = locked
+	if _reload_button != null:
+		_reload_button.disabled = locked
+	if _melee_button != null:
+		_melee_button.disabled = locked
 	if _touch_joystick != null:
 		_touch_joystick.set_locked(locked)
 	if _touch_look_area != null:
@@ -167,6 +202,63 @@ func get_ability_button() -> Button:
 	return _ability_button
 
 
+func get_fire_button() -> Button:
+	return _fire_button
+
+
+func get_reload_button() -> Button:
+	return _reload_button
+
+
+func get_melee_button() -> Button:
+	return _melee_button
+
+
+func get_restart_button() -> Button:
+	return _restart_button
+
+
+func set_health_status(current_hp: float, max_hp: float, ally_downed_text: String = "") -> void:
+	if _health_label == null:
+		return
+	var text: String = "HP: %d / %d" % [ceili(maxf(current_hp, 0.0)), int(roundf(max_hp))]
+	if not ally_downed_text.is_empty():
+		text += " | %s" % ally_downed_text
+	_health_label.text = text
+	var ratio: float = current_hp / maxf(max_hp, 1.0)
+	if ratio > 0.5:
+		_health_label.modulate = Color(0.48, 0.95, 0.56, 1.0)
+	elif ratio > 0.25:
+		_health_label.modulate = Color(1.0, 0.85, 0.28, 1.0)
+	else:
+		_health_label.modulate = Color(1.0, 0.32, 0.28, 1.0)
+
+
+func set_ammo_status(mag_ammo: int, mag_capacity: int, reserve_ammo: int, is_reloading: bool) -> void:
+	if _ammo_label == null:
+		return
+	if is_reloading:
+		_ammo_label.text = "Патроны: перезарядка... (запас: %d)" % reserve_ammo
+	else:
+		_ammo_label.text = "Патроны: %d / %d (запас: %d)" % [mag_ammo, mag_capacity, reserve_ammo]
+
+
+func set_objective_text(text: String) -> void:
+	if _objective_label != null:
+		_objective_label.text = text
+
+
+func set_melee_highlighted(highlighted: bool) -> void:
+	if _melee_button == null:
+		return
+	if highlighted:
+		_melee_button.modulate = Color(1.0, 0.72, 0.32, 1.0)
+		_melee_button.text = "[V] Удар / Оглушить"
+	else:
+		_melee_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_melee_button.text = "[V] Ближний бой"
+
+
 func is_ability_highlighted() -> bool:
 	return _ability_highlighted
 
@@ -181,6 +273,56 @@ func get_character_name_text() -> String:
 
 func get_feedback_text() -> String:
 	return _feedback_label.text if _feedback_label != null else ""
+
+
+func show_mission_failed(reason: String) -> void:
+	_mission_end_visible = true
+	_mission_victory = false
+	_mission_summary_text = reason
+	set_controls_locked(true)
+	if _mission_end_panel != null:
+		_mission_end_panel.visible = true
+	if _end_title_label != null:
+		_end_title_label.text = "МИССИЯ ПРОВАЛЕНА"
+		_end_title_label.modulate = Color(1.0, 0.32, 0.28, 1.0)
+	if _end_summary_label != null:
+		_end_summary_label.text = reason
+	show_feedback("МИССИЯ ПРОВАЛЕНА: %s" % reason, 0.0)
+
+
+func show_mission_complete(is_silent: bool, primary_value: int, bonus_secured: bool, bonus_value: int) -> void:
+	_mission_end_visible = true
+	_mission_victory = true
+	var style_text: String = "Тихо" if is_silent else "С боем"
+	var bonus_text: String = "$%d" % bonus_value if bonus_secured else "Не взят"
+	var total: int = primary_value + (bonus_value if bonus_secured else 0)
+	_mission_summary_text = "Стиль: %s\nОсновная цель: $%d\nБонусный куш: %s\nИтого: $%d" % [
+		style_text,
+		primary_value,
+		bonus_text,
+		total,
+	]
+	set_controls_locked(true)
+	if _mission_end_panel != null:
+		_mission_end_panel.visible = true
+	if _end_title_label != null:
+		_end_title_label.text = "ОГРАБЛЕНИЕ ЗАВЕРШЕНО"
+		_end_title_label.modulate = Color(0.35, 0.95, 0.55, 1.0)
+	if _end_summary_label != null:
+		_end_summary_label.text = _mission_summary_text
+	show_feedback("Эвакуация успешна! (%s)" % style_text, 0.0)
+
+
+func is_mission_end_visible() -> bool:
+	return _mission_end_visible
+
+
+func is_mission_victory() -> bool:
+	return _mission_victory
+
+
+func get_mission_summary_text() -> String:
+	return _mission_summary_text
 
 
 func _unbind_ability() -> void:
@@ -222,6 +364,22 @@ func _on_switch_button_pressed() -> void:
 
 func _on_ability_button_pressed() -> void:
 	ability_requested.emit()
+
+
+func _on_fire_button_pressed() -> void:
+	fire_requested.emit()
+
+
+func _on_reload_button_pressed() -> void:
+	reload_requested.emit()
+
+
+func _on_melee_button_pressed() -> void:
+	melee_requested.emit()
+
+
+func _on_restart_button_pressed() -> void:
+	restart_requested.emit()
 
 
 func _on_toggle_touch_button_pressed() -> void:

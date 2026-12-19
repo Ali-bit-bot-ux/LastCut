@@ -1,6 +1,11 @@
 class_name TestArena
 extends Node3D
 
+const PRIMARY_LOOT_VALUE: int = 100000
+
+signal mission_failed(reason: String)
+signal mission_completed(is_silent: bool, primary_value: int, bonus_secured: bool, bonus_value: int)
+
 @onready var _world_environment: WorldEnvironment = $WorldEnvironment as WorldEnvironment
 @onready var _switcher: CharacterSwitcher = $CharacterSwitcher as CharacterSwitcher
 @onready var _hud: GameHUD = $GameHUD as GameHUD
@@ -12,8 +17,15 @@ extends Node3D
 @onready var _security_camera: SecurityCameraProp = get_node_or_null("Interactables/SecurityCamera") as SecurityCameraProp
 @onready var _jammed_door: JammedDoorInteractable = get_node_or_null("Interactables/JammedDoor") as JammedDoorInteractable
 @onready var _target_case: TargetCaseInteractable = get_node_or_null("Interactables/TargetCase") as TargetCaseInteractable
+@onready var _bonus_safe: BonusSafeInteractable = get_node_or_null("Interactables/BonusSafe") as BonusSafeInteractable
+@onready var _extraction_zone: ExtractionZone = get_node_or_null("ExtractionZone") as ExtractionZone
 
 var _is_headless: bool = false
+var _mission_ended: bool = false
+var _went_loud: bool = false
+var _primary_secured: bool = false
+var _bonus_secured: bool = false
+var _bonus_value: int = 0
 
 
 func _ready() -> void:
@@ -32,6 +44,10 @@ func _ready() -> void:
 	_hud.switch_requested.connect(_on_switch_requested)
 	_hud.ability_requested.connect(_on_ability_requested)
 	_hud.interact_requested.connect(_on_interact_requested)
+	_hud.fire_requested.connect(_on_fire_requested)
+	_hud.reload_requested.connect(_on_reload_requested)
+	_hud.melee_requested.connect(_on_melee_requested)
+	_hud.restart_requested.connect(_on_restart_requested)
 	_hud.move_vector_changed.connect(_on_move_vector_changed)
 	_hud.look_delta_received.connect(_on_look_delta_received)
 	_hud.touch_hud_toggled.connect(_on_touch_hud_toggled)
@@ -42,13 +58,28 @@ func _ready() -> void:
 	_wire_interactable_feedback(_electric_panel)
 	_wire_interactable_feedback(_jammed_door)
 	_wire_interactable_feedback(_target_case)
+	_wire_interactable_feedback(_bonus_safe)
 
 	if _jammed_door != null:
 		_jammed_door.interacted.connect(_on_jammed_door_opened)
 	if _target_case != null:
 		_target_case.objective_secured.connect(_on_objective_secured)
+	if _bonus_safe != null:
+		_bonus_safe.bonus_loot_secured.connect(_on_bonus_loot_secured)
+		_bonus_safe.cracking_cancelled.connect(_on_bonus_safe_cancelled)
+	if _extraction_zone != null:
+		_extraction_zone.extraction_triggered.connect(_on_extraction_triggered)
 	if _guard != null:
 		_guard.alert_triggered.connect(_on_guard_alert_triggered)
+
+	for op: PlayerCharacter in [_operative_one, _operative_two]:
+		if op != null:
+			op.downed_entered.connect(_on_operative_downed)
+			op.revived_completed.connect(_on_operative_revived)
+			op.bleedout_expired.connect(_on_operative_bleedout_expired)
+			var cc: CombatController = op.get_combat()
+			if cc != null:
+				cc.weapon_fired.connect(_on_operative_weapon_fired)
 
 	var roster: Array[PlayerCharacter] = [_operative_one, _operative_two]
 	_switcher.setup(roster, 0)
@@ -72,13 +103,20 @@ func _process(_delta: float) -> void:
 		return
 
 	var focused: Interactable = active_char.find_focused_interactable()
-	if focused != null:
+	var revivable: PlayerCharacter = active_char.find_revivable_teammate()
+	if revivable != null:
+		_hud.set_interaction_prompt(active_char.get_revive_prompt_text(revivable), true)
+	elif focused != null:
 		_hud.set_interaction_prompt(focused.get_prompt_text(active_char), true)
 	else:
 		_hud.set_interaction_prompt("", false)
 
+	_refresh_active_hud_stats(active_char)
+
 
 func _exit_tree() -> void:
+	if get_tree() != null:
+		get_tree().paused = false
 	if not _is_headless:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
@@ -105,14 +143,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_interact_requested()
 		return
 
-	if _switcher.is_transitioning():
+	if event.is_action_pressed(InputActions.RELOAD_WEAPON):
+		_on_reload_requested()
 		return
 
-	if event is InputEventMouseButton and not _hud.is_touch_hud_enabled() and not _is_headless:
-		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if event.is_action_pressed(InputActions.MELEE_ATTACK):
+		_on_melee_requested()
+		return
+
+	if _switcher.is_transitioning() or _mission_ended:
+		return
+
+	if event.is_action_pressed(InputActions.FIRE_WEAPON) and not _hud.is_touch_hud_enabled() and not _is_headless:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-			return
+		else:
+			_on_fire_requested()
+		return
 
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not _hud.is_touch_hud_enabled():
 		var motion: InputEventMouseMotion = event as InputEventMouseMotion
@@ -157,6 +204,14 @@ func get_target_case() -> TargetCaseInteractable:
 	return _target_case
 
 
+func get_bonus_safe() -> BonusSafeInteractable:
+	return _bonus_safe
+
+
+func get_extraction_zone() -> ExtractionZone:
+	return _extraction_zone
+
+
 func _setup_navigation() -> void:
 	var tree: SceneTree = get_tree()
 	if tree == null:
@@ -174,11 +229,13 @@ func _wire_interactable_feedback(item: Interactable) -> void:
 
 
 func _on_switch_requested() -> void:
+	if _mission_ended:
+		return
 	_switcher.switch_to_next()
 
 
 func _on_ability_requested() -> void:
-	if _switcher.is_transitioning():
+	if _switcher.is_transitioning() or _mission_ended:
 		return
 	var active_char: PlayerCharacter = _switcher.get_active_character()
 	if active_char != null:
@@ -186,15 +243,45 @@ func _on_ability_requested() -> void:
 
 
 func _on_interact_requested() -> void:
-	if _switcher.is_transitioning():
+	if _switcher.is_transitioning() or _mission_ended:
 		return
 	var active_char: PlayerCharacter = _switcher.get_active_character()
 	if active_char != null:
-		active_char.try_interact_focused()
+		active_char.try_interact_or_revive()
+
+
+func _on_fire_requested() -> void:
+	if _switcher.is_transitioning() or _mission_ended:
+		return
+	var active_char: PlayerCharacter = _switcher.get_active_character()
+	if active_char != null:
+		active_char.try_fire_weapon()
+
+
+func _on_reload_requested() -> void:
+	if _switcher.is_transitioning() or _mission_ended:
+		return
+	var active_char: PlayerCharacter = _switcher.get_active_character()
+	if active_char != null:
+		active_char.try_reload_weapon()
+
+
+func _on_melee_requested() -> void:
+	if _switcher.is_transitioning() or _mission_ended:
+		return
+	var active_char: PlayerCharacter = _switcher.get_active_character()
+	if active_char != null:
+		active_char.try_melee_attack()
+
+
+func _on_restart_requested() -> void:
+	if get_tree() != null:
+		get_tree().paused = false
+		get_tree().reload_current_scene()
 
 
 func _on_move_vector_changed(vec: Vector2) -> void:
-	if _switcher.is_transitioning():
+	if _switcher.is_transitioning() or _mission_ended:
 		return
 	var active_char: PlayerCharacter = _switcher.get_active_character()
 	if active_char != null:
@@ -202,7 +289,7 @@ func _on_move_vector_changed(vec: Vector2) -> void:
 
 
 func _on_look_delta_received(delta: Vector2) -> void:
-	if _switcher.is_transitioning():
+	if _switcher.is_transitioning() or _mission_ended:
 		return
 	var active_char: PlayerCharacter = _switcher.get_active_character()
 	if active_char != null:
@@ -216,15 +303,18 @@ func _on_touch_hud_toggled(enabled: bool) -> void:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
-func _on_switch_started(_from_char: PlayerCharacter, to_char: PlayerCharacter, mode: CharacterSwitcher.TransitionMode) -> void:
+func _on_switch_started(from_char: PlayerCharacter, to_char: PlayerCharacter, mode: CharacterSwitcher.TransitionMode) -> void:
 	_hud.set_controls_locked(true)
+	if from_char != null and from_char.is_downed():
+		return
 	var label: String = "Быстрый переход" if mode == CharacterSwitcher.TransitionMode.DIRECT_SHORT else "Обзорный перелёт"
 	var target_name: String = to_char.profile.display_name if to_char != null and to_char.profile != null else "…"
 	_hud.show_feedback("%s -> %s" % [label, target_name], 0.8)
 
 
 func _on_switch_completed(active_char: PlayerCharacter, _active_index: int) -> void:
-	_hud.set_controls_locked(false)
+	if not _mission_ended:
+		_hud.set_controls_locked(false)
 	if active_char != null:
 		_hud.bind_character(active_char.profile, active_char.get_ability())
 
@@ -239,9 +329,105 @@ func _on_jammed_door_opened(_character: PlayerCharacter) -> void:
 
 
 func _on_objective_secured(character: PlayerCharacter) -> void:
+	_primary_secured = true
 	var op_name: String = character.profile.display_name if character != null and character.profile != null else "Оперативник"
-	_hud.show_feedback("Целевой кейс забран (%s)!" % op_name, 3.0)
+	if _extraction_zone != null:
+		_extraction_zone.unlock()
+	_hud.set_objective_text("Цель: Выход открыт! Доберитесь до зоны эвакуации")
+	_hud.show_feedback("Целевой кейс забран (%s)! Выход открыт!" % op_name, 3.0)
+
+
+func _on_bonus_loot_secured(_character: PlayerCharacter, amount: int, was_loud: bool) -> void:
+	_bonus_secured = true
+	_bonus_value = amount
+	if was_loud:
+		_went_loud = true
+		_hud.show_feedback("Сейф выломан шумно! +$%d (ОХРАНА СЛЫШИТ!)" % amount, 3.0)
+	else:
+		_hud.show_feedback("Сейф вскрыт тихо! +$%d" % amount, 2.5)
+
+
+func _on_bonus_safe_cancelled() -> void:
+	_hud.show_feedback("Взлом сейфа прерван", 1.8)
+
+
+func _on_extraction_triggered(_character: PlayerCharacter) -> void:
+	if _mission_ended or not _primary_secured:
+		return
+	_mission_ended = true
+	if get_tree() != null:
+		get_tree().paused = true
+	if not _is_headless:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	var is_silent: bool = not _went_loud
+	if _hud != null:
+		_hud.show_mission_complete(is_silent, PRIMARY_LOOT_VALUE, _bonus_secured, _bonus_value)
+	mission_completed.emit(is_silent, PRIMARY_LOOT_VALUE, _bonus_secured, _bonus_value)
 
 
 func _on_guard_alert_triggered(_target: Node3D) -> void:
+	_went_loud = true
 	_hud.show_feedback("ТРЕВОГА: охранник заметил оперативника!", 2.5)
+
+
+func _on_operative_weapon_fired(_hit_target: Node, _hit_position: Vector3, _spread_deg: float) -> void:
+	_went_loud = true
+
+
+func _refresh_active_hud_stats(active_char: PlayerCharacter) -> void:
+	var hc: HealthComponent = active_char.get_health()
+	if hc != null:
+		var ally_text: String = ""
+		for op: PlayerCharacter in [_operative_one, _operative_two]:
+			if op != null and op != active_char and op.is_downed():
+				var ally_name: String = op.profile.display_name if op.profile != null else "Напарник"
+				ally_text = "%s РАНЕН (%d с)" % [ally_name, ceili(maxf(op.get_bleedout_remaining(), 0.0))]
+		_hud.set_health_status(hc.get_current_health(), hc.get_max_health(), ally_text)
+
+	var cc: CombatController = active_char.get_combat()
+	if cc != null:
+		_hud.set_ammo_status(cc.get_mag_ammo(), cc.mag_capacity, cc.get_reserve_ammo(), cc.is_reloading())
+		_hud.set_melee_highlighted(cc.find_melee_target() != null)
+
+
+func _on_operative_downed(character: PlayerCharacter) -> void:
+	if _mission_ended:
+		return
+	var op_name: String = character.profile.display_name if character != null and character.profile != null else "Оперативник"
+	if _are_all_operatives_downed():
+		_trigger_mission_failed("Оба оперативника ранены!")
+	else:
+		_hud.show_feedback("%s ранен! Поднимите напарника (30 с)" % op_name, 3.0)
+
+
+func _on_operative_revived(character: PlayerCharacter) -> void:
+	var op_name: String = character.profile.display_name if character != null and character.profile != null else "Оперативник"
+	_hud.show_feedback("%s снова в строю (50%% HP)!" % op_name, 2.0)
+
+
+func _on_operative_bleedout_expired(character: PlayerCharacter) -> void:
+	if _mission_ended:
+		return
+	var op_name: String = character.profile.display_name if character != null and character.profile != null else "Оперативник"
+	_trigger_mission_failed("Истекло время спасения: %s" % op_name)
+
+
+func _are_all_operatives_downed() -> bool:
+	var standing_count: int = 0
+	for op: PlayerCharacter in [_operative_one, _operative_two]:
+		if op != null and not op.is_downed() and not op.is_dead():
+			standing_count += 1
+	return standing_count == 0
+
+
+func _trigger_mission_failed(reason: String) -> void:
+	if _mission_ended:
+		return
+	_mission_ended = true
+	if get_tree() != null:
+		get_tree().paused = true
+	if not _is_headless:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	if _hud != null:
+		_hud.show_mission_failed(reason)
+	mission_failed.emit(reason)

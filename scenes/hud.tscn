@@ -32,7 +32,7 @@ layout_mode = 0
 offset_left = 20.0
 offset_top = 18.0
 offset_right = 560.0
-offset_bottom = 116.0
+offset_bottom = 178.0
 mouse_filter = 2
 
 [node name="VBox" type="VBoxContainer" parent="RootControl/TopLeftPanel"]
@@ -55,6 +55,24 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.92, 1, 1)
 theme_override_font_sizes/font_size = 14
 text = "Способность: —"
+
+[node name="HealthLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.48, 0.95, 0.56, 1)
+theme_override_font_sizes/font_size = 14
+text = "HP: —"
+
+[node name="AmmoLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.55, 1)
+theme_override_font_sizes/font_size = 14
+text = "Патроны: —"
+
+[node name="ObjectiveLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.98, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "Цель: забрать кейс в хранилище"
 
 [node name="ToggleTouchHudButton" type="Button" parent="RootControl"]
 layout_mode = 1
@@ -98,6 +116,59 @@ grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("2_joystick")
 
+[node name="CrosshairLabel" type="Label" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 16.0
+offset_bottom = 16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.8)
+theme_override_font_sizes/font_size = 24
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CombatButtons" type="VBoxContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -500.0
+offset_top = -252.0
+offset_right = -296.0
+offset_bottom = -44.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 10
+
+[node name="FireButton" type="Button" parent="RootControl/CombatButtons"]
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+focus_mode = 0
+text = "[LMB] Огонь"
+
+[node name="ReloadButton" type="Button" parent="RootControl/CombatButtons"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+text = "[R] Перезарядка"
+
+[node name="MeleeButton" type="Button" parent="RootControl/CombatButtons"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+text = "[V] Ближний бой"
+
 [node name="ActionButtons" type="VBoxContainer" parent="RootControl"]
 layout_mode = 1
 anchors_preset = 3
@@ -106,9 +177,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -280.0
-offset_top = -236.0
+offset_top = -252.0
 offset_right = -24.0
-offset_bottom = -28.0
+offset_bottom = -44.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_override_constants/separation = 10
@@ -159,15 +230,61 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -310.0
+offset_left = -410.0
 offset_top = -36.0
-offset_right = 310.0
+offset_right = 410.0
 offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 0.72)
 theme_override_font_sizes/font_size = 12
-text = "ПК: WASD — движение | Мышь — обзор (Esc курсор) | Q — способность | E — взаимодействие | TAB — смена"
+text = "ПК: WASD | Мышь (LMB огонь, R перезарядка, V ближний) | Q способность | E интерактив/поднять | TAB смена"
 horizontal_alignment = 1
+
+[node name="MissionEndPanel" type="PanelContainer" parent="RootControl"]
+process_mode = 3
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -150.0
+offset_right = 240.0
+offset_bottom = 150.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="RootControl/MissionEndPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="RootControl/MissionEndPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="EndTitleLabel" type="Label" parent="RootControl/MissionEndPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "МИССИЯ ЗАВЕРШЕНА"
+horizontal_alignment = 1
+
+[node name="EndSummaryLabel" type="Label" parent="RootControl/MissionEndPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Итоги"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RestartButton" type="Button" parent="RootControl/MissionEndPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+focus_mode = 0
+text = "Заново"
 

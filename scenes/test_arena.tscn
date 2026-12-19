@@ -1,10 +1,13 @@
 [gd_scene format=3 uid="uid://crm60nswt540l"]
 
 [ext_resource type="Script" uid="uid://b7ke7vv7ymc7h" path="res://scripts/core/test_arena.gd" id="1_arena"]
+[ext_resource type="Material" uid="uid://be24dypy1raex" path="res://resources/materials/mat_asphalt.tres" id="2_1wqxh"]
 [ext_resource type="Script" uid="uid://bbv1jcrrly714" path="res://scripts/core/character_switcher.gd" id="2_switcher"]
+[ext_resource type="Material" uid="uid://c0rtcj18tcfor" path="res://resources/materials/mat_bricks.tres" id="3_2vrmx"]
 [ext_resource type="PackedScene" path="res://scenes/player_character.tscn" id="3_player"]
-[ext_resource type="Resource" path="res://resources/character_1_profile.tres" id="4_profile1"]
-[ext_resource type="Resource" path="res://resources/character_2_profile.tres" id="5_profile2"]
+[ext_resource type="Material" uid="uid://eykvpxp4ea0" path="res://resources/materials/mat_concrete_plates.tres" id="4_4e4ah"]
+[ext_resource type="Resource" uid="uid://cvktmfgaw806v" path="res://resources/character_1_profile.tres" id="4_profile1"]
+[ext_resource type="Resource" uid="uid://bwxi7h07oeho8" path="res://resources/character_2_profile.tres" id="5_profile2"]
 [ext_resource type="PackedScene" path="res://scenes/clue_object.tscn" id="6_clue"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
 [ext_resource type="PackedScene" path="res://scenes/guard.tscn" id="8_guard"]
@@ -12,6 +15,8 @@
 [ext_resource type="PackedScene" path="res://scenes/security_camera_prop.tscn" id="10_cam"]
 [ext_resource type="PackedScene" path="res://scenes/jammed_door.tscn" id="11_door"]
 [ext_resource type="PackedScene" path="res://scenes/target_case.tscn" id="12_case"]
+[ext_resource type="PackedScene" path="res://scenes/bonus_safe.tscn" id="13_safe"]
+[ext_resource type="PackedScene" path="res://scenes/extraction_zone.tscn" id="14_extract"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_arena"]
 sky_top_color = Color(0.24, 0.36, 0.56, 1)
@@ -30,10 +35,6 @@ ambient_light_color = Color(0.75, 0.78, 0.84, 1)
 ambient_light_energy = 0.52
 tonemap_mode = 2
 adjustment_enabled = true
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
-albedo_color = Color(0.3, 0.32, 0.36, 1)
-roughness = 0.88
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
 albedo_color = Color(0.56, 0.54, 0.5, 1)
@@ -62,47 +63,49 @@ use_collision = true
 [node name="Floor" type="CSGBox3D" parent="CSGArena" unique_id=878119847]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
 size = Vector3(32, 0.5, 32)
-material = SubResource("StandardMaterial3D_floor")
+material = ExtResource("2_1wqxh")
 
 [node name="WallNorth" type="CSGBox3D" parent="CSGArena" unique_id=1437225723]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, -16)
 size = Vector3(32.6, 4.5, 0.6)
-material = SubResource("StandardMaterial3D_wall")
+material = ExtResource("3_2vrmx")
 
 [node name="WallSouth" type="CSGBox3D" parent="CSGArena" unique_id=268956740]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, 16)
+material_override = ExtResource("3_2vrmx")
 size = Vector3(32.6, 4.5, 0.6)
-material = SubResource("StandardMaterial3D_wall")
+material = ExtResource("3_2vrmx")
 
 [node name="WallEast" type="CSGBox3D" parent="CSGArena" unique_id=450205283]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 2.25, 0)
 size = Vector3(0.6, 4.5, 32)
-material = SubResource("StandardMaterial3D_wall")
+material = ExtResource("3_2vrmx")
 
 [node name="WallWest" type="CSGBox3D" parent="CSGArena" unique_id=1050246495]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 2.25, 0)
 size = Vector3(0.6, 4.5, 32)
-material = SubResource("StandardMaterial3D_wall")
+material = ExtResource("3_2vrmx")
 
 [node name="SouthDividerCenter" type="CSGBox3D" parent="CSGArena" unique_id=1102594515]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 5)
+material_override = ExtResource("4_4e4ah")
 size = Vector3(14, 2.5, 0.6)
-material = SubResource("StandardMaterial3D_wall")
+material = ExtResource("4_4e4ah")
 
 [node name="NorthDividerWest" type="CSGBox3D" parent="CSGArena" unique_id=1157260239]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.8, 1.25, -1.5)
 size = Vector3(13.6, 2.5, 0.6)
-material = SubResource("StandardMaterial3D_wall")
+material = ExtResource("4_4e4ah")
 
 [node name="NorthDividerEast" type="CSGBox3D" parent="CSGArena" unique_id=86019045]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 1.25, -1.5)
 size = Vector3(13.6, 2.5, 0.6)
-material = SubResource("StandardMaterial3D_wall")
+material = ExtResource("4_4e4ah")
 
 [node name="VaultWallWest" type="CSGBox3D" parent="CSGArena" unique_id=313804546]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3, 1.25, -8.5)
 size = Vector3(19.4, 2.5, 0.6)
-material = SubResource("StandardMaterial3D_wall")
+material = ExtResource("4_4e4ah")
 
 [node name="VaultWallEast" type="CSGBox3D" parent="CSGArena" unique_id=1258686421]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.8, 1.25, -8.5)
@@ -157,13 +160,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, -8.5)
 [node name="TargetCase" parent="Interactables" unique_id=449544633 instance=ExtResource("12_case")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0.95, -12)
 
+[node name="BonusSafe" parent="Interactables" instance=ExtResource("13_safe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0, -12.5)
+
 [node name="Clues" type="Node3D" parent="." unique_id=1751312403]
 
 [node name="ClueDockWest" parent="Clues" unique_id=1484231742 instance=ExtResource("6_clue")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0.325, 11)
 
 [node name="ClueCorridorSide" parent="Clues" unique_id=1197329672 instance=ExtResource("6_clue")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.325, 3.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4932995, 0.40813226, 3.1233027)
 
 [node name="ClueSecurityRoom" parent="Clues" unique_id=1065312658 instance=ExtResource("6_clue")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0.325, -5)
@@ -172,3 +178,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0.325, -5)
 script = ExtResource("2_switcher")
 
 [node name="GameHUD" parent="." unique_id=206405378 instance=ExtResource("7_hud")]
+
+[node name="ExtractionZone" parent="." instance=ExtResource("14_extract")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 13)

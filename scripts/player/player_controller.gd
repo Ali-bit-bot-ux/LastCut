@@ -31,6 +31,7 @@ signal landed(character: PlayerCharacter, impact_speed: float)
 @onready var _visual_root: Node3D = $VisualRoot as Node3D
 @onready var _head_pivot: Node3D = $HeadPivot as Node3D
 @onready var _camera_mount: Marker3D = $HeadPivot/CameraMount as Marker3D
+@onready var _weapon_viewmodel: WeaponViewModel = get_node_or_null("HeadPivot/CameraMount/WeaponViewModel") as WeaponViewModel
 @onready var _muzzle_flash_light: OmniLight3D = get_node_or_null("HeadPivot/MuzzleFlashLight") as OmniLight3D
 @onready var _interaction_ray: RayCast3D = get_node_or_null("HeadPivot/InteractionRay") as RayCast3D
 @onready var _ability_slot: Node = $AbilitySlot
@@ -179,6 +180,8 @@ func _process(delta: float) -> void:
 	if _camera_mount != null:
 		_camera_mount.position = Vector3(bob_x, bob_y, 0.0) + shake_pos
 		_camera_mount.rotation = Vector3(_recoil_pitch_rad, _recoil_yaw_rad, _strafe_tilt_rad + shake_roll)
+	if _weapon_viewmodel != null:
+		_weapon_viewmodel.set_walk_motion(is_moving, _bob_phase, _is_crouching)
 
 
 func apply_profile(new_profile: CharacterProfile, world_env: WorldEnvironment = null) -> void:
@@ -197,6 +200,8 @@ func apply_profile(new_profile: CharacterProfile, world_env: WorldEnvironment = 
 	if _health_component != null:
 		_health_component.configure(profile.max_health, true, 30.0)
 	_apply_operative_tint(profile.ability_type)
+	if _weapon_viewmodel != null:
+		_weapon_viewmodel.configure_for_operative(profile.character_id)
 
 	var created_ability: CharacterAbility = AbilityFactory.create_ability(profile.ability_type)
 	if created_ability != null and _ability_slot != null:
@@ -215,9 +220,13 @@ func set_active(active: bool) -> void:
 	_is_active = active
 	if _visual_root != null:
 		_visual_root.visible = (not active) or is_downed() or is_dead()
+	if _weapon_viewmodel != null:
+		_weapon_viewmodel.visible = active and not is_downed() and not is_dead()
 	if not active:
 		if _combat_controller != null:
 			_combat_controller.cancel_reload()
+		if _weapon_viewmodel != null:
+			_weapon_viewmodel.reset_immediate()
 		_touch_move_input = Vector2.ZERO
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -477,6 +486,8 @@ func apply_look_delta(delta_pixels: Vector2) -> void:
 	_head_pitch = clampf(_head_pitch - delta_pixels.y * look_sensitivity, -MAX_PITCH_RAD, MAX_PITCH_RAD)
 	if _head_pivot != null:
 		_head_pivot.rotation.x = _head_pitch
+	if _weapon_viewmodel != null:
+		_weapon_viewmodel.apply_look_sway(delta_pixels)
 
 
 func trigger_ability() -> void:
@@ -604,6 +615,10 @@ func get_camera_mount() -> Marker3D:
 	return _camera_mount
 
 
+func get_weapon_viewmodel() -> WeaponViewModel:
+	return _weapon_viewmodel
+
+
 func get_camera_global_transform() -> Transform3D:
 	if _camera_mount != null:
 		return _camera_mount.global_transform
@@ -666,6 +681,9 @@ func _on_health_downed(_bleedout_seconds: float) -> void:
 	deactivate_ability(false)
 	if _combat_controller != null:
 		_combat_controller.cancel_reload()
+	if _weapon_viewmodel != null:
+		_weapon_viewmodel.reset_immediate()
+		_weapon_viewmodel.visible = false
 	set_crouching(false, true)
 	_reset_camera_feel()
 	_touch_move_input = Vector2.ZERO
@@ -683,6 +701,8 @@ func _on_health_revived(_current_hp: float) -> void:
 		_visual_root.rotation = _base_visual_rot
 		_visual_root.position = _base_visual_pos
 		_visual_root.visible = not _is_active
+	if _weapon_viewmodel != null:
+		_weapon_viewmodel.visible = _is_active
 	revived_completed.emit(self)
 
 

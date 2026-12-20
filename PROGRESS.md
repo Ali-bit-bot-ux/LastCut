@@ -1,6 +1,14 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 6 завершён (ветка `feature/milestone-6-partner-ai` -> `main`)
+## Текущий статус: Milestone 7 в работе (ветка `feature/milestone-7-heist-planning`)
+
+### Milestone 7 (Фаза планирования `HeistPlanningOverlay` и выполнение плана в `PartnerAI`)
+- [x] Шаг 47: Ветка `feature/milestone-7-heist-planning`, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 140.0`
+- [/] Шаг 48: Ресурс `HeistPlanData`, модификаторы снаряжения и выполнение `MOVE_TO_POINT` / `AUTO_BLUFF` в `PartnerAI`
+- [ ] Шаг 49: `PlanningMapCanvas`, `HeistPlanningOverlay` и интеграция в `TestArena` / `Chapter1Pier4`
+- [ ] Шаг 50: Независимое ревью M7, правки, финальная проверка, merge в `main` и push в GitHub
+
+### Milestone 6 завершён (ветка `feature/milestone-6-partner-ai` -> `main`)
 
 ### Milestone 6 (Живой ИИ-напарник `PartnerAI`)
 - [x] Шаг 42: Ветка `feature/milestone-6-partner-ai`, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 120.0`

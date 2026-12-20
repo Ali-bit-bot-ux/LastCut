@@ -103,6 +103,36 @@ func test_chapter1_structure_pbr_materials_atmosphere_and_two_floor_navmesh() ->
 	assert_not_null(rain, "Chapter 1 must contain NightRain GPUParticles3D.")
 	if rain != null:
 		assert_true(rain.emitting, "NightRain must be emitting.")
+		assert_true(rain.amount >= 300, "NightRain must be denser (amount >= 300), got %d." % rain.amount)
+		var rain_mat: ParticleProcessMaterial = rain.process_material as ParticleProcessMaterial
+		assert_not_null(rain_mat, "NightRain must use ParticleProcessMaterial.")
+		if rain_mat != null:
+			assert_true(
+				absf(rain_mat.direction.x) > 0.05 or absf(rain_mat.direction.z) > 0.05,
+				"NightRain direction must be slanted by wind, got %s." % str(rain_mat.direction)
+			)
+			assert_true(rain_mat.particle_flag_align_y, "NightRain particles must align to velocity (align_y).")
+
+	# Grounded noir light fixtures under scene lamps
+	var fixtures: Node3D = chapter.get_node_or_null("LightFixtures") as Node3D
+	assert_not_null(fixtures, "Chapter 1 must contain LightFixtures node.")
+	if fixtures != null:
+		assert_true(fixtures.get_child_count() >= 5, "LightFixtures must contain at least 5 grounded fixtures.")
+		for fixture_name: String in ["CourtyardPost", "EntranceFixture", "HangarPendant", "OfficeFixture", "SafeRoomFixture", "SecurityBeaconFixture"]:
+			var fx: Node3D = fixtures.get_node_or_null(fixture_name) as Node3D
+			assert_not_null(fx, "LightFixtures must contain '%s'." % fixture_name)
+			if fx != null:
+				var found_bulb: bool = false
+				var found_metal: bool = false
+				for child: Node in fx.get_children():
+					if child is MeshInstance3D:
+						var mi: MeshInstance3D = child as MeshInstance3D
+						if mi.material_override is StandardMaterial3D and (mi.material_override as StandardMaterial3D).emission_enabled:
+							found_bulb = true
+						elif mi.material_override != null and mi.material_override.resource_path.ends_with("mat_metal.tres"):
+							found_metal = true
+				assert_true(found_metal, "Fixture '%s' must include metal structural mesh." % fixture_name)
+				assert_true(found_bulb, "Fixture '%s' must include emissive bulb mesh." % fixture_name)
 
 	# 4. 2-floor NavMesh connectivity across staircase from Floor 1 to Floor 2
 	var nav_region: NavigationRegion3D = chapter.get_navigation_region()

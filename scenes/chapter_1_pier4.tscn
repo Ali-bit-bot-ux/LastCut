@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/chapter_1_pier4.gd" id="1_chapter"]
 [ext_resource type="Script" path="res://scripts/core/character_switcher.gd" id="2_switcher"]
@@ -43,22 +43,66 @@ fog_density = 0.018
 adjustment_enabled = true
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_rain"]
+particle_flag_align_y = true
 emission_shape = 3
-emission_box_extents = Vector3(20, 0.5, 20)
-direction = Vector3(0, -1, 0)
-spread = 4.0
-initial_velocity_min = 18.0
-initial_velocity_max = 24.0
-gravity = Vector3(0, -12, 0)
+emission_box_extents = Vector3(22, 0.5, 22)
+direction = Vector3(0.22, -1, 0.14)
+spread = 3.5
+initial_velocity_min = 20.0
+initial_velocity_max = 26.0
+gravity = Vector3(1.8, -12, 1.1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rain"]
 shading_mode = 0
 transparency = 1
-albedo_color = Color(0.72, 0.82, 0.96, 0.32)
+albedo_color = Color(0.76, 0.86, 0.98, 0.38)
 
 [sub_resource type="BoxMesh" id="BoxMesh_rain"]
 material = SubResource("StandardMaterial3D_rain")
-size = Vector3(0.015, 0.65, 0.015)
+size = Vector3(0.014, 0.78, 0.014)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bulb_warm"]
+albedo_color = Color(1, 0.86, 0.56, 1)
+emission_enabled = true
+emission = Color(1, 0.72, 0.32, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bulb_red"]
+albedo_color = Color(1, 0.4, 0.3, 1)
+emission_enabled = true
+emission = Color(1, 0.25, 0.18, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pole"]
+top_radius = 0.07
+bottom_radius = 0.1
+height = 5.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_arm_short"]
+size = Vector3(1.3, 0.1, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_arm_wall"]
+size = Vector3(0.12, 0.12, 0.85)
+
+[sub_resource type="BoxMesh" id="BoxMesh_arm_long"]
+size = Vector3(0.12, 0.12, 5.0)
+
+[sub_resource type="BoxMesh" id="BoxMesh_arm_east"]
+size = Vector3(5.2, 0.12, 0.12)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_stem"]
+top_radius = 0.04
+bottom_radius = 0.04
+height = 1.65
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shade"]
+top_radius = 0.12
+bottom_radius = 0.34
+height = 0.24
+
+[sub_resource type="SphereMesh" id="SphereMesh_bulb"]
+radius = 0.13
+height = 0.26
 
 [node name="Chapter1Pier4" type="Node3D"]
 script = ExtResource("1_chapter")
@@ -81,7 +125,7 @@ shadow_enabled = true
 omni_range = 16.0
 
 [node name="EntranceLamp" type="SpotLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.34202, 0.939693, 0, -0.939693, 0.34202, 3.5, 6.2, 11.5)
+transform = Transform3D(1, 0, 0, 0, 0.34202, 0.939693, 0, -0.939693, 0.34202, 3.5, 6.2, 10.0)
 light_color = Color(1, 0.68, 0.32, 1)
 light_energy = 4.2
 shadow_enabled = true
@@ -112,11 +156,120 @@ omni_range = 11.0
 
 [node name="NightRain" type="GPUParticles3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13, 0)
-amount = 180
-lifetime = 1.2
-visibility_aabb = AABB(-24, -16, -24, 48, 18, 48)
+amount = 340
+lifetime = 1.25
+visibility_aabb = AABB(-26, -16, -26, 52, 18, 52)
 process_material = SubResource("ParticleProcessMaterial_rain")
 draw_pass_1 = SubResource("BoxMesh_rain")
+
+[node name="LightFixtures" type="Node3D" parent="."]
+
+[node name="CourtyardPost" type="Node3D" parent="LightFixtures"]
+
+[node name="Pole" type="MeshInstance3D" parent="LightFixtures/CourtyardPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.2, 2.75, 15)
+material_override = ExtResource("8_metal")
+mesh = SubResource("CylinderMesh_pole")
+
+[node name="Arm" type="MeshInstance3D" parent="LightFixtures/CourtyardPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.6, 5.45, 15)
+material_override = ExtResource("8_metal")
+mesh = SubResource("BoxMesh_arm_short")
+
+[node name="Shade" type="MeshInstance3D" parent="LightFixtures/CourtyardPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 5.34, 15)
+material_override = ExtResource("8_metal")
+mesh = SubResource("CylinderMesh_shade")
+
+[node name="Bulb" type="MeshInstance3D" parent="LightFixtures/CourtyardPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 5.2, 15)
+material_override = SubResource("StandardMaterial3D_bulb_warm")
+mesh = SubResource("SphereMesh_bulb")
+
+[node name="EntranceFixture" type="Node3D" parent="LightFixtures"]
+
+[node name="Bracket" type="MeshInstance3D" parent="LightFixtures/EntranceFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 6.4, 9.68)
+material_override = ExtResource("8_metal")
+mesh = SubResource("BoxMesh_arm_wall")
+
+[node name="Shade" type="MeshInstance3D" parent="LightFixtures/EntranceFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 6.32, 10)
+material_override = ExtResource("8_metal")
+mesh = SubResource("CylinderMesh_shade")
+
+[node name="Bulb" type="MeshInstance3D" parent="LightFixtures/EntranceFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 6.18, 10)
+material_override = SubResource("StandardMaterial3D_bulb_warm")
+mesh = SubResource("SphereMesh_bulb")
+
+[node name="HangarPendant" type="Node3D" parent="LightFixtures"]
+
+[node name="Stem" type="MeshInstance3D" parent="LightFixtures/HangarPendant"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 6.82, 0)
+material_override = ExtResource("8_metal")
+mesh = SubResource("CylinderMesh_stem")
+
+[node name="Shade" type="MeshInstance3D" parent="LightFixtures/HangarPendant"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 6.12, 0)
+material_override = ExtResource("8_metal")
+mesh = SubResource("CylinderMesh_shade")
+
+[node name="Bulb" type="MeshInstance3D" parent="LightFixtures/HangarPendant"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 5.98, 0)
+material_override = SubResource("StandardMaterial3D_bulb_warm")
+mesh = SubResource("SphereMesh_bulb")
+
+[node name="OfficeFixture" type="Node3D" parent="LightFixtures"]
+
+[node name="Bracket" type="MeshInstance3D" parent="LightFixtures/OfficeFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 7.72, -19.2)
+material_override = ExtResource("8_metal")
+mesh = SubResource("BoxMesh_arm_long")
+
+[node name="Shade" type="MeshInstance3D" parent="LightFixtures/OfficeFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 7.7, -16.8)
+material_override = ExtResource("8_metal")
+mesh = SubResource("CylinderMesh_shade")
+
+[node name="Bulb" type="MeshInstance3D" parent="LightFixtures/OfficeFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 7.56, -16.8)
+material_override = SubResource("StandardMaterial3D_bulb_warm")
+mesh = SubResource("SphereMesh_bulb")
+
+[node name="SafeRoomFixture" type="Node3D" parent="LightFixtures"]
+
+[node name="Bracket" type="MeshInstance3D" parent="LightFixtures/SafeRoomFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.05, 3.35, -16.5)
+material_override = ExtResource("8_metal")
+mesh = SubResource("BoxMesh_arm_east")
+
+[node name="Shade" type="MeshInstance3D" parent="LightFixtures/SafeRoomFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 3.32, -16.5)
+material_override = ExtResource("8_metal")
+mesh = SubResource("CylinderMesh_shade")
+
+[node name="Bulb" type="MeshInstance3D" parent="LightFixtures/SafeRoomFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 3.18, -16.5)
+material_override = SubResource("StandardMaterial3D_bulb_warm")
+mesh = SubResource("SphereMesh_bulb")
+
+[node name="SecurityBeaconFixture" type="Node3D" parent="LightFixtures"]
+
+[node name="Stem" type="MeshInstance3D" parent="LightFixtures/SecurityBeaconFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 6.65, 1)
+material_override = ExtResource("8_metal")
+mesh = SubResource("CylinderMesh_stem")
+
+[node name="Shade" type="MeshInstance3D" parent="LightFixtures/SecurityBeaconFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 5.92, 1)
+material_override = ExtResource("8_metal")
+mesh = SubResource("CylinderMesh_shade")
+
+[node name="Bulb" type="MeshInstance3D" parent="LightFixtures/SecurityBeaconFixture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 5.78, 1)
+material_override = SubResource("StandardMaterial3D_bulb_red")
+mesh = SubResource("SphereMesh_bulb")
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
 

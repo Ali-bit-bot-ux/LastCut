@@ -67,5 +67,5 @@
 - [x] Шаг 32: Тактильный FPS Game Feel (headbob, tilt, recoil, `MuzzleFlashLight`, screen shake) и виньетка урона/низкого HP
 - [x] Шаг 33: Релизный нуарный HUD, скрытие ПК-хоткеев на Android и 2D-план склада `TacticalMapOverlay` (`M`)
 - [x] Шаг 34: Процедурный `AudioManager` (autoload) и подключение игровых звуковых триггеров
-- [ ] Шаг 35: Плотный косой дождь и заземлённые фонарные столбы/плафоны `LightFixtures` в `chapter_1_pier4.tscn`
+- [x] Шаг 35: Плотный косой дождь и заземлённые фонарные столбы/плафоны `LightFixtures` в `chapter_1_pier4.tscn`
 - [ ] Шаг 36: Независимое ревью M5, финальная проверка, merge в `main` и push в GitHub

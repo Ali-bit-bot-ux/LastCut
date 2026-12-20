@@ -1,10 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game_hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/virtual_joystick.gd" id="2_joystick"]
 [ext_resource type="Script" path="res://scripts/ui/touch_look_area.gd" id="3_look"]
 [ext_resource type="Shader" path="res://scripts/ui/damage_vignette.gdshader" id="4_vignette"]
 [ext_resource type="Script" path="res://scripts/ui/tactical_map_overlay.gd" id="5_map"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/pier4_map_paper.jpeg" id="6_paper_map"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
 shader = ExtResource("4_vignette")
@@ -35,6 +36,22 @@ corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_map_panel"]
+bg_color = Color(0.11, 0.09, 0.08, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.56, 0.45, 0.31, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
 
 [node name="GameHUD" type="CanvasLayer"]
 process_mode = 3
@@ -389,19 +406,20 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -290.0
-offset_top = -270.0
-offset_right = 290.0
-offset_bottom = 270.0
+offset_left = -260.0
+offset_top = -286.0
+offset_right = 260.0
+offset_bottom = 286.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_map_panel")
 
 [node name="Margin" type="MarginContainer" parent="RootControl/MapOverlayPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 12
+theme_override_constants/margin_left = 2
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 2
+theme_override_constants/margin_bottom = 2
 
 [node name="VBox" type="VBoxContainer" parent="RootControl/MapOverlayPanel/Margin"]
 layout_mode = 2
@@ -413,7 +431,7 @@ layout_mode = 2
 [node name="MapTitleLabel" type="Label" parent="RootControl/MapOverlayPanel/Margin/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.62, 0.86, 1, 1)
+theme_override_colors/font_color = Color(0.88, 0.81, 0.68, 1)
 theme_override_font_sizes/font_size = 16
 text = "ПЛАН ОБЪЕКТА — ПРИЧАЛ №4"
 
@@ -424,10 +442,20 @@ focus_mode = 0
 text = "Закрыть"
 
 [node name="TacticalMapOverlay" type="Control" parent="RootControl/MapOverlayPanel/Margin/VBox"]
-custom_minimum_size = Vector2(540, 456)
+custom_minimum_size = Vector2(484, 514)
 layout_mode = 2
 size_flags_vertical = 3
 script = ExtResource("5_map")
+
+[node name="MapPaperTexture" type="TextureRect" parent="RootControl/MapOverlayPanel/Margin/VBox/TacticalMapOverlay"]
+show_behind_parent = true
+layout_mode = 0
+offset_right = 476.0
+offset_bottom = 476.0
+mouse_filter = 2
+texture = ExtResource("6_paper_map")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="MissionEndPanel" type="PanelContainer" parent="RootControl"]
 process_mode = 3

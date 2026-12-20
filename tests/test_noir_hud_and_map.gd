@@ -160,3 +160,65 @@ func test_tactical_map_overlay_toggle_exclusion_and_chapter1_data() -> void:
 	assert_gt(fill_sb.bg_color.r, 0.8, "Low HP bar fill must be bright red, got %s." % str(fill_sb.bg_color))
 	assert_lt(fill_sb.bg_color.g, 0.4, "Low HP bar fill green must be low, got %s." % str(fill_sb.bg_color))
 
+
+func test_paper_map_texture_aspect_alignment_and_noir_palette() -> void:
+	var scene: PackedScene = load(CHAPTER_1_SCENE_PATH) as PackedScene
+	var chapter: Chapter1Pier4 = scene.instantiate() as Chapter1Pier4
+	_fixture_root.add_child(chapter)
+	await wait_physics_frames(3)
+
+	var hud: GameHUD = chapter.get_hud()
+	hud.set_tactical_map_visible(true)
+	await wait_process_frames(2)
+
+	var overlay: TacticalMapOverlay = hud.get_tactical_map_overlay()
+	assert_not_null(overlay)
+	var paper_rect_node: TextureRect = overlay.get_paper_texture_rect()
+	assert_not_null(paper_rect_node, "TacticalMapOverlay must contain MapPaperTexture TextureRect.")
+	if paper_rect_node != null:
+		assert_true(paper_rect_node.show_behind_parent, "MapPaperTexture must render behind dynamic markers.")
+		assert_not_null(paper_rect_node.texture, "MapPaperTexture must have pier4_map_paper.jpeg loaded.")
+		assert_eq(paper_rect_node.texture.resource_path, "res://assets/textures/ui/pier4_map_paper.jpeg")
+		assert_eq(paper_rect_node.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		assert_true(paper_rect_node.visible, "Paper map texture must be visible for Chapter 1.")
+
+	# 1:1 aspect ratio on paper sheet
+	var paper_rect: Rect2 = overlay.get_paper_rect()
+	assert_approx(paper_rect.size.x, paper_rect.size.y, 1.0, "Paper map must maintain 1:1 aspect ratio.")
+
+	# Inner wall frame sits cleanly at ~0.09..0.91 UV inset inside paper_rect
+	var inner_rect: Rect2 = overlay.get_inner_wall_rect()
+	assert_gt(inner_rect.position.x, paper_rect.position.x)
+	assert_gt(inner_rect.position.y, paper_rect.position.y)
+	assert_lt(inner_rect.end.x, paper_rect.end.x)
+	assert_lt(inner_rect.end.y, paper_rect.end.y)
+
+	# World markers align to expected quadrants inside inner_wall_rect
+	var center: Vector2 = inner_rect.get_center()
+	var tgt_pt: Vector2 = overlay.world_to_map_point(chapter.get_target_case().global_position)
+	var safe_pt: Vector2 = overlay.world_to_map_point(chapter.get_bonus_safe().global_position)
+	var exit_pt: Vector2 = overlay.world_to_map_point(chapter.get_extraction_zone().global_position)
+	assert_true(inner_rect.has_point(tgt_pt), "TargetCase marker must sit inside inner wall frame.")
+	assert_true(inner_rect.has_point(safe_pt), "BonusSafe marker must sit inside inner wall frame.")
+	assert_true(inner_rect.has_point(exit_pt), "ExtractionZone marker must sit inside inner wall frame.")
+	assert_lt(tgt_pt.x, center.x, "TargetCase must map to upper-left office quadrant.")
+	assert_lt(tgt_pt.y, center.y, "TargetCase must map to upper-left office quadrant.")
+	assert_gt(safe_pt.x, center.x, "BonusSafe must map to upper-right vault quadrant.")
+	assert_lt(safe_pt.y, center.y, "BonusSafe must map to upper-right vault quadrant.")
+	assert_lt(exit_pt.x, center.x, "ExtractionZone must map to lower-left courtyard quadrant.")
+	assert_gt(exit_pt.y, center.y, "ExtractionZone must map to lower-left courtyard quadrant.")
+
+	# Muted noir ink palette (no bright neon cyan on light paper)
+	for col: Color in [
+		TacticalMapOverlay.VICTOR_COLOR,
+		TacticalMapOverlay.DAN_COLOR,
+		TacticalMapOverlay.TARGET_COLOR,
+		TacticalMapOverlay.SAFE_COLOR,
+	]:
+		assert_lt(col.get_luminance(), 0.55, "Noir ink marker color %s must stay dark/muted for light paper." % str(col))
+
+	var title_label: Label = hud.get_node_or_null("RootControl/MapOverlayPanel/Margin/VBox/Header/MapTitleLabel") as Label
+	assert_not_null(title_label)
+	var title_col: Color = title_label.get_theme_color("font_color")
+	assert_gt(title_col.r, title_col.b, "MapTitleLabel must use warm parchment color, not sci-fi blue.")
+

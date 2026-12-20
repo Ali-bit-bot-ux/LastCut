@@ -5,7 +5,7 @@
 ### Milestone 4 (Глава 1 «Причал №4», радиодиалоги, нуар, меню)
 - [x] Шаг 25: Фикс стрельбы (`device = -1`, FPS-трейсер от ствола, вспышка, искры, хитмаркер, `dry_fire_attempted`, 56/56 passed) и обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`
 - [x] Шаг 26: `RadioDialogueManager` и панель радиосубтитров `RadioPanel` в `GameHUD` (58/58 passed, 0 ошибок)
-- [ ] Шаг 27: `MainMenu`, `PauseMenu`, поддержка нескольких охранников в `TestArena` и `run/main_scene`
+- [x] Шаг 27: `MainMenu`, `PauseMenu`, поддержка нескольких охранников в `TestArena` и `run/main_scene = main_menu.tscn` (61/61 passed, 0 ошибок)
 - [ ] Шаг 28: Сцена Главы 1 `chapter_1_pier4.tscn` (100% PBR, 2 этажа, NavMesh, свет, дождь, сюжетные триггеры)
 - [ ] Шаг 29: Независимое ревью M4, финальная проверка, merge в `main` и push в GitHub
 

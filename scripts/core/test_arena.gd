@@ -12,7 +12,7 @@ signal mission_completed(is_silent: bool, primary_value: int, bonus_secured: boo
 @onready var _operative_one: PlayerCharacter = $Operatives/OperativeOne as PlayerCharacter
 @onready var _operative_two: PlayerCharacter = $Operatives/OperativeTwo as PlayerCharacter
 @onready var _navigation_region: NavigationRegion3D = get_node_or_null("NavigationRegion3D") as NavigationRegion3D
-@onready var _guard: GuardAI = get_node_or_null("Guard") as GuardAI
+@onready var _radio_manager: RadioDialogueManager = get_node_or_null("RadioDialogueManager") as RadioDialogueManager
 @onready var _electric_panel: ElectricPanelInteractable = get_node_or_null("Interactables/ElectricPanel") as ElectricPanelInteractable
 @onready var _security_camera: SecurityCameraProp = get_node_or_null("Interactables/SecurityCamera") as SecurityCameraProp
 @onready var _jammed_door: JammedDoorInteractable = get_node_or_null("Interactables/JammedDoor") as JammedDoorInteractable
@@ -20,8 +20,10 @@ signal mission_completed(is_silent: bool, primary_value: int, bonus_secured: boo
 @onready var _bonus_safe: BonusSafeInteractable = get_node_or_null("Interactables/BonusSafe") as BonusSafeInteractable
 @onready var _extraction_zone: ExtractionZone = get_node_or_null("ExtractionZone") as ExtractionZone
 
+var _guards: Array[GuardAI] = []
 var _is_headless: bool = false
 var _mission_ended: bool = false
+var _is_paused: bool = false
 var _went_loud: bool = false
 var _primary_secured: bool = false
 var _bonus_secured: bool = false
@@ -48,9 +50,14 @@ func _ready() -> void:
 	_hud.reload_requested.connect(_on_reload_requested)
 	_hud.melee_requested.connect(_on_melee_requested)
 	_hud.restart_requested.connect(_on_restart_requested)
+	_hud.pause_requested.connect(_on_pause_requested)
+	_hud.resume_requested.connect(_on_resume_requested)
+	_hud.main_menu_requested.connect(_on_main_menu_requested)
 	_hud.move_vector_changed.connect(_on_move_vector_changed)
 	_hud.look_delta_received.connect(_on_look_delta_received)
 	_hud.touch_hud_toggled.connect(_on_touch_hud_toggled)
+	if _radio_manager != null:
+		_hud.bind_radio_manager(_radio_manager)
 
 	_switcher.switch_started.connect(_on_switch_started)
 	_switcher.switch_completed.connect(_on_switch_completed)
@@ -69,8 +76,10 @@ func _ready() -> void:
 		_bonus_safe.cracking_cancelled.connect(_on_bonus_safe_cancelled)
 	if _extraction_zone != null:
 		_extraction_zone.extraction_triggered.connect(_on_extraction_triggered)
-	if _guard != null:
-		_guard.alert_triggered.connect(_on_guard_alert_triggered)
+	_guards.clear()
+	_collect_guards_recursive(self, _guards)
+	for guard: GuardAI in _guards:
+		guard.alert_triggered.connect(_on_guard_alert_triggered)
 
 	for op: PlayerCharacter in [_operative_one, _operative_two]:
 		if op != null:
@@ -128,7 +137,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed(InputActions.RELEASE_MOUSE):
-		if not _is_headless:
+		if not _mission_ended:
+			_set_paused(not _is_paused)
+		elif not _is_headless:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		return
 
@@ -186,7 +197,15 @@ func get_navigation_region() -> NavigationRegion3D:
 
 
 func get_guard() -> GuardAI:
-	return _guard
+	return _guards[0] if not _guards.is_empty() else null
+
+
+func get_guards() -> Array[GuardAI]:
+	return _guards
+
+
+func get_radio_manager() -> RadioDialogueManager:
+	return _radio_manager
 
 
 func get_electric_panel() -> ElectricPanelInteractable:
@@ -279,6 +298,41 @@ func _on_restart_requested() -> void:
 	if get_tree() != null:
 		get_tree().paused = false
 		get_tree().reload_current_scene()
+
+
+func _on_pause_requested() -> void:
+	if not _mission_ended:
+		_set_paused(true)
+
+
+func _on_resume_requested() -> void:
+	_set_paused(false)
+
+
+func _on_main_menu_requested() -> void:
+	if get_tree() != null:
+		get_tree().paused = false
+		get_tree().change_scene_to_file(MainMenu.MAIN_MENU_SCENE_PATH)
+
+
+func _set_paused(paused: bool) -> void:
+	_is_paused = paused
+	if get_tree() != null:
+		get_tree().paused = paused
+	if _hud != null:
+		_hud.set_pause_menu_visible(paused)
+	if not _is_headless:
+		if paused or _hud.is_touch_hud_enabled():
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		else:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _collect_guards_recursive(node: Node, out_list: Array[GuardAI]) -> void:
+	if node is GuardAI:
+		out_list.append(node as GuardAI)
+	for child: Node in node.get_children():
+		_collect_guards_recursive(child, out_list)
 
 
 func _on_move_vector_changed(vec: Vector2) -> void:

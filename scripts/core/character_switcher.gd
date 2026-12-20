@@ -215,7 +215,9 @@ func _ensure_camera() -> void:
 		_camera.fov = 72.0
 		_camera.near = 0.08
 		_camera.far = 200.0
+		_camera.cull_mask = 0xFFFFF & ~ColdCalculationAbility.HIGHLIGHT_LAYER_MASK
 		add_child(_camera)
+	_camera.cull_mask = _camera.cull_mask & ~ColdCalculationAbility.HIGHLIGHT_LAYER_MASK
 	_camera.current = true
 
 

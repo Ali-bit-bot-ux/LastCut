@@ -56,6 +56,7 @@ func _ready() -> void:
 	_hud.pause_requested.connect(_on_pause_requested)
 	_hud.resume_requested.connect(_on_resume_requested)
 	_hud.main_menu_requested.connect(_on_main_menu_requested)
+	_hud.map_toggled.connect(_on_map_toggled)
 	_hud.move_vector_changed.connect(_on_move_vector_changed)
 	_hud.look_delta_received.connect(_on_look_delta_received)
 	_hud.touch_hud_toggled.connect(_on_touch_hud_toggled)
@@ -126,6 +127,9 @@ func _process(_delta: float) -> void:
 		_hud.set_interaction_prompt("", false)
 
 	_refresh_active_hud_stats(active_char)
+	_refresh_alert_status()
+	if _hud.is_tactical_map_visible():
+		_push_tactical_map_data()
 
 
 func _exit_tree() -> void:
@@ -140,7 +144,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hud.toggle_touch_hud()
 		return
 
+	if event.is_action_pressed(InputActions.TOGGLE_MAP):
+		if not _is_paused and not _mission_ended:
+			_hud.toggle_tactical_map()
+		return
+
 	if event.is_action_pressed(InputActions.RELEASE_MOUSE):
+		if _hud != null and _hud.is_tactical_map_visible():
+			_hud.set_tactical_map_visible(false)
+			return
 		if not _mission_ended:
 			_set_paused(not _is_paused)
 		elif not _is_headless:
@@ -238,6 +250,62 @@ func get_bonus_safe() -> BonusSafeInteractable:
 
 func get_extraction_zone() -> ExtractionZone:
 	return _extraction_zone
+
+
+func get_tactical_map_bounds() -> Array[Vector2]:
+	return [Vector2(-16.0, -16.0), Vector2(16.0, 16.0)]
+
+
+func is_chapter_1_map() -> bool:
+	return false
+
+
+func _on_map_toggled(is_open: bool) -> void:
+	if is_open:
+		_push_tactical_map_data()
+
+
+func _refresh_alert_status() -> void:
+	if _hud == null:
+		return
+	var highest: int = 0
+	for g: GuardAI in _guards:
+		if g == null or not is_instance_valid(g) or g.is_neutralized():
+			continue
+		var st: GuardAI.State = g.get_state()
+		if st == GuardAI.State.ALERT:
+			highest = 2
+			break
+		elif st == GuardAI.State.SUSPICIOUS:
+			highest = maxi(highest, 1)
+	_hud.set_alert_status(highest)
+
+
+func _push_tactical_map_data() -> void:
+	if _hud == null:
+		return
+	var bounds: Array[Vector2] = get_tactical_map_bounds()
+	var active_char: PlayerCharacter = _switcher.get_active_character() if _switcher != null else null
+	var data: Dictionary = {
+		"bounds_min": bounds[0] if bounds.size() > 0 else Vector2(-22.0, -22.0),
+		"bounds_max": bounds[1] if bounds.size() > 1 else Vector2(22.0, 22.0),
+		"is_chapter_1": is_chapter_1_map(),
+		"active_id": active_char.get_character_id() if active_char != null else &"",
+		"extraction_unlocked": _extraction_zone != null and _extraction_zone.is_unlocked(),
+		"target_secured": _primary_secured,
+		"bonus_secured": _bonus_secured,
+	}
+	if _operative_one != null:
+		data["victor_pos"] = _operative_one.global_position
+	if _operative_two != null:
+		data["dan_pos"] = _operative_two.global_position
+	if _target_case != null:
+		data["target_pos"] = _target_case.global_position
+	if _bonus_safe != null:
+		data["safe_pos"] = _bonus_safe.global_position
+	if _extraction_zone != null:
+		data["extraction_pos"] = _extraction_zone.global_position
+	_hud.update_tactical_map(data)
 
 
 func _setup_navigation() -> void:

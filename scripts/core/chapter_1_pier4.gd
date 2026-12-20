@@ -10,6 +10,14 @@ func _ready() -> void:
 	_trigger_mission_start_dialogue()
 
 
+func get_tactical_map_bounds() -> Array[Vector2]:
+	return [Vector2(-22.0, -22.0), Vector2(22.0, 22.0)]
+
+
+func is_chapter_1_map() -> bool:
+	return true
+
+
 func _connect_bluff_dialogue_trigger() -> void:
 	if _bluff_connected or _operative_two == null:
 		return

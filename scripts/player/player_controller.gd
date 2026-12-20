@@ -3,6 +3,15 @@ extends CharacterBody3D
 
 const MAX_PITCH_RAD: float = deg_to_rad(85.0)
 const DEFAULT_GRAVITY: float = 18.0
+const JUMP_VELOCITY: float = 6.2
+const STAND_HEAD_HEIGHT: float = 1.6
+const CROUCH_HEAD_HEIGHT: float = 1.02
+const STAND_CAPSULE_HEIGHT: float = 1.8
+const CROUCH_CAPSULE_HEIGHT: float = 1.15
+const CROUCH_SPEED_MULTIPLIER: float = 0.56
+const CROUCH_NOISE_MULTIPLIER: float = 0.35
+const CROUCH_VISIBILITY_MULTIPLIER: float = 0.62
+const CROUCH_TRANSITION_DURATION: float = 0.16
 const OPERATIVE_GROUP: StringName = &"operative"
 const REVIVE_RADIUS: float = 2.5
 
@@ -11,10 +20,14 @@ signal revived_completed(character: PlayerCharacter)
 signal bleedout_expired(character: PlayerCharacter)
 signal footstep_triggered(character: PlayerCharacter, noise_level: float)
 signal damage_taken(character: PlayerCharacter, amount: float, current_hp: float, max_hp: float)
+signal crouch_changed(is_crouching: bool)
+signal jumped(character: PlayerCharacter)
+signal landed(character: PlayerCharacter, impact_speed: float)
 
 @export var profile: CharacterProfile
 @export var look_sensitivity: float = 0.0028
 
+@onready var _collision_shape: CollisionShape3D = get_node_or_null("CollisionShape3D") as CollisionShape3D
 @onready var _visual_root: Node3D = $VisualRoot as Node3D
 @onready var _head_pivot: Node3D = $HeadPivot as Node3D
 @onready var _camera_mount: Marker3D = $HeadPivot/CameraMount as Marker3D
@@ -41,6 +54,10 @@ var _shake_intensity: float = 0.0
 var _shake_duration: float = 0.0
 var _shake_time_left: float = 0.0
 var _muzzle_light_timer: float = 0.0
+var _is_crouching: bool = false
+var _crouch_tween: Tween = null
+var _was_on_floor: bool = true
+var _last_air_vy: float = 0.0
 
 
 func _ready() -> void:
@@ -48,6 +65,8 @@ func _ready() -> void:
 	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
 	if not is_in_group(OPERATIVE_GROUP):
 		add_to_group(OPERATIVE_GROUP)
+	if _collision_shape != null and _collision_shape.shape != null:
+		_collision_shape.shape = _collision_shape.shape.duplicate()
 	if _interaction_ray != null:
 		_interaction_ray.add_exception(self)
 	if _visual_root != null:
@@ -67,14 +86,17 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
+	var on_floor_before: bool = is_on_floor()
+	if not on_floor_before:
 		velocity.y -= DEFAULT_GRAVITY * delta
-	else:
+		_last_air_vy = velocity.y
+	elif velocity.y < 0.0:
 		velocity.y = 0.0
 
 	if _is_active and not is_downed() and not is_dead():
 		var move_vec: Vector2 = _get_combined_move_input()
-		var move_speed: float = profile.move_speed if profile != null else 5.0
+		var base_speed: float = profile.move_speed if profile != null else 5.0
+		var move_speed: float = base_speed * (CROUCH_SPEED_MULTIPLIER if _is_crouching else 1.0)
 		var direction: Vector3 = (global_transform.basis * Vector3(move_vec.x, 0.0, move_vec.y))
 		direction.y = 0.0
 		if direction.length_squared() > 0.0001:
@@ -89,6 +111,16 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 
 	move_and_slide()
+
+	var on_floor_now: bool = is_on_floor()
+	if on_floor_now and not _was_on_floor and _last_air_vy < -3.0:
+		var impact: float = absf(_last_air_vy)
+		_last_air_vy = 0.0
+		apply_screen_shake(0.22, 0.10)
+		landed.emit(self, impact)
+	elif on_floor_now:
+		_last_air_vy = 0.0
+	_was_on_floor = on_floor_now
 
 
 func _process(delta: float) -> void:
@@ -111,15 +143,15 @@ func _process(delta: float) -> void:
 		_bob_phase += delta * 11.0 * speed_factor
 		var cur_sin: float = sin(_bob_phase)
 		if cur_sin < -0.85 and _bob_prev_sin >= -0.85:
-			var step_noise: float = profile.noise_level if profile != null else 0.5
-			footstep_triggered.emit(self, step_noise)
+			footstep_triggered.emit(self, get_effective_noise_level())
 		_bob_prev_sin = cur_sin
 	else:
 		_bob_weight = lerpf(_bob_weight, 0.0, clampf(delta * 12.0, 0.0, 1.0))
 		_bob_prev_sin = sin(_bob_phase)
 
-	var bob_y: float = sin(_bob_phase) * 0.042 * _bob_weight
-	var bob_x: float = cos(_bob_phase * 0.5) * 0.022 * _bob_weight
+	var bob_amp: float = 0.6 if _is_crouching else 1.0
+	var bob_y: float = sin(_bob_phase) * 0.042 * _bob_weight * bob_amp
+	var bob_x: float = cos(_bob_phase * 0.5) * 0.022 * _bob_weight * bob_amp
 
 	var target_tilt: float = -move_vec.x * deg_to_rad(2.2)
 	_strafe_tilt_rad = lerpf(_strafe_tilt_rad, target_tilt, clampf(delta * 10.0, 0.0, 1.0))
@@ -282,6 +314,115 @@ func get_shake_remaining() -> float:
 
 func get_recoil_pitch() -> float:
 	return _recoil_pitch_rad
+
+
+func is_crouching() -> bool:
+	return _is_crouching
+
+
+func toggle_crouch() -> bool:
+	return set_crouching(not _is_crouching)
+
+
+func set_crouching(crouch: bool, immediate: bool = false) -> bool:
+	if crouch == _is_crouching and not immediate:
+		return true
+	if not crouch and not immediate and not _can_stand_up():
+		return false
+
+	_is_crouching = crouch
+	var target_head_y: float = CROUCH_HEAD_HEIGHT if crouch else STAND_HEAD_HEIGHT
+	var target_cap_h: float = CROUCH_CAPSULE_HEIGHT if crouch else STAND_CAPSULE_HEIGHT
+
+	if _crouch_tween != null and _crouch_tween.is_valid():
+		_crouch_tween.kill()
+	_crouch_tween = null
+
+	if immediate:
+		if _head_pivot != null:
+			_head_pivot.position.y = target_head_y
+		_apply_capsule_height(target_cap_h)
+	else:
+		_crouch_tween = create_tween()
+		_crouch_tween.set_parallel(true)
+		_crouch_tween.set_trans(Tween.TRANS_CUBIC)
+		_crouch_tween.set_ease(Tween.EASE_OUT)
+		if _head_pivot != null:
+			_crouch_tween.tween_property(_head_pivot, "position:y", target_head_y, CROUCH_TRANSITION_DURATION)
+		var start_h: float = _get_capsule_height()
+		_crouch_tween.tween_method(_apply_capsule_height, start_h, target_cap_h, CROUCH_TRANSITION_DURATION)
+
+	crouch_changed.emit(_is_crouching)
+	return true
+
+
+func try_jump() -> bool:
+	if not _is_active or is_downed() or is_dead():
+		return false
+	if not is_on_floor() or not _was_on_floor:
+		return false
+	if _is_crouching:
+		if not set_crouching(false):
+			return false
+	velocity.y = JUMP_VELOCITY
+	_was_on_floor = false
+	_last_air_vy = JUMP_VELOCITY
+	jumped.emit(self)
+	return true
+
+
+func get_effective_noise_level() -> float:
+	var base: float = profile.noise_level if profile != null else 0.5
+	return base * (CROUCH_NOISE_MULTIPLIER if _is_crouching else 1.0)
+
+
+func get_visibility_range_multiplier() -> float:
+	return CROUCH_VISIBILITY_MULTIPLIER if _is_crouching else 1.0
+
+
+func get_eye_height() -> float:
+	if _head_pivot != null:
+		return clampf(_head_pivot.position.y - 0.2, 0.72, 1.45)
+	return 0.82 if _is_crouching else 1.35
+
+
+func _get_capsule_height() -> float:
+	if _collision_shape != null and _collision_shape.shape is CapsuleShape3D:
+		return (_collision_shape.shape as CapsuleShape3D).height
+	return STAND_CAPSULE_HEIGHT
+
+
+func _apply_capsule_height(height_val: float) -> void:
+	if _collision_shape == null or not (_collision_shape.shape is CapsuleShape3D):
+		return
+	var cap: CapsuleShape3D = _collision_shape.shape as CapsuleShape3D
+	cap.height = maxf(height_val, cap.radius * 2.0 + 0.05)
+	_collision_shape.position.y = cap.height * 0.5
+
+
+func _can_stand_up() -> bool:
+	if get_world_3d() == null:
+		return true
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var base: Vector3 = global_position
+	var offsets: Array[Vector3] = [
+		Vector3.ZERO,
+		Vector3(0.24, 0.0, 0.0),
+		Vector3(-0.24, 0.0, 0.0),
+		Vector3(0.0, 0.0, 0.24),
+		Vector3(0.0, 0.0, -0.24),
+	]
+	var from_y: float = base.y + CROUCH_CAPSULE_HEIGHT - 0.1
+	var to_y: float = base.y + STAND_CAPSULE_HEIGHT + 0.04
+	var exclude: Array[RID] = [get_rid()]
+	for off: Vector3 in offsets:
+		var from_pt: Vector3 = Vector3(base.x + off.x, from_y, base.z + off.z)
+		var to_pt: Vector3 = Vector3(base.x + off.x, to_y, base.z + off.z)
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from_pt, to_pt, collision_mask, exclude)
+		var hit: Dictionary = space_state.intersect_ray(query)
+		if not hit.is_empty():
+			return false
+	return true
 
 
 func is_downed() -> bool:
@@ -525,6 +666,7 @@ func _on_health_downed(_bleedout_seconds: float) -> void:
 	deactivate_ability(false)
 	if _combat_controller != null:
 		_combat_controller.cancel_reload()
+	set_crouching(false, true)
 	_reset_camera_feel()
 	_touch_move_input = Vector2.ZERO
 	velocity.x = 0.0

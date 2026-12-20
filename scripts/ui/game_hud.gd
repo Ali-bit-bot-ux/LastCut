@@ -7,6 +7,8 @@ signal interact_requested()
 signal fire_requested()
 signal reload_requested()
 signal melee_requested()
+signal jump_requested()
+signal crouch_requested()
 signal restart_requested()
 signal pause_requested()
 signal resume_requested()
@@ -51,6 +53,8 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _fire_button: Button = get_node_or_null("RootControl/CombatButtons/FireButton") as Button
 @onready var _reload_button: Button = get_node_or_null("RootControl/CombatButtons/ReloadButton") as Button
 @onready var _melee_button: Button = get_node_or_null("RootControl/CombatButtons/MeleeButton") as Button
+@onready var _jump_button: Button = get_node_or_null("RootControl/MovementButtons/JumpButton") as Button
+@onready var _crouch_button: Button = get_node_or_null("RootControl/MovementButtons/CrouchButton") as Button
 @onready var _mission_end_panel: PanelContainer = get_node_or_null("RootControl/MissionEndPanel") as PanelContainer
 @onready var _end_title_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndTitleLabel") as Label
 @onready var _end_summary_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndSummaryLabel") as Label
@@ -72,6 +76,7 @@ var _mission_summary_text: String = ""
 var _pause_menu_visible: bool = false
 var _map_visible: bool = false
 var _melee_highlighted: bool = false
+var _crouch_active: bool = false
 var _hp_fill_style: StyleBoxFlat = null
 var _bound_ability: CharacterAbility = null
 var _bound_radio: RadioDialogueManager = null
@@ -98,6 +103,12 @@ func _ready() -> void:
 	if _melee_button != null:
 		_touch_look_area.register_excluded_control(_melee_button)
 		_melee_button.pressed.connect(_on_melee_button_pressed)
+	if _jump_button != null:
+		_touch_look_area.register_excluded_control(_jump_button)
+		_jump_button.pressed.connect(_on_jump_button_pressed)
+	if _crouch_button != null:
+		_touch_look_area.register_excluded_control(_crouch_button)
+		_crouch_button.pressed.connect(_on_crouch_button_pressed)
 	if _restart_button != null:
 		_touch_look_area.register_excluded_control(_restart_button)
 		_restart_button.pressed.connect(_on_restart_button_pressed)
@@ -272,6 +283,10 @@ func set_controls_locked(locked: bool) -> void:
 		_reload_button.disabled = locked
 	if _melee_button != null:
 		_melee_button.disabled = locked
+	if _jump_button != null:
+		_jump_button.disabled = locked
+	if _crouch_button != null:
+		_crouch_button.disabled = locked
 	if _map_button != null:
 		_map_button.disabled = locked or _pause_menu_visible or _mission_end_visible
 	if _touch_joystick != null:
@@ -395,6 +410,10 @@ func _refresh_button_labels() -> void:
 		_pause_button.text = _format_hotkey_label("ESC", "Пауза")
 	if _map_button != null:
 		_map_button.text = _format_hotkey_label("M", "План")
+	if _jump_button != null:
+		_jump_button.text = _format_hotkey_label("SPACE", "Прыжок")
+	if _crouch_button != null:
+		_crouch_button.text = _format_hotkey_label("C", "Присед: ВКЛ" if _crouch_active else "Присед")
 	if _toggle_touch_button != null:
 		_toggle_touch_button.text = _format_hotkey_label("F1", "Тач-HUD: %s" % ("ВКЛ" if _touch_hud_enabled else "ВЫКЛ"))
 	set_melee_highlighted(_melee_highlighted)
@@ -463,6 +482,21 @@ func get_reload_button() -> Button:
 
 func get_melee_button() -> Button:
 	return _melee_button
+
+
+func get_jump_button() -> Button:
+	return _jump_button
+
+
+func get_crouch_button() -> Button:
+	return _crouch_button
+
+
+func set_crouch_active(active: bool) -> void:
+	_crouch_active = active
+	if _crouch_button != null:
+		_crouch_button.text = _format_hotkey_label("C", "Присед: ВКЛ" if active else "Присед")
+		_crouch_button.modulate = Color(0.65, 0.92, 1.0, 1.0) if active else Color(1.0, 1.0, 1.0, 1.0)
 
 
 func get_restart_button() -> Button:
@@ -752,6 +786,14 @@ func _on_reload_button_pressed() -> void:
 
 func _on_melee_button_pressed() -> void:
 	melee_requested.emit()
+
+
+func _on_jump_button_pressed() -> void:
+	jump_requested.emit()
+
+
+func _on_crouch_button_pressed() -> void:
+	crouch_requested.emit()
 
 
 func _on_restart_button_pressed() -> void:

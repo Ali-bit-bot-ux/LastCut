@@ -217,6 +217,30 @@ theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="MovementButtons" type="VBoxContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -352.0
+offset_right = 216.0
+offset_bottom = -234.0
+grow_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="JumpButton" type="Button" parent="RootControl/MovementButtons"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+text = "[SPACE] Прыжок"
+
+[node name="CrouchButton" type="Button" parent="RootControl/MovementButtons"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+text = "[C] Присед"
+
 [node name="TouchJoystick" type="Control" parent="RootControl"]
 layout_mode = 1
 anchors_preset = 2
@@ -395,7 +419,7 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 0.72)
 theme_override_font_sizes/font_size = 12
-text = "ПК: WASD | Мышь (LMB огонь, R перезарядка, V ближний) | Q способность | E интерактив | M план | TAB смена"
+text = "ПК: WASD | Space прыжок | C/Ctrl присед | Мышь (LMB огонь, R перезарядка, V ближний) | Q | E | M | TAB"
 horizontal_alignment = 1
 
 [node name="MapOverlayPanel" type="PanelContainer" parent="RootControl"]

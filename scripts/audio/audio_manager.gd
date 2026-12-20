@@ -14,6 +14,7 @@ const SFX_MELEE_HIT: StringName = &"melee_hit"
 const SFX_CAMERA_SWITCH: StringName = &"camera_switch"
 const SFX_ALERT_STING: StringName = &"alert_sting"
 const SFX_DOOR_BREACH: StringName = &"door_breach"
+const SFX_LAND: StringName = &"land_thud"
 
 signal sfx_played(sound_id: StringName, volume_db: float)
 
@@ -182,6 +183,7 @@ func _generate_all_procedural_streams() -> void:
 	_procedural_streams[SFX_CAMERA_SWITCH] = _gen_camera_switch(0.18)
 	_procedural_streams[SFX_ALERT_STING] = _gen_alert_sting(0.32)
 	_procedural_streams[SFX_DOOR_BREACH] = _gen_door_breach(0.28)
+	_procedural_streams[SFX_LAND] = _gen_land_thud(0.14)
 
 
 func _make_wav(samples: PackedByteArray, looping: bool = false) -> AudioStreamWAV:
@@ -359,4 +361,21 @@ func _gen_door_breach(duration: float) -> AudioStreamWAV:
 		var metal_bang: float = sin(TAU * lerpf(185.0, 48.0, minf(t / 0.22, 1.0)) * t) * env * 0.75
 		var rattle: float = (white * 0.35 + lp * 0.65) * exp(-t * 18.0) * 0.55
 		_encode_sample(buf, i, metal_bang + rattle)
+	return _make_wav(buf, false)
+
+
+func _gen_land_thud(duration: float) -> AudioStreamWAV:
+	var count: int = int(SAMPLE_RATE * duration)
+	var buf: PackedByteArray = PackedByteArray()
+	buf.resize(count * 2)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 3141
+	var lp: float = 0.0
+	for i: int in range(count):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var env: float = exp(-t * 28.0)
+		var low: float = sin(TAU * lerpf(115.0, 42.0, minf(t / 0.11, 1.0)) * t) * env * 0.8
+		lp = lerpf(lp, rng.randf_range(-1.0, 1.0), 0.28)
+		var dust: float = lp * exp(-t * 42.0) * 0.35
+		_encode_sample(buf, i, low + dust)
 	return _make_wav(buf, false)

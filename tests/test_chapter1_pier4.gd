@@ -47,6 +47,7 @@ func _wait_for_navigation(chapter: Chapter1Pier4, max_frames: int = 30) -> void:
 		if chapter.is_navigation_ready():
 			await wait_physics_frames(4)
 			return
+	assert_true(chapter.is_navigation_ready(), "Chapter 1 NavMesh must finish baking within %d frames." % max_frames)
 
 
 func test_chapter1_structure_pbr_materials_atmosphere_and_two_floor_navmesh() -> void:
@@ -118,6 +119,28 @@ func test_chapter1_structure_pbr_materials_atmosphere_and_two_floor_navmesh() ->
 		var end_pt: Vector3 = path[path.size() - 1]
 		assert_true(end_pt.y >= 3.0, "NavMesh path must climb to 2nd floor (y >= 3.0), got %s." % str(end_pt))
 		assert_true(end_pt.z <= -10.5, "NavMesh path must reach upper office (z <= -10.5), got %s." % str(end_pt))
+
+	# 5. GuardHangarEast waypoint EastB must be cleanly reachable on NavMesh (not inside PillarSE)
+	var east_a: Marker3D = chapter.get_node_or_null("PatrolWaypoints/EastA") as Marker3D
+	var east_b: Marker3D = chapter.get_node_or_null("PatrolWaypoints/EastB") as Marker3D
+	assert_not_null(east_a)
+	assert_not_null(east_b)
+	if east_a != null and east_b != null:
+		var patrol_path: PackedVector3Array = NavigationServer3D.map_get_path(
+			nav_map, east_a.global_position, east_b.global_position, true
+		)
+		assert_gt(float(patrol_path.size()), 1.0, "GuardHangarEast patrol path must exist.")
+		if not patrol_path.is_empty():
+			var patrol_end: Vector3 = patrol_path[patrol_path.size() - 1]
+			var horiz_gap: float = Vector2(patrol_end.x - east_b.global_position.x, patrol_end.z - east_b.global_position.z).length()
+			assert_lt(horiz_gap, 0.5, "EastB waypoint must be walkable (got gap %.2fm)." % horiz_gap)
+
+	# 6. SecurityCamera must face north (-Z) into the hangar, not into FacadeCenter
+	var sec_cam: SecurityCameraProp = chapter.get_security_camera()
+	assert_not_null(sec_cam)
+	if sec_cam != null:
+		var cam_forward: Vector3 = -sec_cam.global_transform.basis.z
+		assert_lt(cam_forward.z, -0.5, "SecurityCamera must face north (-Z) into hangar, got %s." % str(cam_forward))
 
 
 func test_chapter1_radio_story_triggers_and_full_heist() -> void:

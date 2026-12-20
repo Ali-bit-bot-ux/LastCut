@@ -94,6 +94,17 @@ func test_pause_menu_toggles_pause_and_excludes_touch_button() -> void:
 	assert_false(get_tree().paused, "Resume must unpause SceneTree.")
 	assert_false(hud.is_pause_menu_visible(), "Pause menu must hide on resume.")
 
+	# Unpausing during CharacterSwitcher transition must keep HUD controls locked
+	var switcher: CharacterSwitcher = arena.get_switcher()
+	hud.switch_requested.emit()
+	assert_true(switcher.is_transitioning(), "Switch transition must be active.")
+	assert_true(hud.get_switch_button().disabled, "Switch button must be locked during transition.")
+	hud.pause_requested.emit()
+	assert_true(get_tree().paused)
+	hud.resume_requested.emit()
+	assert_false(get_tree().paused)
+	assert_true(hud.get_switch_button().disabled, "Resuming mid-transition must keep HUD controls locked.")
+
 
 func test_arena_discovers_multiple_guards() -> void:
 	var arena_scene: PackedScene = load(ARENA_SCENE_PATH) as PackedScene

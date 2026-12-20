@@ -288,13 +288,13 @@ func get_pause_main_menu_button() -> Button:
 	return _pause_main_menu_button
 
 
-func set_pause_menu_visible(visible_state: bool) -> void:
+func set_pause_menu_visible(visible_state: bool, keep_locked: bool = false) -> void:
 	_pause_menu_visible = visible_state
 	if _pause_panel != null:
 		_pause_panel.visible = visible_state
 	if _pause_button != null:
 		_pause_button.disabled = visible_state or _mission_end_visible
-	set_controls_locked(visible_state or _mission_end_visible)
+	set_controls_locked(visible_state or _mission_end_visible or keep_locked)
 
 
 func is_pause_menu_visible() -> bool:
@@ -362,6 +362,11 @@ func show_mission_failed(reason: String) -> void:
 	_mission_end_visible = true
 	_mission_victory = false
 	_mission_summary_text = reason
+	if _pause_panel != null:
+		_pause_panel.visible = false
+	_pause_menu_visible = false
+	if _pause_button != null:
+		_pause_button.disabled = true
 	set_controls_locked(true)
 	if _mission_end_panel != null:
 		_mission_end_panel.visible = true
@@ -385,6 +390,11 @@ func show_mission_complete(is_silent: bool, primary_value: int, bonus_secured: b
 		bonus_text,
 		total,
 	]
+	if _pause_panel != null:
+		_pause_panel.visible = false
+	_pause_menu_visible = false
+	if _pause_button != null:
+		_pause_button.disabled = true
 	set_controls_locked(true)
 	if _mission_end_panel != null:
 		_mission_end_panel.visible = true

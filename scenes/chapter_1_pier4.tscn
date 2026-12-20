@@ -199,8 +199,13 @@ size = Vector3(0.9, 3.6, 0.9)
 material = ExtResource("6_concrete")
 
 [node name="SafeWallSouth" type="CSGBox3D" parent="CSGArena"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 1.8, -10)
-size = Vector3(9, 3.6, 0.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.325, 1.8, -10)
+size = Vector3(9.35, 3.6, 0.6)
+material = ExtResource("7_plates")
+
+[node name="SafeWallJambWest" type="CSGBox3D" parent="CSGArena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.475, 1.8, -10)
+size = Vector3(0.35, 3.6, 0.6)
 material = ExtResource("7_plates")
 
 [node name="SafeWallWest" type="CSGBox3D" parent="CSGArena"]
@@ -282,7 +287,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 0, -2.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 5)
 
 [node name="EastB" type="Marker3D" parent="PatrolWaypoints"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2, 0, -4.5)
 
 [node name="UpperA" type="Marker3D" parent="PatrolWaypoints"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 3.6, -11.2)
@@ -309,7 +314,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -21.3, 4.9, -14)
 linked_nodes = Array[NodePath]([NodePath("../SecurityCamera"), NodePath("../HangarSecurityLight")])
 
 [node name="SecurityCamera" parent="Interactables" instance=ExtResource("14_cam")]
-transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -4, 3.1, 8.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 3.1, 8.3)
 
 [node name="HangarSecurityLight" type="OmniLight3D" parent="Interactables"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 5.8, 1)

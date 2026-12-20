@@ -1,13 +1,13 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 4 в работе (ветка `feature/milestone-4-pier4-chapter1`)
+## Текущий статус: Milestone 4 завершён (ветка `feature/milestone-4-pier4-chapter1` -> `main`)
 
 ### Milestone 4 (Глава 1 «Причал №4», радиодиалоги, нуар, меню)
 - [x] Шаг 25: Фикс стрельбы (`device = -1`, FPS-трейсер от ствола, вспышка, искры, хитмаркер, `dry_fire_attempted`, 56/56 passed) и обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`
 - [x] Шаг 26: `RadioDialogueManager` и панель радиосубтитров `RadioPanel` в `GameHUD` (58/58 passed, 0 ошибок)
 - [x] Шаг 27: `MainMenu`, `PauseMenu`, поддержка нескольких охранников в `TestArena` и `run/main_scene = main_menu.tscn` (61/61 passed, 0 ошибок)
 - [x] Шаг 28: Сцена Главы 1 `chapter_1_pier4.tscn` (100% PBR, 2 этажа, NavMesh, свет, дождь, сюжетные триггеры, CSG-безопасное запекание NavMesh, 63/63 passed)
-- [ ] Шаг 29: Независимое ревью M4, финальная проверка, merge в `main` и push в GitHub
+- [x] Шаг 29: Независимое ревью M4 (`CHANGES_REQUESTED` -> исправлены 4 MAJOR + ключевые MINOR), финальная проверка (63/63 passed, 0 ошибок), merge в `main` и push в GitHub
 
 ### Milestone 3 + Art Pass Шаг 1 (завершены и запушены в `origin/main`)
 
@@ -66,3 +66,10 @@
 - Шаг 28 проверен: `--import`, `--script res://tests/run_tests.gd` (**63/63 passed**, 0 ошибок и 0 предупреждений) и `--quit-after 5` (exit 0).
   - Исправлен баг отложенного запекания `CSGCombiner3D` в `TestArena._setup_navigation()`: ожидание `process_frame` + `physics_frame`, до 6 попыток до `get_polygon_count() > 0`, флаг `is_navigation_ready()` и сигнал `navigation_baked()`. Это устраняет гонку инициализации NavMesh как в тестах, так и на медленных Android-устройствах.
   - Создана двухэтажная сцена `scenes/chapter_1_pier4.tscn` (`Chapter1Pier4`) со 100% PBR-материалами, пологими рампами `StairWest`/`StairEast`, 3 охранниками, ACES/туманом/тёплым светом/`NightRain` и 5 сюжетными триггерами `RadioDialogueManager`.
+- Шаг 29 (независимое ревью M4 + исправления):
+  - **MAJOR (`chapter_1_pier4.tscn`):** точка патруля `EastB` сдвинута с `(8, 0, -5)` (внутри `PillarSE`) на `(9.2, 0, -4.5)`; поворот `SecurityCamera` изменён с 180° на `Transform3D(1,0,0,...)`, чтобы камера смотрела в ангар (`-Z`), а не в стену; закрыт зазор `0.3 м` у `JammedDoor` (`SafeWallSouth` + `SafeWallJambWest` с `mat_concrete_plates`).
+  - **MAJOR (`test_arena.gd`):** добавлен монотонный токен `_nav_bake_generation` в `_setup_navigation()` и `_on_jammed_door_opened()`, а `navigation_baked` / `_navigation_ready = true` выставляются только при `get_polygon_count() > 0`.
+  - **MAJOR (`game_hud.gd` + `test_arena.gd`):** снятие паузы сохраняет блокировку кнопок во время перелёта камеры `CharacterSwitcher.is_transitioning()`, на экране завершения миссии кнопка паузы выключается и скрывается `PausePanel`, добавлена проверка `_hud != null` перед `is_touch_hud_enabled()`.
+  - **MINOR:** `_mission_ended`-защита в 3 триггерах `Chapter1Pier4`, `_radio_manager.clear()` при победе/поражении, ограничение `forward_offset` у `muzzle_pos` в `CombatController` (чтобы трассер не спавнился за стеной в упор).
+  - **Тесты:** добавлены `assert_true(is_navigation_ready())` в `_wait_for_navigation()`, проверка достижимости `EastB` и направления `SecurityCamera`, проверка сохранения блокировки HUD при снятии паузы во время перелёта. Финальный прогон: `--import`, `run_tests.gd` (**63/63 passed**, 0 ошибок), `--quit-after 5` (exit 0).
+  - Защита Art Pass подтверждена ревьюером по `git diff --name-only main...HEAD`: 0 изменений в `resources/materials/`, `assets/textures/`, `scenes/test_arena.tscn` и `scenes/electric_panel.tscn`.

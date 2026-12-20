@@ -24,6 +24,7 @@ signal navigation_baked()
 var _guards: Array[GuardAI] = []
 var _is_headless: bool = false
 var _navigation_ready: bool = false
+var _nav_bake_generation: int = 0
 var _mission_ended: bool = false
 var _is_paused: bool = false
 var _went_loud: bool = false
@@ -242,20 +243,29 @@ func _setup_navigation() -> void:
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return
+	_nav_bake_generation += 1
+	var my_gen: int = _nav_bake_generation
 	_navigation_ready = false
 	await tree.process_frame
-	await tree.physics_frame
-	if not is_inside_tree() or _navigation_region == null:
+	if my_gen != _nav_bake_generation or not is_inside_tree() or _navigation_region == null:
 		return
+	await tree.physics_frame
+	if my_gen != _nav_bake_generation or not is_inside_tree() or _navigation_region == null:
+		return
+	var baked_ok: bool = false
 	for _attempt: int in range(6):
 		NavMeshBuilder.bake_region_from_colliders(_navigation_region, self)
 		if _navigation_region.navigation_mesh != null and _navigation_region.navigation_mesh.get_polygon_count() > 0:
+			baked_ok = true
 			break
 		await tree.process_frame
-		if not is_inside_tree() or _navigation_region == null:
+		if my_gen != _nav_bake_generation or not is_inside_tree() or _navigation_region == null:
 			return
-	_navigation_ready = true
-	navigation_baked.emit()
+	if baked_ok:
+		_navigation_ready = true
+		navigation_baked.emit()
+	else:
+		push_warning("TestArena: NavMesh bake produced 0 polygons after 6 attempts.")
 
 
 func _wire_interactable_feedback(item: Interactable) -> void:
@@ -334,10 +344,12 @@ func _set_paused(paused: bool) -> void:
 	_is_paused = paused
 	if get_tree() != null:
 		get_tree().paused = paused
+	var keep_locked: bool = _switcher != null and _switcher.is_transitioning()
 	if _hud != null:
-		_hud.set_pause_menu_visible(paused)
+		_hud.set_pause_menu_visible(paused, keep_locked)
 	if not _is_headless:
-		if paused or _hud.is_touch_hud_enabled():
+		var touch_on: bool = _hud != null and _hud.is_touch_hud_enabled()
+		if paused or touch_on:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		else:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -395,6 +407,7 @@ func _on_interaction_denied(_character: PlayerCharacter, reason: String) -> void
 
 func _on_jammed_door_opened(_character: PlayerCharacter) -> void:
 	_hud.show_feedback("Дверь открыта — проход в хранилище свободен", 2.0)
+	_nav_bake_generation += 1
 	_navigation_ready = false
 	_setup_navigation.call_deferred()
 
@@ -426,6 +439,8 @@ func _on_extraction_triggered(_character: PlayerCharacter) -> void:
 	if _mission_ended or not _primary_secured:
 		return
 	_mission_ended = true
+	if _radio_manager != null:
+		_radio_manager.clear()
 	if get_tree() != null:
 		get_tree().paused = true
 	if not _is_headless:
@@ -502,6 +517,8 @@ func _trigger_mission_failed(reason: String) -> void:
 	if _mission_ended:
 		return
 	_mission_ended = true
+	if _radio_manager != null:
+		_radio_manager.clear()
 	if get_tree() != null:
 		get_tree().paused = true
 	if not _is_headless:

@@ -38,7 +38,7 @@ func _trigger_mission_start_dialogue() -> void:
 
 
 func _on_dan_bluff_state_changed(is_active: bool, _status_text: String) -> void:
-	if not is_active or _radio_manager == null:
+	if not is_active or _mission_ended or _radio_manager == null:
 		return
 	var lines: Array[Dictionary] = [
 		{
@@ -52,7 +52,7 @@ func _on_dan_bluff_state_changed(is_active: bool, _status_text: String) -> void:
 
 func _on_objective_secured(character: PlayerCharacter) -> void:
 	super._on_objective_secured(character)
-	if _radio_manager == null:
+	if _mission_ended or _radio_manager == null:
 		return
 	var lines: Array[Dictionary] = [
 		{
@@ -71,7 +71,7 @@ func _on_objective_secured(character: PlayerCharacter) -> void:
 
 func _on_bonus_loot_secured(character: PlayerCharacter, amount: int, was_loud: bool) -> void:
 	super._on_bonus_loot_secured(character, amount, was_loud)
-	if _radio_manager == null:
+	if _mission_ended or _radio_manager == null:
 		return
 	var line_text: String
 	if was_loud:

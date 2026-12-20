@@ -155,7 +155,9 @@ func try_fire() -> bool:
 	else:
 		cam_right = cam_right.normalized()
 	var cam_up: Vector3 = cam_right.cross(base_forward).normalized()
-	var muzzle_pos: Vector3 = origin + cam_right * 0.18 - cam_up * 0.14 + shot_dir * 0.45
+	var hit_dist: float = origin.distance_to(hit_pos)
+	var forward_offset: float = minf(0.45, maxf(hit_dist - 0.05, 0.05))
+	var muzzle_pos: Vector3 = origin + cam_right * 0.18 - cam_up * 0.14 + shot_dir * forward_offset
 
 	_spawn_tracer(muzzle_pos, hit_pos)
 	_spawn_flash_sphere(muzzle_pos, 0.075, Color(1.0, 0.9, 0.42, 0.95), 0.06)

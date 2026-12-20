@@ -58,4 +58,4 @@
 - [x] Шаг 26: `RadioDialogueManager` и панель радиосубтитров в `GameHUD`
 - [x] Шаг 27: `MainMenu`, `PauseMenu`, поддержка нескольких охранников в `TestArena` и настройка `run/main_scene`
 - [x] Шаг 28: Сцена Главы 1 `chapter_1_pier4.tscn` (PBR, 2 этажа, NavMesh, нуарный свет, дождь и сюжетные радиодиалоги)
-- [ ] Шаг 29: Независимое ревью M4, финальная проверка, merge в `main` и push в GitHub
+- [x] Шаг 29: Независимое ревью M4, финальная проверка, merge в `main` и push в GitHub

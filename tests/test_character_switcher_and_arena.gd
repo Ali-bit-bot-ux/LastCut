@@ -218,6 +218,7 @@ func _wait_for_navigation(arena: TestArena, max_frames: int = 30) -> void:
 		if arena.is_navigation_ready():
 			await wait_physics_frames(4)
 			return
+	assert_true(arena.is_navigation_ready(), "Arena NavMesh must finish baking within %d frames." % max_frames)
 
 
 func test_pier4_full_duo_tactical_loop() -> void:

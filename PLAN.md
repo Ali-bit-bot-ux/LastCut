@@ -83,5 +83,5 @@
 - [x] Шаг 42: Ветка `feature/milestone-6-partner-ai`, обновление `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md` и `WATCHDOG_TIMEOUT_SEC = 120.0`
 - [x] Шаг 43: `PartnerAI` ядро (`FOLLOW` / `HOLD`, авто-HOLD при Блефе, присед, честный стелс в `GuardAI`) + TDD-тесты
 - [x] Шаг 44: Боевая помощь `COMBAT_ASSIST` для Виктора и Дэна + TDD-тесты
-- [ ] Шаг 45: HUD-статус напарника, кнопка приказа (`G`) и интеграция в `TestArena` + TDD-тесты
+- [x] Шаг 45: HUD-статус напарника, кнопка приказа (`G`) и интеграция в `TestArena` + TDD-тесты
 - [ ] Шаг 46: Независимое ревью M6, финальная проверка, merge в `main` и push в GitHub

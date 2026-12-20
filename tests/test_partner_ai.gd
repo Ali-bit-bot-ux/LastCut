@@ -194,3 +194,64 @@ func test_downed_disables_partner_ai() -> void:
 	assert_eq(dan_ai.get_hud_status_text(), "Напарник: Ранен")
 	assert_lt(dan.global_position.distance_to(start_pos), 0.05, "DOWNED partner must not move.")
 
+
+func test_hud_partner_status_and_order_button_with_mobile_hotkey_stripping() -> void:
+	var arena_scene: PackedScene = load("res://scenes/chapter_1_pier4.tscn") as PackedScene
+	var chapter: Chapter1Pier4 = arena_scene.instantiate() as Chapter1Pier4
+	_fixture_root.add_child(chapter)
+	await wait_physics_frames(3)
+
+	var hud: GameHUD = chapter.get_hud()
+	var order_btn: Button = hud.get_partner_order_button()
+	assert_not_null(order_btn, "GameHUD must expose PartnerOrderButton.")
+	assert_eq(hud.get_partner_status_text(), "Напарник: За мной")
+	assert_true(order_btn.text.contains("[G]"), "PC mode must display [G] hotkey on PartnerOrderButton.")
+	assert_true(order_btn.text.contains("За мной"))
+
+	# Clicking order button toggles inactive partner to HOLD
+	order_btn.pressed.emit()
+	await wait_process_frames(2)
+	var inactive_dan: PlayerCharacter = chapter.get_node_or_null("Operatives/OperativeTwo") as PlayerCharacter
+	assert_not_null(inactive_dan)
+	assert_eq(inactive_dan.get_partner_ai().get_order(), PartnerAI.Order.HOLD)
+	assert_eq(hud.get_partner_status_text(), "Напарник: Ждет")
+	assert_true(order_btn.text.contains("Ждать"))
+
+	# G key action toggles back to FOLLOW
+	var g_event: InputEventAction = InputEventAction.new()
+	g_event.action = InputActions.PARTNER_ORDER
+	g_event.pressed = true
+	chapter._unhandled_input(g_event)
+	await wait_process_frames(2)
+	assert_eq(inactive_dan.get_partner_ai().get_order(), PartnerAI.Order.FOLLOW)
+	assert_eq(hud.get_partner_status_text(), "Напарник: За мной")
+
+	# Mobile hotkey stripping
+	hud.set_hide_pc_hotkeys(true)
+	assert_false(order_btn.text.contains("["), "Mobile mode must strip [G] brackets from PartnerOrderButton.")
+	assert_true(order_btn.text.contains("За мной"))
+
+	# Controls lock disables PartnerOrderButton
+	hud.set_controls_locked(true)
+	assert_true(order_btn.disabled, "PartnerOrderButton must disable when controls are locked.")
+	hud.set_controls_locked(false)
+	assert_false(order_btn.disabled)
+
+	# TouchLookArea exclusion check
+	hud.set_touch_hud_enabled(true)
+	await wait_process_frames(2)
+	var look_deltas: Array[Vector2] = []
+	hud.look_delta_received.connect(func(d: Vector2) -> void: look_deltas.append(d))
+	var center: Vector2 = order_btn.get_global_rect().get_center()
+	var t: InputEventScreenTouch = InputEventScreenTouch.new()
+	t.index = 14
+	t.position = center
+	t.pressed = true
+	var dr: InputEventScreenDrag = InputEventScreenDrag.new()
+	dr.index = 14
+	dr.position = center + Vector2(24.0, 0.0)
+	dr.relative = Vector2(24.0, 0.0)
+	hud.get_touch_look_area().process_touch_event(t)
+	hud.get_touch_look_area().process_touch_event(dr)
+	assert_eq(look_deltas.size(), 0, "PartnerOrderButton must be excluded from TouchLookArea.")
+

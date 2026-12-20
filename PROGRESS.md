@@ -7,7 +7,7 @@
 - [x] Шаг 31: Фонарики охранников (`SpotLight3D`) и минималистичный `StateIndicator` (65/65 passed, 0 ошибок)
 - [x] Шаг 32: FPS Game Feel (headbob, tilt, recoil, `MuzzleFlashLight`, screen shake) и виньетка урона/низкого HP (69/69 passed, 0 ошибок)
 - [x] Шаг 33: Релизный нуарный HUD, скрытие ПК-хоткеев на Android и 2D-план склада `TacticalMapOverlay` (`M`) (71/71 passed, 0 ошибок)
-- [ ] Шаг 34: Процедурный `AudioManager` (autoload) и игровые звуковые триггеры
+- [x] Шаг 34: Процедурный `AudioManager` (autoload `AudioService` в `project.godot`) и игровые звуковые триггеры (73/73 passed, 0 ошибок)
 - [ ] Шаг 35: Косой плотный дождь и заземлённые светильники `LightFixtures` в `chapter_1_pier4.tscn`
 - [ ] Шаг 36: Независимое ревью M5, финальная проверка, merge в `main` и push в GitHub
 

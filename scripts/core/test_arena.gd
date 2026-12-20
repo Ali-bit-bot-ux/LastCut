@@ -91,6 +91,7 @@ func _ready() -> void:
 			op.revived_completed.connect(_on_operative_revived)
 			op.bleedout_expired.connect(_on_operative_bleedout_expired)
 			op.damage_taken.connect(_on_operative_damage_taken)
+			op.footstep_triggered.connect(_on_operative_footstep)
 			var cc: CombatController = op.get_combat()
 			if cc != null:
 				cc.weapon_fired.connect(_on_operative_weapon_fired)
@@ -478,6 +479,9 @@ func _on_jammed_door_opened(character: PlayerCharacter) -> void:
 	_hud.show_feedback("Дверь открыта — проход в хранилище свободен", 2.0)
 	if character != null:
 		character.apply_screen_shake(0.85, 0.28)
+	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	if audio != null:
+		audio.play_sfx(AudioManager.SFX_DOOR_BREACH, -5.0)
 	_nav_bake_generation += 1
 	_navigation_ready = false
 	_setup_navigation.call_deferred()
@@ -526,6 +530,9 @@ func _on_extraction_triggered(_character: PlayerCharacter) -> void:
 
 func _on_guard_alert_triggered(_target: Node3D) -> void:
 	_went_loud = true
+	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	if audio != null:
+		audio.play_sfx(AudioManager.SFX_ALERT_STING, -6.0)
 	_hud.show_feedback("ТРЕВОГА: охранник заметил оперативника!", 2.5)
 
 
@@ -538,6 +545,16 @@ func _on_operative_weapon_fired(hit_target: Node, _hit_position: Vector3, _sprea
 func _on_operative_dry_fire() -> void:
 	if _hud != null:
 		_hud.show_feedback("Магазин пуст! Нажмите [R] для перезарядки", 1.5)
+
+
+func _on_operative_footstep(character: PlayerCharacter, _noise_level: float) -> void:
+	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	if audio == null:
+		return
+	var is_dan: bool = character != null and character.get_character_id() == &"dan"
+	var sfx_id: StringName = AudioManager.SFX_FOOTSTEP_DAN if is_dan else AudioManager.SFX_FOOTSTEP_VICTOR
+	var vol_db: float = -7.0 if is_dan else -14.0
+	audio.play_sfx(sfx_id, vol_db, randf_range(0.94, 1.06))
 
 
 func _on_operative_damage_taken(character: PlayerCharacter, _amount: float, _current_hp: float, _max_hp: float) -> void:

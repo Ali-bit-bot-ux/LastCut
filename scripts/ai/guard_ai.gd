@@ -475,6 +475,9 @@ func _fire_at_target(target_op: PlayerCharacter) -> void:
 				did_hit = applied_damage > 0.0
 
 	_spawn_tracer(origin, hit_pos)
+	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	if audio != null:
+		audio.play_sfx(AudioManager.SFX_GUNSHOT, -9.0, 0.94)
 	shot_fired.emit(target_op, did_hit, applied_damage)
 
 

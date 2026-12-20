@@ -222,3 +222,8 @@ func test_paper_map_texture_aspect_alignment_and_noir_palette() -> void:
 	var title_col: Color = title_label.get_theme_color("font_color")
 	assert_gt(title_col.r, title_col.b, "MapTitleLabel must use warm parchment color, not sci-fi blue.")
 
+	# Transparent outlined cream map labels directly on dark paper
+	assert_true(TacticalMapOverlay.LABEL_TEXT_COLOR.is_equal_approx(Color("#e6dcc8")), "Map label text must be #e6dcc8.")
+	assert_true(TacticalMapOverlay.LABEL_OUTLINE_COLOR.is_equal_approx(Color("#120e0a")), "Map label outline must be #120e0a.")
+	assert_eq(TacticalMapOverlay.LABEL_OUTLINE_SIZE, 3, "Map label outline_size must be 3.")
+

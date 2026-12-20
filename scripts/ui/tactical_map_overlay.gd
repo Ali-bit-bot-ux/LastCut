@@ -11,7 +11,10 @@ const FALLBACK_PAPER_COLOR: Color = Color(0.76, 0.70, 0.59, 0.96)
 const LEGEND_BG_COLOR: Color = Color(0.15, 0.13, 0.11, 0.94)
 const LEGEND_TEXT_COLOR: Color = Color(0.86, 0.80, 0.69, 0.96)
 const INK_TEXT_COLOR: Color = Color(0.11, 0.10, 0.09, 0.98)
-const LABEL_BACKING_COLOR: Color = Color(0.84, 0.78, 0.66, 0.82)
+const LABEL_TEXT_COLOR: Color = Color("#e6dcc8")
+const LABEL_OUTLINE_COLOR: Color = Color("#120e0a")
+const LABEL_OUTLINE_SIZE: int = 3
+const MARKER_LABEL_FONT_SIZE: int = 10
 
 # Muted noir ink palette readable on light aged paper
 const VICTOR_COLOR: Color = Color(0.11, 0.24, 0.38, 1.0)
@@ -125,7 +128,7 @@ func _draw() -> void:
 		draw_rect(Rect2(ep - Vector2(12.0, 7.0), Vector2(24.0, 14.0)), e_col * Color(1, 1, 1, 0.25), true)
 		draw_rect(Rect2(ep - Vector2(12.0, 7.0), Vector2(24.0, 14.0)), e_col, false, 2.2)
 		if font != null:
-			_draw_ink_label(font, ep + Vector2(-19.0, 21.0), "ОТХОД", 11, e_col)
+			_draw_ink_label(font, ep + Vector2(-17.0, 34.0), "ОТХОД", MARKER_LABEL_FONT_SIZE)
 
 	# Bonus Safe
 	var safe_var: Variant = _map_data.get("safe_pos")
@@ -134,14 +137,13 @@ func _draw() -> void:
 		var bonus_done: bool = _get_bool("bonus_secured", false)
 		var s_col: Color = SAFE_COLOR * Color(1, 1, 1, 0.55) if bonus_done else SAFE_COLOR
 		var s_box: Rect2 = Rect2(sp - Vector2(7.0, 7.0), Vector2(14.0, 14.0))
-		draw_rect(s_box, LABEL_BACKING_COLOR, true)
 		if bonus_done:
 			draw_rect(s_box, s_col, false, 2.2)
 		else:
 			draw_rect(s_box, s_col, true)
 			draw_rect(s_box, INK_TEXT_COLOR, false, 1.4)
 		if font != null:
-			_draw_ink_label(font, sp + Vector2(10.0, 4.0), "СЕЙФ" if not bonus_done else "СЕЙФ ✓", 11, s_col)
+			_draw_ink_label(font, sp + Vector2(10.0, 3.0), "СЕЙФ" if not bonus_done else "СЕЙФ ✓", MARKER_LABEL_FONT_SIZE, 0.7 if bonus_done else 1.0)
 
 	# Target Case (Primary)
 	var tgt_var: Variant = _map_data.get("target_pos")
@@ -158,7 +160,7 @@ func _draw() -> void:
 		draw_colored_polygon(pts, t_col)
 		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), INK_TEXT_COLOR, 1.4)
 		if font != null:
-			_draw_ink_label(font, tp + Vector2(12.0, 4.0), "ЦЕЛЬ" if not tgt_done else "ЦЕЛЬ ✓", 11, t_col)
+			_draw_ink_label(font, tp + Vector2(12.0, 3.0), "ЦЕЛЬ" if not tgt_done else "ЦЕЛЬ ✓", MARKER_LABEL_FONT_SIZE, 0.7 if tgt_done else 1.0)
 
 	# Operatives
 	var v_var: Variant = _map_data.get("victor_pos")
@@ -190,11 +192,11 @@ func _draw() -> void:
 		draw_string(font, Vector2(lx + 316.0, ly), "ОТХОД", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LEGEND_TEXT_COLOR)
 
 
-func _draw_ink_label(font: Font, pos: Vector2, text: String, font_size: int, color: Color) -> void:
-	var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var bg_rect: Rect2 = Rect2(pos.x - 3.0, pos.y - float(font_size) + 1.0, text_size.x + 6.0, float(font_size) + 3.0)
-	draw_rect(bg_rect, LABEL_BACKING_COLOR, true)
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+func _draw_ink_label(font: Font, pos: Vector2, text: String, font_size: int = MARKER_LABEL_FONT_SIZE, alpha: float = 1.0) -> void:
+	var outline_col: Color = Color(LABEL_OUTLINE_COLOR.r, LABEL_OUTLINE_COLOR.g, LABEL_OUTLINE_COLOR.b, alpha)
+	var text_col: Color = Color(LABEL_TEXT_COLOR.r, LABEL_TEXT_COLOR.g, LABEL_TEXT_COLOR.b, alpha)
+	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, LABEL_OUTLINE_SIZE, outline_col)
+	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_col)
 
 
 func _draw_operative_marker(pos: Vector2, glyph: String, color: Color, is_active: bool, font: Font) -> void:

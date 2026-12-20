@@ -14,6 +14,7 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_guard_combat.gd",
 	"res://tests/test_combat_controller.gd",
 	"res://tests/test_heist_loop.gd",
+	"res://tests/test_radio_dialogue.gd",
 ]
 
 const WATCHDOG_TIMEOUT_SEC: float = 75.0

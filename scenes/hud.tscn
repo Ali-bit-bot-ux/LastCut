@@ -203,6 +203,48 @@ layout_mode = 2
 focus_mode = 0
 text = "[TAB] Сменить персонажа"
 
+[node name="RadioPanel" type="PanelContainer" parent="RootControl"]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -390.0
+offset_top = -170.0
+offset_right = 120.0
+offset_bottom = -94.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="RootControl/RadioPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="HBox" type="HBoxContainer" parent="RootControl/RadioPanel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="RadioSpeakerLabel" type="Label" parent="RootControl/RadioPanel/Margin/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "ВИКТОР:"
+
+[node name="RadioTextLabel" type="Label" parent="RootControl/RadioPanel/Margin/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.92, 0.94, 0.97, 1)
+theme_override_font_sizes/font_size = 15
+text = ""
+autowrap_mode = 3
+
 [node name="InteractionPromptLabel" type="Label" parent="RootControl"]
 visible = false
 layout_mode = 1

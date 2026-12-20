@@ -23,6 +23,9 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _objective_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/ObjectiveLabel") as Label
 @onready var _feedback_label: Label = $RootControl/FeedbackLabel as Label
 @onready var _crosshair_label: Label = get_node_or_null("RootControl/CrosshairLabel") as Label
+@onready var _radio_panel: PanelContainer = get_node_or_null("RootControl/RadioPanel") as PanelContainer
+@onready var _radio_speaker_label: Label = get_node_or_null("RootControl/RadioPanel/Margin/HBox/RadioSpeakerLabel") as Label
+@onready var _radio_text_label: Label = get_node_or_null("RootControl/RadioPanel/Margin/HBox/RadioTextLabel") as Label
 @onready var _interaction_prompt_label: Label = $RootControl/InteractionPromptLabel as Label
 @onready var _toggle_touch_button: Button = $RootControl/ToggleTouchHudButton as Button
 @onready var _touch_joystick: TouchJoystick = $RootControl/TouchJoystick as TouchJoystick
@@ -47,6 +50,7 @@ var _mission_end_visible: bool = false
 var _mission_victory: bool = false
 var _mission_summary_text: String = ""
 var _bound_ability: CharacterAbility = null
+var _bound_radio: RadioDialogueManager = null
 var _feedback_tween: Tween = null
 var _crosshair_tween: Tween = null
 
@@ -84,6 +88,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_unbind_ability()
+	_unbind_radio()
 	_kill_feedback_tween()
 	_kill_crosshair_tween()
 
@@ -341,6 +346,59 @@ func is_mission_victory() -> bool:
 
 func get_mission_summary_text() -> String:
 	return _mission_summary_text
+
+
+func bind_radio_manager(manager: RadioDialogueManager) -> void:
+	_unbind_radio()
+	_bound_radio = manager
+	if _bound_radio != null and is_instance_valid(_bound_radio):
+		_bound_radio.line_started.connect(_on_radio_line_started)
+		_bound_radio.queue_completed.connect(_on_radio_queue_completed)
+
+
+func show_radio_line(speaker_name: String, text: String, accent_color: Color) -> void:
+	if _radio_panel == null:
+		return
+	_radio_panel.visible = true
+	if _radio_speaker_label != null:
+		_radio_speaker_label.text = "%s:" % speaker_name
+		_radio_speaker_label.modulate = accent_color
+	if _radio_text_label != null:
+		_radio_text_label.text = text
+
+
+func hide_radio_line() -> void:
+	if _radio_panel != null:
+		_radio_panel.visible = false
+
+
+func is_radio_visible() -> bool:
+	return _radio_panel != null and _radio_panel.visible
+
+
+func get_radio_speaker_text() -> String:
+	return _radio_speaker_label.text if _radio_speaker_label != null else ""
+
+
+func get_radio_body_text() -> String:
+	return _radio_text_label.text if _radio_text_label != null else ""
+
+
+func _unbind_radio() -> void:
+	if _bound_radio != null and is_instance_valid(_bound_radio):
+		if _bound_radio.line_started.is_connected(_on_radio_line_started):
+			_bound_radio.line_started.disconnect(_on_radio_line_started)
+		if _bound_radio.queue_completed.is_connected(_on_radio_queue_completed):
+			_bound_radio.queue_completed.disconnect(_on_radio_queue_completed)
+	_bound_radio = null
+
+
+func _on_radio_line_started(_speaker_id: StringName, speaker_name: String, text: String, accent_color: Color) -> void:
+	show_radio_line(speaker_name, text, accent_color)
+
+
+func _on_radio_queue_completed() -> void:
+	hide_radio_line()
 
 
 func _unbind_ability() -> void:

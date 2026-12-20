@@ -54,6 +54,7 @@ func _ready() -> void:
 	_hud.melee_requested.connect(_on_melee_requested)
 	_hud.jump_requested.connect(_on_jump_requested)
 	_hud.crouch_requested.connect(_on_crouch_requested)
+	_hud.partner_order_requested.connect(_on_partner_order_requested)
 	_hud.restart_requested.connect(_on_restart_requested)
 	_hud.pause_requested.connect(_on_pause_requested)
 	_hud.resume_requested.connect(_on_resume_requested)
@@ -192,6 +193,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed(InputActions.CROUCH):
 		_on_crouch_requested()
+		return
+
+	if event.is_action_pressed(InputActions.PARTNER_ORDER):
+		_on_partner_order_requested()
 		return
 
 	if _switcher.is_transitioning() or _mission_ended:
@@ -425,6 +430,50 @@ func _on_crouch_requested() -> void:
 		active_char.toggle_crouch()
 
 
+func _get_inactive_partner() -> PlayerCharacter:
+	if _switcher == null:
+		return null
+	var active_char: PlayerCharacter = _switcher.get_active_character()
+	for op: PlayerCharacter in [_operative_one, _operative_two]:
+		if op != null and op != active_char:
+			return op
+	return null
+
+
+func _on_partner_order_requested() -> void:
+	if _switcher.is_transitioning() or _mission_ended:
+		return
+	var partner: PlayerCharacter = _get_inactive_partner()
+	if partner == null or partner.is_downed() or partner.is_dead():
+		return
+	var ai: PartnerAI = partner.get_partner_ai()
+	if ai == null:
+		return
+	if ai.is_bluff_hold_active():
+		var partner_name: String = partner.profile.display_name if partner.profile != null else "Напарник"
+		_hud.show_feedback("%s держит Блеф — дождитесь окончания отвлечения" % partner_name, 2.0)
+		return
+	var new_order: PartnerAI.Order = ai.toggle_order()
+	var order_label: String = "Ждать" if new_order == PartnerAI.Order.HOLD else "За мной"
+	_hud.show_feedback("Приказ напарнику: %s" % order_label, 1.4)
+	_refresh_partner_hud_status()
+
+
+func _refresh_partner_hud_status() -> void:
+	if _hud == null:
+		return
+	var partner: PlayerCharacter = _get_inactive_partner()
+	if partner == null:
+		return
+	var ai: PartnerAI = partner.get_partner_ai()
+	if ai == null:
+		return
+	var is_down: bool = partner.is_downed() or partner.is_dead()
+	var is_hold: bool = (ai.get_effective_order() == PartnerAI.Order.HOLD)
+	var in_combat: bool = (ai.get_runtime_state() == PartnerAI.RuntimeState.COMBAT_ASSIST)
+	_hud.set_partner_status(ai.get_hud_status_text(), is_hold, in_combat, is_down)
+
+
 func _on_restart_requested() -> void:
 	if get_tree() != null:
 		get_tree().paused = false
@@ -625,6 +674,7 @@ func _refresh_active_hud_stats(active_char: PlayerCharacter) -> void:
 		_hud.set_ammo_status(cc.get_mag_ammo(), cc.mag_capacity, cc.get_reserve_ammo(), cc.is_reloading())
 		_hud.set_melee_highlighted(cc.find_melee_target() != null)
 	_hud.set_crouch_active(active_char.is_crouching())
+	_refresh_partner_hud_status()
 
 
 func _on_operative_downed(character: PlayerCharacter) -> void:

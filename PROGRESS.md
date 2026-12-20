@@ -1,6 +1,15 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 5.5 завершён (ветка `feature/milestone-5-5-polish-stealth-viewmodel` -> `main`)
+## Текущий статус: Milestone 6 завершён (ветка `feature/milestone-6-partner-ai` -> `main`)
+
+### Milestone 6 (Живой ИИ-напарник `PartnerAI`)
+- [x] Шаг 42: Ветка `feature/milestone-6-partner-ai`, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 120.0`
+- [x] Шаг 43: `PartnerAI` ядро (`FOLLOW` / `HOLD`, авто-HOLD при Блефе, присед, честный стелс в `GuardAI`) (86/86 passed, 0 ошибок)
+- [x] Шаг 44: Боевая помощь `COMBAT_ASSIST` для Виктора и Дэна (90/90 passed, 0 ошибок)
+- [x] Шаг 45: HUD-статус напарника, кнопка приказа (`G`) и интеграция в `TestArena` (91/91 passed, 0 ошибок)
+- [x] Шаг 46: Независимое ревью M6 (`CHANGES_REQUESTED` -> исправлены 3 MAJOR + 4 MINOR), финальная проверка (93/93 passed, 0 ошибок), merge в `main` и push в GitHub
+
+### Milestone 5.5 завершён (ветка `feature/milestone-5-5-polish-stealth-viewmodel` -> `main`)
 
 ### Milestone 5.5 (Подписи карты, Присед, Прыжок, WeaponViewModel и Цветной «Холодный расчёт»)
 - [x] Шаг 37: Ветка `feature/milestone-5-5-polish-stealth-viewmodel`, обновление `SPEC.md`/`PLAN.md`/`PROGRESS.md` (FR-24: прозрачные кремовые подписи `#e6dcc8` с обводкой на карте уже в `be9dd65`)
@@ -86,6 +95,13 @@
 - Шаг 28 проверен: `--import`, `--script res://tests/run_tests.gd` (**63/63 passed**, 0 ошибок и 0 предупреждений) и `--quit-after 5` (exit 0).
   - Исправлен баг отложенного запекания `CSGCombiner3D` в `TestArena._setup_navigation()`: ожидание `process_frame` + `physics_frame`, до 6 попыток до `get_polygon_count() > 0`, флаг `is_navigation_ready()` и сигнал `navigation_baked()`. Это устраняет гонку инициализации NavMesh как в тестах, так и на медленных Android-устройствах.
   - Создана двухэтажная сцена `scenes/chapter_1_pier4.tscn` (`Chapter1Pier4`) со 100% PBR-материалами, пологими рампами `StairWest`/`StairEast`, 3 охранниками, ACES/туманом/тёплым светом/`NightRain` и 5 сюжетными триггерами `RadioDialogueManager`.
+- Шаг 46 (независимое ревью M6 + исправления):
+  - **MAJOR (`partner_ai.gd`):** добавлена 3D-дистанция и проверка вертикального зазора (`vert_diff <= 1.8`) для ближнего боя Дэна (исключён удар через пол 2-го этажа в Главе 1).
+  - **MAJOR (`partner_ai.gd`):** сохранён честный стелс (`_was_following_partner`) для `FOLLOW`-напарника во время перелёта камеры `CharacterSwitcher` (проверка `tree.current_scene` с fallback на цепочку родителей для headless-фикстур).
+  - **MAJOR (`test_arena.gd`):** при активном «Блефе» нажатие `G` больше не переключает тихо отложенный приказ — выводится явный фидбэк с именем напарника из `profile.display_name`.
+  - **MINOR:** честный спад `_combat_cooldown` без сброса при мигании LOS (`maxf(_combat_cooldown, 0.15)` при входе в `COMBAT_ASSIST` для естественной паузы реакции), троттлинг проверок потолка (`0.2 с`) при невозможности встать, отключение `PartnerOrderButton` при `DOWNED`/`DEAD`.
+  - **Тесты:** добавлены регрессионные тесты на перелёт камеры, 2-й этаж для melee Дэна, HUD-переходы `В бою`/`Ранен` и блокировку `G` во время «Блефа». Финальная проверка: `run_tests.gd` (**93/93 passed**, 0 ошибок), `--quit-after 5` (exit 0).
+  - Защита Art Pass подтверждена по `git diff --name-only main...HEAD`: 0 изменений в `resources/materials/`, `assets/textures/`, `scenes/test_arena.tscn`, `scenes/chapter_1_pier4.tscn` и `scenes/electric_panel.tscn`.
 - Шаг 41 (независимое ревью M5.5 + исправления):
   - **MAJOR (`cold_calculation_ability.gd`):** подключение к `GuardAI.neutralized`, чтобы сразу удалять красный `ColdCalcColorProxy` и восстанавливать исходный `material_overlay` у вырубленного охранника во время активного «Холодного расчёта».
   - **MINOR:** добавлен `_exit_tree()` для очистки `_reload_tween` в `WeaponViewModel` и `_crouch_tween` в `PlayerCharacter`, проверка `_can_stand_up()` в `_on_health_downed()`, ранний выход при неизменном состоянии в `GameHUD.set_crouch_active()`, усилены тесты нейтрализации в «Холодном расчёте» и прыжка под низким потолком.

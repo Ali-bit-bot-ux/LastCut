@@ -9,6 +9,7 @@ signal reload_requested()
 signal melee_requested()
 signal jump_requested()
 signal crouch_requested()
+signal partner_order_requested()
 signal restart_requested()
 signal pause_requested()
 signal resume_requested()
@@ -26,6 +27,7 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _character_name_label: Label = $RootControl/TopLeftPanel/VBox/CharacterNameLabel as Label
 @onready var _stats_label: Label = $RootControl/TopLeftPanel/VBox/StatsLabel as Label
 @onready var _ability_status_label: Label = $RootControl/TopLeftPanel/VBox/AbilityStatusLabel as Label
+@onready var _partner_status_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/PartnerStatusLabel") as Label
 @onready var _health_bar: ProgressBar = get_node_or_null("RootControl/TopLeftPanel/VBox/HealthBar") as ProgressBar
 @onready var _health_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/HealthLabel") as Label
 @onready var _ammo_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/MetaHBox/AmmoLabel") as Label
@@ -53,6 +55,7 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _fire_button: Button = get_node_or_null("RootControl/CombatButtons/FireButton") as Button
 @onready var _reload_button: Button = get_node_or_null("RootControl/CombatButtons/ReloadButton") as Button
 @onready var _melee_button: Button = get_node_or_null("RootControl/CombatButtons/MeleeButton") as Button
+@onready var _partner_order_button: Button = get_node_or_null("RootControl/MovementButtons/PartnerOrderButton") as Button
 @onready var _jump_button: Button = get_node_or_null("RootControl/MovementButtons/JumpButton") as Button
 @onready var _crouch_button: Button = get_node_or_null("RootControl/MovementButtons/CrouchButton") as Button
 @onready var _mission_end_panel: PanelContainer = get_node_or_null("RootControl/MissionEndPanel") as PanelContainer
@@ -77,6 +80,10 @@ var _pause_menu_visible: bool = false
 var _map_visible: bool = false
 var _melee_highlighted: bool = false
 var _crouch_active: bool = false
+var _partner_status_text: String = ""
+var _partner_is_hold: bool = false
+var _partner_in_combat: bool = false
+var _partner_is_downed: bool = false
 var _hp_fill_style: StyleBoxFlat = null
 var _bound_ability: CharacterAbility = null
 var _bound_radio: RadioDialogueManager = null
@@ -103,6 +110,9 @@ func _ready() -> void:
 	if _melee_button != null:
 		_touch_look_area.register_excluded_control(_melee_button)
 		_melee_button.pressed.connect(_on_melee_button_pressed)
+	if _partner_order_button != null:
+		_touch_look_area.register_excluded_control(_partner_order_button)
+		_partner_order_button.pressed.connect(_on_partner_order_button_pressed)
 	if _jump_button != null:
 		_touch_look_area.register_excluded_control(_jump_button)
 		_jump_button.pressed.connect(_on_jump_button_pressed)
@@ -283,6 +293,8 @@ func set_controls_locked(locked: bool) -> void:
 		_reload_button.disabled = locked
 	if _melee_button != null:
 		_melee_button.disabled = locked
+	if _partner_order_button != null:
+		_partner_order_button.disabled = locked or _partner_is_downed
 	if _jump_button != null:
 		_jump_button.disabled = locked
 	if _crouch_button != null:
@@ -410,6 +422,8 @@ func _refresh_button_labels() -> void:
 		_pause_button.text = _format_hotkey_label("ESC", "Пауза")
 	if _map_button != null:
 		_map_button.text = _format_hotkey_label("M", "План")
+	if _partner_order_button != null:
+		_partner_order_button.text = _format_hotkey_label("G", "Ждать" if _partner_is_hold else "За мной")
 	if _jump_button != null:
 		_jump_button.text = _format_hotkey_label("SPACE", "Прыжок")
 	if _crouch_button != null:
@@ -482,6 +496,44 @@ func get_reload_button() -> Button:
 
 func get_melee_button() -> Button:
 	return _melee_button
+
+
+func get_partner_order_button() -> Button:
+	return _partner_order_button
+
+
+func get_partner_status_text() -> String:
+	return _partner_status_label.text if _partner_status_label != null else ""
+
+
+func set_partner_status(status_text: String, is_hold: bool, in_combat: bool = false, is_downed: bool = false) -> void:
+	if (
+		_partner_status_text == status_text
+		and _partner_is_hold == is_hold
+		and _partner_in_combat == in_combat
+		and _partner_is_downed == is_downed
+	):
+		return
+	_partner_status_text = status_text
+	_partner_is_hold = is_hold
+	_partner_in_combat = in_combat
+	_partner_is_downed = is_downed
+
+	if _partner_status_label != null:
+		_partner_status_label.text = status_text
+		if is_downed:
+			_partner_status_label.modulate = Color(1.0, 0.36, 0.32, 1.0)
+		elif in_combat:
+			_partner_status_label.modulate = Color(1.0, 0.56, 0.28, 1.0)
+		elif is_hold:
+			_partner_status_label.modulate = Color(1.0, 0.85, 0.34, 1.0)
+		else:
+			_partner_status_label.modulate = Color(0.68, 0.88, 1.0, 0.94)
+
+	if _partner_order_button != null:
+		_partner_order_button.disabled = _controls_locked or is_downed
+		_partner_order_button.text = _format_hotkey_label("G", "Ждать" if is_hold else "За мной")
+		_partner_order_button.modulate = Color(1.0, 0.88, 0.48, 1.0) if is_hold else Color(1.0, 1.0, 1.0, 1.0)
 
 
 func get_jump_button() -> Button:
@@ -796,6 +848,10 @@ func _on_jump_button_pressed() -> void:
 
 func _on_crouch_button_pressed() -> void:
 	crouch_requested.emit()
+
+
+func _on_partner_order_button_pressed() -> void:
+	partner_order_requested.emit()
 
 
 func _on_restart_button_pressed() -> void:

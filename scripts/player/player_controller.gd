@@ -37,6 +37,8 @@ signal landed(character: PlayerCharacter, impact_speed: float)
 @onready var _ability_slot: Node = $AbilitySlot
 @onready var _health_component: HealthComponent = get_node_or_null("HealthComponent") as HealthComponent
 @onready var _combat_controller: CombatController = get_node_or_null("CombatController") as CombatController
+@onready var _partner_nav_agent: NavigationAgent3D = get_node_or_null("PartnerNavAgent") as NavigationAgent3D
+@onready var _partner_ai: PartnerAI = get_node_or_null("PartnerAI") as PartnerAI
 
 var _is_active: bool = false
 var _head_pitch: float = 0.0
@@ -80,6 +82,8 @@ func _ready() -> void:
 		_health_component.depleted.connect(_on_health_depleted)
 	if _combat_controller != null:
 		_combat_controller.setup(self)
+	if _partner_ai != null:
+		_partner_ai.setup(self, _partner_nav_agent)
 	if profile != null and _ability == null:
 		apply_profile(profile, _world_environment)
 	elif profile != null and _health_component != null:
@@ -113,6 +117,10 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.x = 0.0
 			velocity.z = 0.0
+	elif not is_downed() and not is_dead() and _partner_ai != null:
+		var ai_vel: Vector2 = _partner_ai.compute_partner_velocity(delta)
+		velocity.x = ai_vel.x
+		velocity.z = ai_vel.y
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -228,6 +236,8 @@ func set_active(active: bool) -> void:
 		_visual_root.visible = (not active) or is_downed() or is_dead()
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.visible = active and not is_downed() and not is_dead()
+	if _partner_ai != null:
+		_partner_ai.notify_active_state_changed(active)
 	if not active:
 		if _combat_controller != null:
 			_combat_controller.cancel_reload()
@@ -245,6 +255,14 @@ func get_health() -> HealthComponent:
 
 func get_combat() -> CombatController:
 	return _combat_controller
+
+
+func get_partner_ai() -> PartnerAI:
+	return _partner_ai
+
+
+func should_be_ignored_by_guard_vision() -> bool:
+	return _partner_ai != null and _partner_ai.should_ignore_for_guard_vision()
 
 
 func get_shoot_origin() -> Vector3:
@@ -687,6 +705,8 @@ func _on_health_downed(_bleedout_seconds: float) -> void:
 	deactivate_ability(false)
 	if _combat_controller != null:
 		_combat_controller.cancel_reload()
+	if _partner_ai != null:
+		_partner_ai.notify_disabled()
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.reset_immediate()
 		_weapon_viewmodel.visible = false

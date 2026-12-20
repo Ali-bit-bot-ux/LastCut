@@ -93,7 +93,7 @@ layout_mode = 0
 offset_left = 20.0
 offset_top = 18.0
 offset_right = 340.0
-offset_bottom = 152.0
+offset_bottom = 176.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_noir_card")
 
@@ -148,6 +148,12 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.92, 1, 0.9)
 theme_override_font_sizes/font_size = 12
 text = "Способность: —"
+
+[node name="PartnerStatusLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.88, 1, 0.94)
+theme_override_font_sizes/font_size = 12
+text = "Напарник: За мной"
 
 [node name="ObjectiveLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
 layout_mode = 2
@@ -223,11 +229,17 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 40.0
-offset_top = -352.0
+offset_top = -412.0
 offset_right = 216.0
 offset_bottom = -234.0
 grow_vertical = 0
 theme_override_constants/separation = 8
+
+[node name="PartnerOrderButton" type="Button" parent="RootControl/MovementButtons"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+focus_mode = 0
+text = "[G] За мной"
 
 [node name="JumpButton" type="Button" parent="RootControl/MovementButtons"]
 custom_minimum_size = Vector2(0, 52)
@@ -419,7 +431,7 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 0.72)
 theme_override_font_sizes/font_size = 12
-text = "ПК: WASD | Space прыжок | C/Ctrl присед | Мышь (LMB огонь, R перезарядка, V ближний) | Q | E | M | TAB"
+text = "ПК: WASD | Space прыжок | C/Ctrl присед | Мышь (LMB огонь, R перезарядка, V ближний) | Q | E | G напарник | M | TAB"
 horizontal_alignment = 1
 
 [node name="MapOverlayPanel" type="PanelContainer" parent="RootControl"]

@@ -1,6 +1,17 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 4 завершён (ветка `feature/milestone-4-pier4-chapter1` -> `main`)
+## Текущий статус: Milestone 5 в работе (ветка `feature/milestone-5-polish-feel-hud-audio`)
+
+### Milestone 5 (Полировка атмосферы, Game Feel, Фонарики охраны, Релизный HUD и Аудио)
+- [x] Шаг 30: Ветка `feature/milestone-5-polish-feel-hud-audio`, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 90.0`
+- [ ] Шаг 31: Фонарики охранников (`SpotLight3D`) и минималистичный `StateIndicator`
+- [ ] Шаг 32: FPS Game Feel (headbob, tilt, recoil, `MuzzleFlashLight`, screen shake) и виньетка урона/низкого HP
+- [ ] Шаг 33: Релизный нуарный HUD, скрытие ПК-хоткеев на Android и 2D-план склада `TacticalMapOverlay` (`M`)
+- [ ] Шаг 34: Процедурный `AudioManager` (autoload) и игровые звуковые триггеры
+- [ ] Шаг 35: Косой плотный дождь и заземлённые светильники `LightFixtures` в `chapter_1_pier4.tscn`
+- [ ] Шаг 36: Независимое ревью M5, финальная проверка, merge в `main` и push в GitHub
+
+### Milestone 4 (завершён и запушен в `origin/main`)
 
 ### Milestone 4 (Глава 1 «Причал №4», радиодиалоги, нуар, меню)
 - [x] Шаг 25: Фикс стрельбы (`device = -1`, FPS-трейсер от ствола, вспышка, искры, хитмаркер, `dry_fire_attempted`, 56/56 passed) и обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`

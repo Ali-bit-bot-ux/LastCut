@@ -59,3 +59,13 @@
 - [x] Шаг 27: `MainMenu`, `PauseMenu`, поддержка нескольких охранников в `TestArena` и настройка `run/main_scene`
 - [x] Шаг 28: Сцена Главы 1 `chapter_1_pier4.tscn` (PBR, 2 этажа, NavMesh, нуарный свет, дождь и сюжетные радиодиалоги)
 - [x] Шаг 29: Независимое ревью M4, финальная проверка, merge в `main` и push в GitHub
+
+### Milestone 5 (Полировка атмосферы, Game Feel, Фонарики охраны, Релизный нуарный HUD и Аудио-система)
+- Архитектура: направленный `SpotLight3D` (`Flashlight`) + минималистичный `StateIndicator` (скрыт в `PATROL`) в `guard.tscn`/`GuardAI`; процедурный FPS Game Feel (headbob, strafe tilt, recoil kick, `MuzzleFlashLight` `OmniLight3D`, screen shake) в `PlayerCharacter`/`CombatController` + шейдерная виньетка `damage_vignette.gdshader` в `GameHUD`; релизный нуарный HUD (`show_debug_stats = false`, `ProgressBar` HP, компактные патроны, статус тревоги, скрытие ПК-хоткеев на Android, 2D-чертёж `TacticalMapOverlay` по `M`/кнопке); autoload `AudioManager` (`res://scripts/audio/audio_manager.gd`) с процедурной генерацией `AudioStreamWAV` и слотами под `.ogg`/`.wav`; плотный косой дождь и заземлённые светильники `LightFixtures` в `chapter_1_pier4.tscn`.
+- [x] Шаг 30: Ветка `feature/milestone-5-polish-feel-hud-audio`, обновление `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md` и watchdog-таймер `90.0 с`
+- [ ] Шаг 31: Фонарики охранников (`SpotLight3D`) и минималистичный `StateIndicator`
+- [ ] Шаг 32: Тактильный FPS Game Feel (headbob, tilt, recoil, `MuzzleFlashLight`, screen shake) и виньетка урона/низкого HP
+- [ ] Шаг 33: Релизный нуарный HUD, скрытие ПК-хоткеев на Android и 2D-план склада `TacticalMapOverlay` (`M`)
+- [ ] Шаг 34: Процедурный `AudioManager` (autoload) и подключение игровых звуковых триггеров
+- [ ] Шаг 35: Плотный косой дождь и заземлённые фонарные столбы/плафоны `LightFixtures` в `chapter_1_pier4.tscn`
+- [ ] Шаг 36: Независимое ревью M5, финальная проверка, merge в `main` и push в GitHub

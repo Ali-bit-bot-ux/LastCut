@@ -56,6 +56,7 @@ func _ready() -> void:
 	_hud.pause_requested.connect(_on_pause_requested)
 	_hud.resume_requested.connect(_on_resume_requested)
 	_hud.main_menu_requested.connect(_on_main_menu_requested)
+	_hud.map_toggled.connect(_on_map_toggled)
 	_hud.move_vector_changed.connect(_on_move_vector_changed)
 	_hud.look_delta_received.connect(_on_look_delta_received)
 	_hud.touch_hud_toggled.connect(_on_touch_hud_toggled)
@@ -89,6 +90,8 @@ func _ready() -> void:
 			op.downed_entered.connect(_on_operative_downed)
 			op.revived_completed.connect(_on_operative_revived)
 			op.bleedout_expired.connect(_on_operative_bleedout_expired)
+			op.damage_taken.connect(_on_operative_damage_taken)
+			op.footstep_triggered.connect(_on_operative_footstep)
 			var cc: CombatController = op.get_combat()
 			if cc != null:
 				cc.weapon_fired.connect(_on_operative_weapon_fired)
@@ -125,6 +128,9 @@ func _process(_delta: float) -> void:
 		_hud.set_interaction_prompt("", false)
 
 	_refresh_active_hud_stats(active_char)
+	_refresh_alert_status()
+	if _hud.is_tactical_map_visible():
+		_push_tactical_map_data()
 
 
 func _exit_tree() -> void:
@@ -139,11 +145,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hud.toggle_touch_hud()
 		return
 
+	if event.is_action_pressed(InputActions.TOGGLE_MAP):
+		if not _is_paused and not _mission_ended:
+			_hud.toggle_tactical_map()
+		return
+
 	if event.is_action_pressed(InputActions.RELEASE_MOUSE):
+		if _hud != null and _hud.is_tactical_map_visible():
+			_hud.set_tactical_map_visible(false)
+			return
 		if not _mission_ended:
 			_set_paused(not _is_paused)
 		elif not _is_headless:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		return
+
+	if _hud != null and _hud.is_tactical_map_visible():
 		return
 
 	if event.is_action_pressed(InputActions.SWITCH_CHARACTER):
@@ -237,6 +254,68 @@ func get_bonus_safe() -> BonusSafeInteractable:
 
 func get_extraction_zone() -> ExtractionZone:
 	return _extraction_zone
+
+
+func get_tactical_map_bounds() -> Array[Vector2]:
+	return [Vector2(-16.0, -16.0), Vector2(16.0, 16.0)]
+
+
+func is_chapter_1_map() -> bool:
+	return false
+
+
+func _on_map_toggled(is_open: bool) -> void:
+	if is_open:
+		_push_tactical_map_data()
+	if not _is_headless:
+		var touch_on: bool = _hud != null and _hud.is_touch_hud_enabled()
+		if is_open or _is_paused or _mission_ended or touch_on:
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		else:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _refresh_alert_status() -> void:
+	if _hud == null:
+		return
+	var highest: int = 0
+	for g: GuardAI in _guards:
+		if g == null or not is_instance_valid(g) or g.is_neutralized():
+			continue
+		var st: GuardAI.State = g.get_state()
+		if st == GuardAI.State.ALERT:
+			highest = 2
+			break
+		elif st == GuardAI.State.SUSPICIOUS:
+			highest = maxi(highest, 1)
+	_hud.set_alert_status(highest)
+
+
+func _push_tactical_map_data() -> void:
+	if _hud == null:
+		return
+	var bounds: Array[Vector2] = get_tactical_map_bounds()
+	var active_char: PlayerCharacter = _switcher.get_active_character() if _switcher != null else null
+	var data: Dictionary = {
+		"bounds_min": bounds[0] if bounds.size() > 0 else Vector2(-22.0, -22.0),
+		"bounds_max": bounds[1] if bounds.size() > 1 else Vector2(22.0, 22.0),
+		"is_chapter_1": is_chapter_1_map(),
+		"active_id": active_char.get_character_id() if active_char != null else &"",
+		"extraction_unlocked": _extraction_zone != null and _extraction_zone.is_unlocked(),
+		"target_secured": _primary_secured,
+		"bonus_secured": _bonus_secured,
+	}
+	if _operative_one != null:
+		data["victor_pos"] = _operative_one.global_position
+	if _operative_two != null:
+		data["dan_pos"] = _operative_two.global_position
+	if _target_case != null:
+		data["target_pos"] = _target_case.global_position
+	if _bonus_safe != null:
+		data["safe_pos"] = _bonus_safe.global_position
+	if _extraction_zone != null:
+		data["extraction_pos"] = _extraction_zone.global_position
+	_hud.update_tactical_map(data)
 
 
 func _setup_navigation() -> void:
@@ -405,8 +484,13 @@ func _on_interaction_denied(_character: PlayerCharacter, reason: String) -> void
 	_hud.show_feedback(reason, 2.0)
 
 
-func _on_jammed_door_opened(_character: PlayerCharacter) -> void:
+func _on_jammed_door_opened(character: PlayerCharacter) -> void:
 	_hud.show_feedback("Дверь открыта — проход в хранилище свободен", 2.0)
+	if character != null:
+		character.apply_screen_shake(0.85, 0.28)
+	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	if audio != null:
+		audio.play_sfx(AudioManager.SFX_DOOR_BREACH, -5.0)
 	_nav_bake_generation += 1
 	_navigation_ready = false
 	_setup_navigation.call_deferred()
@@ -421,11 +505,13 @@ func _on_objective_secured(character: PlayerCharacter) -> void:
 	_hud.show_feedback("Целевой кейс забран (%s)! Выход открыт!" % op_name, 3.0)
 
 
-func _on_bonus_loot_secured(_character: PlayerCharacter, amount: int, was_loud: bool) -> void:
+func _on_bonus_loot_secured(character: PlayerCharacter, amount: int, was_loud: bool) -> void:
 	_bonus_secured = true
 	_bonus_value = amount
 	if was_loud:
 		_went_loud = true
+		if character != null:
+			character.apply_screen_shake(0.75, 0.24)
 		_hud.show_feedback("Сейф выломан шумно! +$%d (ОХРАНА СЛЫШИТ!)" % amount, 3.0)
 	else:
 		_hud.show_feedback("Сейф вскрыт тихо! +$%d" % amount, 2.5)
@@ -453,6 +539,9 @@ func _on_extraction_triggered(_character: PlayerCharacter) -> void:
 
 func _on_guard_alert_triggered(_target: Node3D) -> void:
 	_went_loud = true
+	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	if audio != null:
+		audio.play_sfx(AudioManager.SFX_ALERT_STING, -6.0)
 	_hud.show_feedback("ТРЕВОГА: охранник заметил оперативника!", 2.5)
 
 
@@ -464,7 +553,23 @@ func _on_operative_weapon_fired(hit_target: Node, _hit_position: Vector3, _sprea
 
 func _on_operative_dry_fire() -> void:
 	if _hud != null:
-		_hud.show_feedback("Магазин пуст! Нажмите [R] для перезарядки", 1.5)
+		var msg: String = "Магазин пуст! Нажмите Перезарядка" if _hud.are_pc_hotkeys_hidden() else "Магазин пуст! Нажмите [R] для перезарядки"
+		_hud.show_feedback(msg, 1.5)
+
+
+func _on_operative_footstep(character: PlayerCharacter, _noise_level: float) -> void:
+	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	if audio == null:
+		return
+	var is_dan: bool = character != null and character.get_character_id() == &"dan"
+	var sfx_id: StringName = AudioManager.SFX_FOOTSTEP_DAN if is_dan else AudioManager.SFX_FOOTSTEP_VICTOR
+	var vol_db: float = -7.0 if is_dan else -14.0
+	audio.play_sfx(sfx_id, vol_db, randf_range(0.94, 1.06))
+
+
+func _on_operative_damage_taken(character: PlayerCharacter, _amount: float, _current_hp: float, _max_hp: float) -> void:
+	if _hud != null and _switcher != null and character == _switcher.get_active_character():
+		_hud.trigger_damage_vignette(0.85)
 
 
 func _refresh_active_hud_stats(active_char: PlayerCharacter) -> void:
@@ -476,6 +581,7 @@ func _refresh_active_hud_stats(active_char: PlayerCharacter) -> void:
 				var ally_name: String = op.profile.display_name if op.profile != null else "Напарник"
 				ally_text = "%s РАНЕН (%d с)" % [ally_name, ceili(maxf(op.get_bleedout_remaining(), 0.0))]
 		_hud.set_health_status(hc.get_current_health(), hc.get_max_health(), ally_text)
+		_hud.set_low_health_state(hc.get_current_health() / maxf(hc.get_max_health(), 1.0), active_char.is_downed())
 
 	var cc: CombatController = active_char.get_combat()
 	if cc != null:

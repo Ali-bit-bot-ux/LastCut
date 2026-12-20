@@ -1,8 +1,40 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game_hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/virtual_joystick.gd" id="2_joystick"]
 [ext_resource type="Script" path="res://scripts/ui/touch_look_area.gd" id="3_look"]
+[ext_resource type="Shader" path="res://scripts/ui/damage_vignette.gdshader" id="4_vignette"]
+[ext_resource type="Script" path="res://scripts/ui/tactical_map_overlay.gd" id="5_map"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
+shader = ExtResource("4_vignette")
+shader_parameter/vignette_color = Color(0.78, 0.06, 0.06, 1)
+shader_parameter/intensity = 0.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_noir_card"]
+bg_color = Color(0.05, 0.07, 0.1, 0.78)
+border_width_left = 3
+border_color = Color(0.95, 0.68, 0.28, 0.92)
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_bg"]
+bg_color = Color(0.12, 0.15, 0.2, 0.88)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
+bg_color = Color(0.42, 0.88, 0.56, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [node name="GameHUD" type="CanvasLayer"]
 process_mode = 3
@@ -16,6 +48,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="DamageVignette" type="ColorRect" parent="RootControl"]
+material = SubResource("ShaderMaterial_vignette")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
 
 [node name="TouchLookArea" type="Control" parent="RootControl"]
 layout_mode = 1
@@ -32,48 +75,75 @@ script = ExtResource("3_look")
 layout_mode = 0
 offset_left = 20.0
 offset_top = 18.0
-offset_right = 560.0
-offset_bottom = 178.0
+offset_right = 340.0
+offset_bottom = 152.0
 mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_noir_card")
 
 [node name="VBox" type="VBoxContainer" parent="RootControl/TopLeftPanel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 5
 
 [node name="CharacterNameLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Оперативник: —"
+theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 21
+text = "ВИКТОР"
+uppercase = true
 
-[node name="StatsLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
+[node name="HealthBar" type="ProgressBar" parent="RootControl/TopLeftPanel/VBox"]
+custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-text = "Скорость: —"
-
-[node name="AbilityStatusLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.92, 1, 1)
-theme_override_font_sizes/font_size = 14
-text = "Способность: —"
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+value = 100.0
+show_percentage = false
 
 [node name="HealthLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.48, 0.95, 0.56, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.72, 0.94, 0.78, 0.95)
+theme_override_font_sizes/font_size = 12
 text = "HP: —"
 
-[node name="AmmoLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
+[node name="MetaHBox" type="HBoxContainer" parent="RootControl/TopLeftPanel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.55, 1)
-theme_override_font_sizes/font_size = 14
-text = "Патроны: —"
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="AmmoLabel" type="Label" parent="RootControl/TopLeftPanel/VBox/MetaHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.45, 1)
+theme_override_font_sizes/font_size = 15
+text = "— / —"
+
+[node name="AlertStatusLabel" type="Label" parent="RootControl/TopLeftPanel/VBox/MetaHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.45, 0.88, 0.62, 1)
+theme_override_font_sizes/font_size = 13
+text = "● СКРЫТНО"
+horizontal_alignment = 2
+
+[node name="AbilityStatusLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.92, 1, 0.9)
+theme_override_font_sizes/font_size = 12
+text = "Способность: —"
 
 [node name="ObjectiveLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.94, 0.98, 0.9)
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.88, 0.91, 0.96, 0.86)
+theme_override_font_sizes/font_size = 12
 text = "Цель: забрать кейс в хранилище"
+
+[node name="StatsLabel" type="Label" parent="RootControl/TopLeftPanel/VBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.76, 0.84, 0.72)
+theme_override_font_sizes/font_size = 11
+text = "Скорость: —"
 
 [node name="ToggleTouchHudButton" type="Button" parent="RootControl"]
 layout_mode = 1
@@ -87,6 +157,19 @@ offset_bottom = 60.0
 grow_horizontal = 0
 focus_mode = 0
 text = "[F1] Тач-HUD: ВЫКЛ"
+
+[node name="MapButton" type="Button" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -486.0
+offset_top = 18.0
+offset_right = -372.0
+offset_bottom = 60.0
+grow_horizontal = 0
+focus_mode = 0
+text = "[M] План"
 
 [node name="PauseButton" type="Button" parent="RootControl"]
 layout_mode = 1
@@ -225,9 +308,9 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -390.0
+offset_left = -330.0
 offset_top = -170.0
-offset_right = 120.0
+offset_right = 110.0
 offset_bottom = -94.0
 grow_horizontal = 2
 grow_vertical = 0
@@ -286,17 +369,65 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -410.0
+offset_left = -440.0
 offset_top = -36.0
-offset_right = 410.0
+offset_right = 440.0
 offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 0.72)
 theme_override_font_sizes/font_size = 12
-text = "ПК: WASD | Мышь (LMB огонь, R перезарядка, V ближний) | Q способность | E интерактив/поднять | TAB смена"
+text = "ПК: WASD | Мышь (LMB огонь, R перезарядка, V ближний) | Q способность | E интерактив | M план | TAB смена"
 horizontal_alignment = 1
+
+[node name="MapOverlayPanel" type="PanelContainer" parent="RootControl"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -290.0
+offset_top = -270.0
+offset_right = 290.0
+offset_bottom = 270.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="RootControl/MapOverlayPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="RootControl/MapOverlayPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="RootControl/MapOverlayPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="MapTitleLabel" type="Label" parent="RootControl/MapOverlayPanel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.62, 0.86, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "ПЛАН ОБЪЕКТА — ПРИЧАЛ №4"
+
+[node name="CloseMapButton" type="Button" parent="RootControl/MapOverlayPanel/Margin/VBox/Header"]
+custom_minimum_size = Vector2(96, 32)
+layout_mode = 2
+focus_mode = 0
+text = "Закрыть"
+
+[node name="TacticalMapOverlay" type="Control" parent="RootControl/MapOverlayPanel/Margin/VBox"]
+custom_minimum_size = Vector2(540, 456)
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("5_map")
 
 [node name="MissionEndPanel" type="PanelContainer" parent="RootControl"]
 process_mode = 3

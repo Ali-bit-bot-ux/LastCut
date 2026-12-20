@@ -9,6 +9,8 @@ const REVIVE_RADIUS: float = 2.5
 signal downed_entered(character: PlayerCharacter)
 signal revived_completed(character: PlayerCharacter)
 signal bleedout_expired(character: PlayerCharacter)
+signal footstep_triggered(character: PlayerCharacter, noise_level: float)
+signal damage_taken(character: PlayerCharacter, amount: float, current_hp: float, max_hp: float)
 
 @export var profile: CharacterProfile
 @export var look_sensitivity: float = 0.0028
@@ -16,6 +18,7 @@ signal bleedout_expired(character: PlayerCharacter)
 @onready var _visual_root: Node3D = $VisualRoot as Node3D
 @onready var _head_pivot: Node3D = $HeadPivot as Node3D
 @onready var _camera_mount: Marker3D = $HeadPivot/CameraMount as Marker3D
+@onready var _muzzle_flash_light: OmniLight3D = get_node_or_null("HeadPivot/MuzzleFlashLight") as OmniLight3D
 @onready var _interaction_ray: RayCast3D = get_node_or_null("HeadPivot/InteractionRay") as RayCast3D
 @onready var _ability_slot: Node = $AbilitySlot
 @onready var _health_component: HealthComponent = get_node_or_null("HealthComponent") as HealthComponent
@@ -28,6 +31,16 @@ var _ability: CharacterAbility = null
 var _world_environment: WorldEnvironment = null
 var _base_visual_pos: Vector3 = Vector3.ZERO
 var _base_visual_rot: Vector3 = Vector3.ZERO
+var _bob_phase: float = 0.0
+var _bob_weight: float = 0.0
+var _bob_prev_sin: float = 0.0
+var _strafe_tilt_rad: float = 0.0
+var _recoil_pitch_rad: float = 0.0
+var _recoil_yaw_rad: float = 0.0
+var _shake_intensity: float = 0.0
+var _shake_duration: float = 0.0
+var _shake_time_left: float = 0.0
+var _muzzle_light_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -78,6 +91,64 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
+func _process(delta: float) -> void:
+	if _muzzle_light_timer > 0.0:
+		_muzzle_light_timer = maxf(_muzzle_light_timer - delta, 0.0)
+		if _muzzle_light_timer <= 0.0 and _muzzle_flash_light != null:
+			_muzzle_flash_light.visible = false
+
+	if not _is_active or is_downed() or is_dead():
+		return
+
+	var move_vec: Vector2 = _get_combined_move_input()
+	var move_mag: float = minf(move_vec.length(), 1.0)
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	var is_moving: bool = is_on_floor() and (move_mag > 0.08 or horiz_speed > 0.25)
+
+	if is_moving:
+		_bob_weight = lerpf(_bob_weight, maxf(move_mag, 0.5), clampf(delta * 10.0, 0.0, 1.0))
+		var speed_factor: float = clampf((profile.move_speed if profile != null else 5.0) / 5.0, 0.7, 1.5)
+		_bob_phase += delta * 11.0 * speed_factor
+		var cur_sin: float = sin(_bob_phase)
+		if cur_sin < -0.85 and _bob_prev_sin >= -0.85:
+			var step_noise: float = profile.noise_level if profile != null else 0.5
+			footstep_triggered.emit(self, step_noise)
+		_bob_prev_sin = cur_sin
+	else:
+		_bob_weight = lerpf(_bob_weight, 0.0, clampf(delta * 12.0, 0.0, 1.0))
+		_bob_prev_sin = sin(_bob_phase)
+
+	var bob_y: float = sin(_bob_phase) * 0.042 * _bob_weight
+	var bob_x: float = cos(_bob_phase * 0.5) * 0.022 * _bob_weight
+
+	var target_tilt: float = -move_vec.x * deg_to_rad(2.2)
+	_strafe_tilt_rad = lerpf(_strafe_tilt_rad, target_tilt, clampf(delta * 10.0, 0.0, 1.0))
+
+	_recoil_pitch_rad = lerpf(_recoil_pitch_rad, 0.0, clampf(delta * 14.0, 0.0, 1.0))
+	_recoil_yaw_rad = lerpf(_recoil_yaw_rad, 0.0, clampf(delta * 14.0, 0.0, 1.0))
+	if absf(_recoil_pitch_rad) < 0.0001:
+		_recoil_pitch_rad = 0.0
+	if absf(_recoil_yaw_rad) < 0.0001:
+		_recoil_yaw_rad = 0.0
+
+	var shake_pos: Vector3 = Vector3.ZERO
+	var shake_roll: float = 0.0
+	if _shake_time_left > 0.0:
+		_shake_time_left = maxf(_shake_time_left - delta, 0.0)
+		var norm: float = _shake_time_left / maxf(_shake_duration, 0.01)
+		var amp: float = _shake_intensity * norm
+		shake_pos = Vector3(
+			randf_range(-1.0, 1.0) * 0.045 * amp,
+			randf_range(-1.0, 1.0) * 0.045 * amp,
+			0.0
+		)
+		shake_roll = randf_range(-1.0, 1.0) * deg_to_rad(1.4) * amp
+
+	if _camera_mount != null:
+		_camera_mount.position = Vector3(bob_x, bob_y, 0.0) + shake_pos
+		_camera_mount.rotation = Vector3(_recoil_pitch_rad, _recoil_yaw_rad, _strafe_tilt_rad + shake_roll)
+
+
 func apply_profile(new_profile: CharacterProfile, world_env: WorldEnvironment = null) -> void:
 	profile = new_profile
 	if world_env != null:
@@ -118,6 +189,7 @@ func set_active(active: bool) -> void:
 		_touch_move_input = Vector2.ZERO
 		velocity.x = 0.0
 		velocity.z = 0.0
+		_reset_camera_feel()
 
 
 func get_health() -> HealthComponent:
@@ -161,7 +233,55 @@ func try_melee_attack() -> bool:
 func take_damage(amount: float, source: Node = null) -> float:
 	if _health_component == null:
 		return 0.0
-	return _health_component.take_damage(amount, source)
+	var applied: float = _health_component.take_damage(amount, source)
+	if applied > 0.0:
+		apply_screen_shake(0.65, 0.25)
+		damage_taken.emit(self, applied, _health_component.get_current_health(), _health_component.get_max_health())
+	return applied
+
+
+func apply_recoil_kick(pitch_deg: float, yaw_deg: float = 0.0) -> void:
+	_recoil_pitch_rad = minf(_recoil_pitch_rad + deg_to_rad(absf(pitch_deg)), deg_to_rad(8.0))
+	_recoil_yaw_rad = clampf(_recoil_yaw_rad + deg_to_rad(yaw_deg), deg_to_rad(-4.0), deg_to_rad(4.0))
+	if _camera_mount != null:
+		_camera_mount.rotation.x = _recoil_pitch_rad
+		_camera_mount.rotation.y = _recoil_yaw_rad
+
+
+func trigger_muzzle_flash_light(duration: float = 0.05) -> void:
+	_muzzle_light_timer = maxf(duration, 0.01)
+	if _muzzle_flash_light != null:
+		_muzzle_flash_light.visible = true
+
+
+func apply_screen_shake(intensity: float, duration: float = 0.22) -> void:
+	var current_amp: float = 0.0
+	if _shake_time_left > 0.0 and _shake_duration > 0.001:
+		current_amp = _shake_intensity * (_shake_time_left / _shake_duration)
+	var next_dur: float = maxf(duration, 0.05)
+	_shake_intensity = maxf(current_amp, intensity)
+	_shake_duration = maxf(_shake_time_left, next_dur)
+	_shake_time_left = _shake_duration
+
+
+func get_camera_mount_offset() -> Vector3:
+	return _camera_mount.position if _camera_mount != null else Vector3.ZERO
+
+
+func get_camera_mount_rotation_offset() -> Vector3:
+	return _camera_mount.rotation if _camera_mount != null else Vector3.ZERO
+
+
+func get_muzzle_flash_light() -> OmniLight3D:
+	return _muzzle_flash_light
+
+
+func get_shake_remaining() -> float:
+	return _shake_time_left
+
+
+func get_recoil_pitch() -> float:
+	return _recoil_pitch_rad
 
 
 func is_downed() -> bool:
@@ -384,10 +504,28 @@ func _apply_operative_tint(ability_type: AbilityTypes.Type) -> void:
 	body_mesh.material_override = mat
 
 
+func _reset_camera_feel() -> void:
+	_bob_phase = 0.0
+	_bob_weight = 0.0
+	_bob_prev_sin = 0.0
+	_strafe_tilt_rad = 0.0
+	_recoil_pitch_rad = 0.0
+	_recoil_yaw_rad = 0.0
+	_shake_intensity = 0.0
+	_shake_duration = 0.0
+	_shake_time_left = 0.0
+	_muzzle_light_timer = 0.0
+	if _muzzle_flash_light != null:
+		_muzzle_flash_light.visible = false
+	if _camera_mount != null:
+		_camera_mount.transform = Transform3D.IDENTITY
+
+
 func _on_health_downed(_bleedout_seconds: float) -> void:
 	deactivate_ability(false)
 	if _combat_controller != null:
 		_combat_controller.cancel_reload()
+	_reset_camera_feel()
 	_touch_move_input = Vector2.ZERO
 	velocity.x = 0.0
 	velocity.z = 0.0

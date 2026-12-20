@@ -113,6 +113,9 @@ func _play_next() -> void:
 
 	var display_name: String = _get_speaker_name(_current_speaker)
 	var accent: Color = _get_speaker_color(_current_speaker)
+	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	if audio != null:
+		audio.play_sfx(AudioManager.SFX_RADIO_CLICK, -8.0)
 	line_started.emit(_current_speaker, display_name, _current_text, accent)
 
 

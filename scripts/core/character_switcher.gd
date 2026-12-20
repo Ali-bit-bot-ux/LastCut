@@ -100,6 +100,9 @@ func switch_to_index(target_index: int) -> bool:
 	to_char.set_active(false)
 
 	_detach_camera_for_flight(start_xform)
+	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	if audio != null:
+		audio.play_sfx(AudioManager.SFX_CAMERA_SWITCH, -8.0)
 	switch_started.emit(from_char, to_char, mode)
 
 	_kill_tween()

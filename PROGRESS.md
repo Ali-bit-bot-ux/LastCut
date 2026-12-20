@@ -1,6 +1,17 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 4 завершён (ветка `feature/milestone-4-pier4-chapter1` -> `main`)
+## Текущий статус: Milestone 5 завершён (ветка `feature/milestone-5-polish-feel-hud-audio` -> `main`)
+
+### Milestone 5 (Полировка атмосферы, Game Feel, Фонарики охраны, Релизный HUD и Аудио)
+- [x] Шаг 30: Ветка `feature/milestone-5-polish-feel-hud-audio`, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 90.0`
+- [x] Шаг 31: Фонарики охранников (`SpotLight3D`) и минималистичный `StateIndicator` (65/65 passed, 0 ошибок)
+- [x] Шаг 32: FPS Game Feel (headbob, tilt, recoil, `MuzzleFlashLight`, screen shake) и виньетка урона/низкого HP (69/69 passed, 0 ошибок)
+- [x] Шаг 33: Релизный нуарный HUD, скрытие ПК-хоткеев на Android и 2D-план склада `TacticalMapOverlay` (`M`) (71/71 passed, 0 ошибок)
+- [x] Шаг 34: Процедурный `AudioManager` (autoload `AudioService` в `project.godot`) и игровые звуковые триггеры (73/73 passed, 0 ошибок)
+- [x] Шаг 35: Косой плотный дождь (`amount = 340`, `align_y = true`) и 6 заземлённых светильников `LightFixtures` в `chapter_1_pier4.tscn` (73/73 passed, 0 ошибок)
+- [x] Шаг 36: Независимое ревью M5 (`CHANGES_REQUESTED` -> исправлены 4 MAJOR + ключевые MINOR), финальная проверка (73/73 passed, 0 ошибок), merge в `main` и push в GitHub
+
+### Milestone 4 (завершён и запушен в `origin/main`)
 
 ### Milestone 4 (Глава 1 «Причал №4», радиодиалоги, нуар, меню)
 - [x] Шаг 25: Фикс стрельбы (`device = -1`, FPS-трейсер от ствола, вспышка, искры, хитмаркер, `dry_fire_attempted`, 56/56 passed) и обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`
@@ -66,6 +77,14 @@
 - Шаг 28 проверен: `--import`, `--script res://tests/run_tests.gd` (**63/63 passed**, 0 ошибок и 0 предупреждений) и `--quit-after 5` (exit 0).
   - Исправлен баг отложенного запекания `CSGCombiner3D` в `TestArena._setup_navigation()`: ожидание `process_frame` + `physics_frame`, до 6 попыток до `get_polygon_count() > 0`, флаг `is_navigation_ready()` и сигнал `navigation_baked()`. Это устраняет гонку инициализации NavMesh как в тестах, так и на медленных Android-устройствах.
   - Создана двухэтажная сцена `scenes/chapter_1_pier4.tscn` (`Chapter1Pier4`) со 100% PBR-материалами, пологими рампами `StairWest`/`StairEast`, 3 охранниками, ACES/туманом/тёплым светом/`NightRain` и 5 сюжетными триггерами `RadioDialogueManager`.
+- Шаг 36 (независимое ревью M5 + исправления):
+  - **MAJOR (`chapter_1_pier4.tscn` + `electric_panel_interactable.gd`):** заземлены 4 светильника (`EntranceFixture` с перемычкой-линтелем над проёмом, `HangarPendant` на `PillarSW`, `OfficeFixture` в `WallNorth` и `OfficeLamp` на `y = 7.2`, `SecurityBeaconFixture` на `ContainerCenter`), `SecurityBeaconFixture/Bulb` привязан к `ElectricPanel.linked_nodes` (отключает эмиссию при обесточивании).
+  - **MAJOR (`test_arena.gd` + `game_hud.gd`):** при открытой тактической карте курсор мыши освобождается (`MOUSE_MODE_VISIBLE`) и ввод заблокирован; пауза/экран финала автоматически закрывают карту и выключают `MapButton`.
+  - **MAJOR (`audio_manager.gd` + `chapter_1_pier4.gd`):** добавлен `AudioManager.get_existing()` для `_exit_tree()` (без создания autoload при выключении сцены), очистка `stream = null` при выходе и восстановление громкости дождя при `set_muted(false)`.
+  - **MAJOR (`game_hud.gd`):** покраска `HealthBar` переведена на дублированный `StyleBoxFlat.bg_color` (чистый красный при низком HP вместо грязно-коричневого `modulate`).
+  - **MINOR:** исправлены координаты лестниц в `TacticalMapOverlay` (`[-16,-13]` и `[3.5,6.5]`), скрыт `[R]` в `dry_fire` на мобильных, исправлено накопление `apply_screen_shake()`, восстановлен `set_muted(false)` в `test_audio_manager.gd::after_each()`.
+  - Защита Art Pass подтверждена по `git diff --name-only main...HEAD`: 0 изменений в `resources/materials/`, `assets/textures/`, `scenes/test_arena.tscn` и `scenes/electric_panel.tscn`.
+  - Финальная проверка: `--import`, `run_tests.gd` (**73/73 passed**, 0 ошибок), `--quit-after 5` (exit 0).
 - Шаг 29 (независимое ревью M4 + исправления):
   - **MAJOR (`chapter_1_pier4.tscn`):** точка патруля `EastB` сдвинута с `(8, 0, -5)` (внутри `PillarSE`) на `(9.2, 0, -4.5)`; поворот `SecurityCamera` изменён с 180° на `Transform3D(1,0,0,...)`, чтобы камера смотрела в ангар (`-Z`), а не в стену; закрыт зазор `0.3 м` у `JammedDoor` (`SafeWallSouth` + `SafeWallJambWest` с `mat_concrete_plates`).
   - **MAJOR (`test_arena.gd`):** добавлен монотонный токен `_nav_bake_generation` в `_setup_navigation()` и `_on_jammed_door_opened()`, а `navigation_baked` / `_navigation_ready = true` выставляются только при `get_polygon_count() > 0`.

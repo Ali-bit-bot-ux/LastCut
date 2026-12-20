@@ -11,27 +11,38 @@ signal restart_requested()
 signal pause_requested()
 signal resume_requested()
 signal main_menu_requested()
+signal map_toggled(is_open: bool)
 signal move_vector_changed(vec: Vector2)
 signal look_delta_received(delta: Vector2)
 signal touch_hud_toggled(enabled: bool)
 
 @export var auto_detect_touch: bool = true
 @export var force_touch_hud_on_pc: bool = false
+@export var show_debug_stats: bool = false
+@export var hide_pc_hotkeys: bool = false
 
 @onready var _character_name_label: Label = $RootControl/TopLeftPanel/VBox/CharacterNameLabel as Label
 @onready var _stats_label: Label = $RootControl/TopLeftPanel/VBox/StatsLabel as Label
 @onready var _ability_status_label: Label = $RootControl/TopLeftPanel/VBox/AbilityStatusLabel as Label
+@onready var _health_bar: ProgressBar = get_node_or_null("RootControl/TopLeftPanel/VBox/HealthBar") as ProgressBar
 @onready var _health_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/HealthLabel") as Label
-@onready var _ammo_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/AmmoLabel") as Label
+@onready var _ammo_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/MetaHBox/AmmoLabel") as Label
+@onready var _alert_status_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/MetaHBox/AlertStatusLabel") as Label
 @onready var _objective_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/ObjectiveLabel") as Label
+@onready var _controls_hint_label: Label = get_node_or_null("RootControl/ControlsHintLabel") as Label
 @onready var _feedback_label: Label = $RootControl/FeedbackLabel as Label
 @onready var _crosshair_label: Label = get_node_or_null("RootControl/CrosshairLabel") as Label
+@onready var _damage_vignette: ColorRect = get_node_or_null("RootControl/DamageVignette") as ColorRect
 @onready var _radio_panel: PanelContainer = get_node_or_null("RootControl/RadioPanel") as PanelContainer
 @onready var _radio_speaker_label: Label = get_node_or_null("RootControl/RadioPanel/Margin/HBox/RadioSpeakerLabel") as Label
 @onready var _radio_text_label: Label = get_node_or_null("RootControl/RadioPanel/Margin/HBox/RadioTextLabel") as Label
 @onready var _interaction_prompt_label: Label = $RootControl/InteractionPromptLabel as Label
 @onready var _toggle_touch_button: Button = $RootControl/ToggleTouchHudButton as Button
+@onready var _map_button: Button = get_node_or_null("RootControl/MapButton") as Button
 @onready var _pause_button: Button = get_node_or_null("RootControl/PauseButton") as Button
+@onready var _map_overlay_panel: PanelContainer = get_node_or_null("RootControl/MapOverlayPanel") as PanelContainer
+@onready var _tactical_map_overlay: TacticalMapOverlay = get_node_or_null("RootControl/MapOverlayPanel/Margin/VBox/TacticalMapOverlay") as TacticalMapOverlay
+@onready var _close_map_button: Button = get_node_or_null("RootControl/MapOverlayPanel/Margin/VBox/Header/CloseMapButton") as Button
 @onready var _touch_joystick: TouchJoystick = $RootControl/TouchJoystick as TouchJoystick
 @onready var _touch_look_area: TouchLookArea = $RootControl/TouchLookArea as TouchLookArea
 @onready var _interact_button: Button = $RootControl/ActionButtons/InteractButton as Button
@@ -59,10 +70,18 @@ var _mission_end_visible: bool = false
 var _mission_victory: bool = false
 var _mission_summary_text: String = ""
 var _pause_menu_visible: bool = false
+var _map_visible: bool = false
+var _melee_highlighted: bool = false
+var _hp_fill_style: StyleBoxFlat = null
 var _bound_ability: CharacterAbility = null
 var _bound_radio: RadioDialogueManager = null
 var _feedback_tween: Tween = null
 var _crosshair_tween: Tween = null
+var _vignette_flash: float = 0.0
+var _vignette_low_hp_ratio: float = 1.0
+var _vignette_downed: bool = false
+var _vignette_pulse_time: float = 0.0
+var _vignette_intensity: float = 0.0
 
 
 func _ready() -> void:
@@ -88,6 +107,12 @@ func _ready() -> void:
 	if _pause_button != null:
 		_touch_look_area.register_excluded_control(_pause_button)
 		_pause_button.pressed.connect(_on_pause_button_pressed)
+	if _map_button != null:
+		_touch_look_area.register_excluded_control(_map_button)
+		_map_button.pressed.connect(_on_map_button_pressed)
+	if _close_map_button != null:
+		_touch_look_area.register_excluded_control(_close_map_button)
+		_close_map_button.pressed.connect(_on_close_map_button_pressed)
 	if _resume_button != null:
 		_touch_look_area.register_excluded_control(_resume_button)
 		_resume_button.pressed.connect(_on_resume_button_pressed)
@@ -105,16 +130,74 @@ func _ready() -> void:
 	_ability_button.pressed.connect(_on_ability_button_pressed)
 	_toggle_touch_button.pressed.connect(_on_toggle_touch_button_pressed)
 
+	if _health_bar != null:
+		var existing_fill: StyleBox = _health_bar.get_theme_stylebox("fill")
+		if existing_fill is StyleBoxFlat:
+			_hp_fill_style = (existing_fill as StyleBoxFlat).duplicate() as StyleBoxFlat
+			_health_bar.add_theme_stylebox_override("fill", _hp_fill_style)
+
 	var detected_touch: bool = false
 	if auto_detect_touch:
 		detected_touch = OS.has_feature("android") or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+	var is_mobile_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	set_show_debug_stats(show_debug_stats)
+	set_hide_pc_hotkeys(hide_pc_hotkeys or is_mobile_os)
 	set_touch_hud_enabled(force_touch_hud_on_pc or detected_touch)
+	set_alert_status(0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _pause_menu_visible and event.is_action_pressed(InputActions.RELEASE_MOUSE):
 		resume_requested.emit()
 		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if _vignette_flash > 0.0:
+		_vignette_flash = maxf(_vignette_flash - delta * 2.1, 0.0)
+	var base_pulse: float = 0.0
+	if _vignette_downed:
+		_vignette_pulse_time += delta * 5.2
+		base_pulse = 0.45 + 0.25 * (0.5 + 0.5 * sin(_vignette_pulse_time))
+	elif _vignette_low_hp_ratio < 0.35:
+		_vignette_pulse_time += delta * 3.8
+		var urgency: float = clampf((0.35 - _vignette_low_hp_ratio) / 0.35, 0.0, 1.0)
+		base_pulse = (0.18 + 0.22 * (0.5 + 0.5 * sin(_vignette_pulse_time))) * (0.5 + 0.5 * urgency)
+	else:
+		_vignette_pulse_time = 0.0
+	var target_intensity: float = maxf(_vignette_flash, base_pulse)
+	if absf(target_intensity - _vignette_intensity) > 0.001:
+		_vignette_intensity = target_intensity
+		_apply_vignette_shader(_vignette_intensity)
+
+
+func trigger_damage_vignette(strength: float = 0.85) -> void:
+	_vignette_flash = maxf(_vignette_flash, clampf(strength, 0.0, 1.0))
+	_vignette_intensity = maxf(_vignette_intensity, _vignette_flash)
+	_apply_vignette_shader(_vignette_intensity)
+
+
+func set_low_health_state(hp_ratio: float, is_downed: bool) -> void:
+	_vignette_low_hp_ratio = clampf(hp_ratio, 0.0, 1.0)
+	_vignette_downed = is_downed
+	if _vignette_downed:
+		_vignette_intensity = maxf(_vignette_intensity, 0.45)
+		_apply_vignette_shader(_vignette_intensity)
+	elif _vignette_low_hp_ratio >= 0.35 and _vignette_flash <= 0.001:
+		_vignette_intensity = 0.0
+		_apply_vignette_shader(0.0)
+
+
+func get_damage_vignette_intensity() -> float:
+	return _vignette_intensity
+
+
+func _apply_vignette_shader(value: float) -> void:
+	if _damage_vignette == null:
+		return
+	var mat: ShaderMaterial = _damage_vignette.material as ShaderMaterial
+	if mat != null:
+		mat.set_shader_parameter("intensity", clampf(value, 0.0, 1.0))
 
 
 func _exit_tree() -> void:
@@ -128,7 +211,7 @@ func bind_character(profile: CharacterProfile, ability: CharacterAbility) -> voi
 	_unbind_ability()
 
 	if profile != null:
-		_character_name_label.text = "Оперативник: %s" % profile.display_name
+		_character_name_label.text = profile.display_name
 		_stats_label.text = "Скорость: %.1f | Шум: %.2f | Стаб.: %.2f | Ближний: %.0f | HP: %.0f" % [
 			profile.move_speed,
 			profile.noise_level,
@@ -137,7 +220,7 @@ func bind_character(profile: CharacterProfile, ability: CharacterAbility) -> voi
 			profile.max_health,
 		]
 	else:
-		_character_name_label.text = "Оперативник: —"
+		_character_name_label.text = "—"
 		_stats_label.text = ""
 
 	_bound_ability = ability
@@ -148,7 +231,7 @@ func bind_character(profile: CharacterProfile, ability: CharacterAbility) -> voi
 		_apply_ability_availability(_bound_ability.is_target_available(), _bound_ability.get_availability_hint())
 	else:
 		_apply_ability_availability(false, "")
-		_ability_button.text = "[Q] Способность"
+		_ability_button.text = _format_hotkey_label("Q", "Способность")
 		_ability_status_label.text = "Способность: нет"
 
 
@@ -163,7 +246,7 @@ func set_touch_hud_enabled(enabled: bool) -> void:
 		if not enabled:
 			_touch_look_area.reset()
 	if _toggle_touch_button != null:
-		_toggle_touch_button.text = "[F1] Тач-HUD: %s" % ("ВКЛ" if enabled else "ВЫКЛ")
+		_toggle_touch_button.text = _format_hotkey_label("F1", "Тач-HUD: %s" % ("ВКЛ" if enabled else "ВЫКЛ"))
 	touch_hud_toggled.emit(enabled)
 
 
@@ -189,6 +272,8 @@ func set_controls_locked(locked: bool) -> void:
 		_reload_button.disabled = locked
 	if _melee_button != null:
 		_melee_button.disabled = locked
+	if _map_button != null:
+		_map_button.disabled = locked or _pause_menu_visible or _mission_end_visible
 	if _touch_joystick != null:
 		_touch_joystick.set_locked(locked)
 	if _touch_look_area != null:
@@ -197,11 +282,123 @@ func set_controls_locked(locked: bool) -> void:
 
 func set_interaction_prompt(text: String, has_target: bool) -> void:
 	_has_interaction_target = has_target
+	var display_text: String = _strip_leading_hotkey(text) if hide_pc_hotkeys else text
 	if _interaction_prompt_label != null:
-		_interaction_prompt_label.text = text
-		_interaction_prompt_label.visible = not text.is_empty()
+		_interaction_prompt_label.text = display_text
+		_interaction_prompt_label.visible = not display_text.is_empty()
 	if _interact_button != null:
 		_interact_button.disabled = _controls_locked or not has_target
+
+
+func set_show_debug_stats(enabled: bool) -> void:
+	show_debug_stats = enabled
+	if _stats_label != null:
+		_stats_label.visible = enabled
+
+
+func is_debug_stats_visible() -> bool:
+	return _stats_label != null and _stats_label.visible
+
+
+func set_hide_pc_hotkeys(hidden: bool) -> void:
+	hide_pc_hotkeys = hidden
+	if _controls_hint_label != null:
+		_controls_hint_label.visible = not hidden
+	_refresh_button_labels()
+
+
+func are_pc_hotkeys_hidden() -> bool:
+	return hide_pc_hotkeys
+
+
+func set_alert_status(level: int) -> void:
+	if _alert_status_label == null:
+		return
+	match level:
+		2:
+			_alert_status_label.text = "■ ТРЕВОГА"
+			_alert_status_label.modulate = Color(1.0, 0.28, 0.24, 1.0)
+		1:
+			_alert_status_label.text = "▲ ПОДОЗРЕНИЕ"
+			_alert_status_label.modulate = Color(1.0, 0.82, 0.24, 1.0)
+		_:
+			_alert_status_label.text = "● СКРЫТНО"
+			_alert_status_label.modulate = Color(0.45, 0.88, 0.62, 1.0)
+
+
+func get_alert_status_text() -> String:
+	return _alert_status_label.text if _alert_status_label != null else ""
+
+
+func get_health_bar() -> ProgressBar:
+	return _health_bar
+
+
+func get_ammo_text() -> String:
+	return _ammo_label.text if _ammo_label != null else ""
+
+
+func get_map_button() -> Button:
+	return _map_button
+
+
+func get_tactical_map_overlay() -> TacticalMapOverlay:
+	return _tactical_map_overlay
+
+
+func set_tactical_map_visible(visible_state: bool) -> void:
+	if visible_state and (_pause_menu_visible or _mission_end_visible):
+		return
+	_map_visible = visible_state
+	if _map_overlay_panel != null:
+		_map_overlay_panel.visible = visible_state
+	map_toggled.emit(visible_state)
+
+
+func toggle_tactical_map() -> void:
+	set_tactical_map_visible(not _map_visible)
+
+
+func is_tactical_map_visible() -> bool:
+	return _map_visible
+
+
+func update_tactical_map(data: Dictionary) -> void:
+	if _tactical_map_overlay != null:
+		_tactical_map_overlay.set_map_data(data)
+
+
+func _format_hotkey_label(key_label: String, action_label: String) -> String:
+	if hide_pc_hotkeys:
+		return action_label
+	return "[%s] %s" % [key_label, action_label]
+
+
+func _strip_leading_hotkey(text: String) -> String:
+	if text.begins_with("["):
+		var close_idx: int = text.find("]")
+		if close_idx != -1 and close_idx + 1 < text.length():
+			return text.substr(close_idx + 1).strip_edges()
+	return text
+
+
+func _refresh_button_labels() -> void:
+	if _fire_button != null:
+		_fire_button.text = _format_hotkey_label("LMB", "Огонь")
+	if _reload_button != null:
+		_reload_button.text = _format_hotkey_label("R", "Перезарядка")
+	if _interact_button != null:
+		_interact_button.text = _format_hotkey_label("E", "Взаимодействовать")
+	if _switch_button != null:
+		_switch_button.text = _format_hotkey_label("TAB", "Сменить персонажа")
+	if _pause_button != null:
+		_pause_button.text = _format_hotkey_label("ESC", "Пауза")
+	if _map_button != null:
+		_map_button.text = _format_hotkey_label("M", "План")
+	if _toggle_touch_button != null:
+		_toggle_touch_button.text = _format_hotkey_label("F1", "Тач-HUD: %s" % ("ВКЛ" if _touch_hud_enabled else "ВЫКЛ"))
+	set_melee_highlighted(_melee_highlighted)
+	_apply_ability_availability(_ability_highlighted, _ability_hint_text)
 
 
 func show_feedback(message: String, duration: float = 2.0) -> void:
@@ -290,10 +487,14 @@ func get_pause_main_menu_button() -> Button:
 
 func set_pause_menu_visible(visible_state: bool, keep_locked: bool = false) -> void:
 	_pause_menu_visible = visible_state
+	if visible_state and _map_visible:
+		set_tactical_map_visible(false)
 	if _pause_panel != null:
 		_pause_panel.visible = visible_state
 	if _pause_button != null:
 		_pause_button.disabled = visible_state or _mission_end_visible
+	if _map_button != null:
+		_map_button.disabled = visible_state or _mission_end_visible or keep_locked
 	set_controls_locked(visible_state or _mission_end_visible or keep_locked)
 
 
@@ -302,28 +503,42 @@ func is_pause_menu_visible() -> bool:
 
 
 func set_health_status(current_hp: float, max_hp: float, ally_downed_text: String = "") -> void:
+	var clamped_hp: float = maxf(current_hp, 0.0)
+	var safe_max: float = maxf(max_hp, 1.0)
+	var ratio: float = clampf(clamped_hp / safe_max, 0.0, 1.0)
+	if _health_bar != null:
+		_health_bar.max_value = safe_max
+		_health_bar.value = clamped_hp
+		var fill_color: Color = Color(0.42, 0.88, 0.56, 1.0)
+		if ratio <= 0.25:
+			fill_color = Color(0.95, 0.24, 0.2, 1.0)
+		elif ratio <= 0.5:
+			fill_color = Color(1.0, 0.82, 0.24, 1.0)
+		if _hp_fill_style != null:
+			_hp_fill_style.bg_color = fill_color
+		else:
+			_health_bar.modulate = fill_color
 	if _health_label == null:
 		return
-	var text: String = "HP: %d / %d" % [ceili(maxf(current_hp, 0.0)), int(roundf(max_hp))]
+	var text: String = "HP %d / %d" % [ceili(clamped_hp), int(roundf(safe_max))]
 	if not ally_downed_text.is_empty():
-		text += " | %s" % ally_downed_text
+		text += "  •  %s" % ally_downed_text
 	_health_label.text = text
-	var ratio: float = current_hp / maxf(max_hp, 1.0)
 	if ratio > 0.5:
-		_health_label.modulate = Color(0.48, 0.95, 0.56, 1.0)
+		_health_label.modulate = Color(0.72, 0.94, 0.78, 0.95)
 	elif ratio > 0.25:
 		_health_label.modulate = Color(1.0, 0.85, 0.28, 1.0)
 	else:
 		_health_label.modulate = Color(1.0, 0.32, 0.28, 1.0)
 
 
-func set_ammo_status(mag_ammo: int, mag_capacity: int, reserve_ammo: int, is_reloading: bool) -> void:
+func set_ammo_status(mag_ammo: int, _mag_capacity: int, reserve_ammo: int, is_reloading: bool) -> void:
 	if _ammo_label == null:
 		return
 	if is_reloading:
-		_ammo_label.text = "Патроны: перезарядка... (запас: %d)" % reserve_ammo
+		_ammo_label.text = "… / %d" % reserve_ammo
 	else:
-		_ammo_label.text = "Патроны: %d / %d (запас: %d)" % [mag_ammo, mag_capacity, reserve_ammo]
+		_ammo_label.text = "%d / %d" % [mag_ammo, reserve_ammo]
 
 
 func set_objective_text(text: String) -> void:
@@ -332,14 +547,15 @@ func set_objective_text(text: String) -> void:
 
 
 func set_melee_highlighted(highlighted: bool) -> void:
+	_melee_highlighted = highlighted
 	if _melee_button == null:
 		return
 	if highlighted:
 		_melee_button.modulate = Color(1.0, 0.72, 0.32, 1.0)
-		_melee_button.text = "[V] Удар / Оглушить"
+		_melee_button.text = _format_hotkey_label("V", "Удар / Оглушить")
 	else:
 		_melee_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
-		_melee_button.text = "[V] Ближний бой"
+		_melee_button.text = _format_hotkey_label("V", "Ближний бой")
 
 
 func is_ability_highlighted() -> bool:
@@ -362,11 +578,15 @@ func show_mission_failed(reason: String) -> void:
 	_mission_end_visible = true
 	_mission_victory = false
 	_mission_summary_text = reason
+	if _map_visible:
+		set_tactical_map_visible(false)
 	if _pause_panel != null:
 		_pause_panel.visible = false
 	_pause_menu_visible = false
 	if _pause_button != null:
 		_pause_button.disabled = true
+	if _map_button != null:
+		_map_button.disabled = true
 	set_controls_locked(true)
 	if _mission_end_panel != null:
 		_mission_end_panel.visible = true
@@ -390,11 +610,15 @@ func show_mission_complete(is_silent: bool, primary_value: int, bonus_secured: b
 		bonus_text,
 		total,
 	]
+	if _map_visible:
+		set_tactical_map_visible(false)
 	if _pause_panel != null:
 		_pause_panel.visible = false
 	_pause_menu_visible = false
 	if _pause_button != null:
 		_pause_button.disabled = true
+	if _map_button != null:
+		_map_button.disabled = true
 	set_controls_locked(true)
 	if _mission_end_panel != null:
 		_mission_end_panel.visible = true
@@ -538,6 +762,14 @@ func _on_pause_button_pressed() -> void:
 	pause_requested.emit()
 
 
+func _on_map_button_pressed() -> void:
+	toggle_tactical_map()
+
+
+func _on_close_map_button_pressed() -> void:
+	set_tactical_map_visible(false)
+
+
 func _on_resume_button_pressed() -> void:
 	resume_requested.emit()
 
@@ -557,11 +789,12 @@ func _apply_ability_availability(is_available: bool, hint_text: String) -> void:
 		if is_available:
 			_ability_button.modulate = Color(1.0, 0.92, 0.35, 1.0)
 			var abil_name: String = _bound_ability.get_ability_name() if _bound_ability != null else "Способность"
-			_ability_button.text = "[Q] %s — %s" % [abil_name, hint_text] if not hint_text.is_empty() else "[Q] %s" % abil_name
+			var label_body: String = "%s — %s" % [abil_name, hint_text] if not hint_text.is_empty() else abil_name
+			_ability_button.text = _format_hotkey_label("Q", label_body)
 		else:
 			_ability_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
 			var abil_name: String = _bound_ability.get_ability_name() if _bound_ability != null else "Способность"
-			_ability_button.text = "[Q] %s" % abil_name
+			_ability_button.text = _format_hotkey_label("Q", abil_name)
 	_update_ability_status_label()
 
 

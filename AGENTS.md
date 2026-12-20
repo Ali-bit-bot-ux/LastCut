@@ -17,7 +17,8 @@
 - `res://scripts/interactables/` — базовый `Interactable`, щиток, заклинившая дверь, целевой кейс, тестовая камера
 - `res://scripts/ai/` — ИИ охранника (`GuardAI` FSM) и построение NavMesh (`NavMeshBuilder`)
 - `res://scripts/combat/` — здоровье/ранение (`HealthComponent`), боевка (`CombatController`) и шум (`NoiseSystem`)
-- `res://scripts/ui/` — виртуальный джойстик (`TouchJoystick`), сенсорный обзор (`TouchLookArea`), HUD (`GameHUD`)
+- `res://scripts/audio/` — процедурная аудио-система `AudioManager` (autoload, `AudioStreamWAV` + слоты `.ogg`/`.wav`)
+- `res://scripts/ui/` — виртуальный джойстик (`TouchJoystick`), сенсорный обзор (`TouchLookArea`), HUD (`GameHUD`), тактическая карта (`TacticalMapOverlay`), шейдер виньетки (`damage_vignette.gdshader`)
 - `res://resources/` — ресурсы профилей персонажей (`.tres`) и `res://resources/materials/` (5 настроенных PBR-материалов `mat_*.tres` с Triplanar UV1)
 - `res://assets/textures/` — PBR-текстуры окружения (`concrete/`, `asphalt/`, `brick/`, `metal/`), строго по 3 карты на материал (`Color`, `Roughness`, `NormalGL`)
 - `res://tests/` — юнит- и сценовые автотесты (headless)

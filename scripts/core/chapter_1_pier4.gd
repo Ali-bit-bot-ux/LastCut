@@ -8,6 +8,24 @@ func _ready() -> void:
 	super._ready()
 	_connect_bluff_dialogue_trigger()
 	_trigger_mission_start_dialogue()
+	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	if audio != null:
+		audio.start_rain_ambience(-16.0)
+
+
+func _exit_tree() -> void:
+	var audio: AudioManager = AudioManager.get_existing(get_tree())
+	if audio != null:
+		audio.stop_rain_ambience()
+	super._exit_tree()
+
+
+func get_tactical_map_bounds() -> Array[Vector2]:
+	return [Vector2(-22.0, -22.0), Vector2(22.0, 22.0)]
+
+
+func is_chapter_1_map() -> bool:
+	return true
 
 
 func _connect_bluff_dialogue_trigger() -> void:

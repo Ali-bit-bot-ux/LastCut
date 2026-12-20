@@ -1,6 +1,14 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 6 завершён (ветка `feature/milestone-6-partner-ai` -> `main`)
+## Текущий статус: Milestone 7 завершён (ветка `feature/milestone-7-heist-planning` -> `main`)
+
+### Milestone 7 (Фаза планирования `HeistPlanningOverlay` и выполнение плана в `PartnerAI`)
+- [x] Шаг 47: Ветка `feature/milestone-7-heist-planning`, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 140.0`
+- [x] Шаг 48: Ресурс `HeistPlanData`, модификаторы снаряжения и выполнение `MOVE_TO_POINT` / `AUTO_BLUFF` в `PartnerAI` (98/98 passed, 0 ошибок)
+- [x] Шаг 49: `PlanningMapCanvas`, `HeistPlanningOverlay` и интеграция в `TestArena` / `Chapter1Pier4` (101/101 passed, 0 ошибок)
+- [x] Шаг 50: Независимое ревью M7 (`CHANGES_REQUESTED` -> исправлены 2 MAJOR + 4 MINOR), финальная проверка (101/101 passed, 0 ошибок), merge в `main` и push в GitHub
+
+### Milestone 6 завершён (ветка `feature/milestone-6-partner-ai` -> `main`)
 
 ### Milestone 6 (Живой ИИ-напарник `PartnerAI`)
 - [x] Шаг 42: Ветка `feature/milestone-6-partner-ai`, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 120.0`
@@ -95,6 +103,12 @@
 - Шаг 28 проверен: `--import`, `--script res://tests/run_tests.gd` (**63/63 passed**, 0 ошибок и 0 предупреждений) и `--quit-after 5` (exit 0).
   - Исправлен баг отложенного запекания `CSGCombiner3D` в `TestArena._setup_navigation()`: ожидание `process_frame` + `physics_frame`, до 6 попыток до `get_polygon_count() > 0`, флаг `is_navigation_ready()` и сигнал `navigation_baked()`. Это устраняет гонку инициализации NavMesh как в тестах, так и на медленных Android-устройствах.
   - Создана двухэтажная сцена `scenes/chapter_1_pier4.tscn` (`Chapter1Pier4`) со 100% PBR-материалами, пологими рампами `StairWest`/`StairEast`, 3 охранниками, ACES/туманом/тёплым светом/`NightRain` и 5 сюжетными триггерами `RadioDialogueManager`.
+- Шаг 50 (независимое ревью M7 + исправления):
+  - **MAJOR (`chapter_1_pier4.gd`, `partner_ai.gd`):** устранён пост-фактум флаг `_suppress_next_generic_bluff_dialogue` — теперь `_on_dan_bluff_state_changed()` напрямую проверяет `PartnerAI.Order.AUTO_BLUFF` у неактивного Дэна, чтобы не дублировать общую реплику «Заговорил охранника» поверх «Я его занял, давай, двигай!»; при мгновенном `AUTO_BLUFF` на точке не эмитится лишняя реплика прибытия «Я на месте, жду сигнала».
+  - **MINOR:** защита `if not _planning_active: return` в `_on_heist_plan_confirmed()`, закрытие карты/паузы в `open_planning_phase()`, синхронизация `_runtime_state`/`_order`/`order_changed` при отмене тактического плана и в `notify_disabled()`, убран `_sync_paper_rect()` из `PlanningMapCanvas._draw()`, валидация `target_point_id` в `configure_points()`, убран дублирующий `_hud.bind_character()` в `apply_heist_plan()`, добавлен `AudioManager.stop_all()` перед `quit()` в `run_tests.gd`.
+  - **Тесты:** `test_heist_planning.gd` проверяет реальный вызов `PartnerAI` -> `BluffAbility.trigger()` (без синтетического `emit`), отсутствие дубля общей реплики, блокировку `Esc`/`M`/`Tab`/`G` на экране планирования; `test_partner_plan_execution.gd` дополнен тестами `DOWNED` (сброс плана) и fallback `assign_auto_bluff()` на Викторе.
+  - Финальная проверка: `--import` (exit 0), `run_tests.gd` (**101/101 passed, 0 failed**; в Dummy audio-драйвере остаётся безвредный хвост 4 `AudioStreamWAV`/`PlaybackWAV` при выходе), `--quit-after 5` (exit 0).
+  - Защита Art Pass подтверждена по `git diff --name-only main...HEAD`: 0 изменений в `resources/materials/`, `assets/textures/`, `scenes/test_arena.tscn`, `scenes/chapter_1_pier4.tscn` и `scenes/electric_panel.tscn`.
 - Шаг 46 (независимое ревью M6 + исправления):
   - **MAJOR (`partner_ai.gd`):** добавлена 3D-дистанция и проверка вертикального зазора (`vert_diff <= 1.8`) для ближнего боя Дэна (исключён удар через пол 2-го этажа в Главе 1).
   - **MAJOR (`partner_ai.gd`):** сохранён честный стелс (`_was_following_partner`) для `FOLLOW`-напарника во время перелёта камеры `CharacterSwitcher` (проверка `tree.current_scene` с fallback на цепочку родителей для headless-фикстур).

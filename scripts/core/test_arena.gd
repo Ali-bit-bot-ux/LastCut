@@ -100,6 +100,10 @@ func _ready() -> void:
 			if cc != null:
 				cc.weapon_fired.connect(_on_operative_weapon_fired)
 				cc.dry_fire_attempted.connect(_on_operative_dry_fire)
+			var ai: PartnerAI = op.get_partner_ai()
+			if ai != null:
+				ai.tactical_point_reached.connect(_on_partner_tactical_point_reached)
+				ai.auto_bluff_triggered.connect(_on_partner_auto_bluff_triggered)
 
 	var roster: Array[PlayerCharacter] = [_operative_one, _operative_two]
 	_switcher.setup(roster, 0)
@@ -457,6 +461,61 @@ func _on_partner_order_requested() -> void:
 	var order_label: String = "Ждать" if new_order == PartnerAI.Order.HOLD else "За мной"
 	_hud.show_feedback("Приказ напарнику: %s" % order_label, 1.4)
 	_refresh_partner_hud_status()
+
+
+func apply_heist_plan(plan: HeistPlanData) -> void:
+	if plan == null:
+		return
+	plan.sanitize()
+
+	var start_index: int = 1 if plan.starting_character_id == &"dan" else 0
+	var roster: Array[PlayerCharacter] = [_operative_one, _operative_two]
+	_switcher.setup(roster, start_index)
+
+	var is_silent: bool = (plan.approach == HeistPlanData.Approach.SILENT)
+	var reserve_mult: float = 0.7 if is_silent else 1.3
+	if _operative_one != null:
+		var cc1: CombatController = _operative_one.get_combat()
+		if cc1 != null:
+			cc1.apply_loadout_modifiers(reserve_mult, 4.5 if is_silent else 18.0)
+	if _operative_two != null:
+		var cc2: CombatController = _operative_two.get_combat()
+		if cc2 != null:
+			cc2.apply_loadout_modifiers(reserve_mult, 18.0)
+		var hc2: HealthComponent = _operative_two.get_health()
+		if hc2 != null and _operative_two.profile != null:
+			var bonus_hp: float = 0.0 if is_silent else 25.0
+			hc2.configure(_operative_two.profile.max_health + bonus_hp, true, 30.0)
+
+	var partner: PlayerCharacter = _get_inactive_partner()
+	if partner != null and partner.get_partner_ai() != null:
+		var partner_ai: PartnerAI = partner.get_partner_ai()
+		match plan.partner_instruction:
+			HeistPlanData.PartnerInstruction.MOVE_TO_POINT:
+				partner_ai.assign_move_to_point(plan.target_point_position, plan.target_point_label)
+			HeistPlanData.PartnerInstruction.AUTO_BLUFF:
+				partner_ai.assign_auto_bluff(plan.target_point_position, plan.target_point_label)
+			_:
+				partner_ai.set_order(PartnerAI.Order.FOLLOW)
+
+	var active_char: PlayerCharacter = _switcher.get_active_character()
+	if active_char != null and _hud != null:
+		_refresh_active_hud_stats(active_char)
+	_refresh_partner_hud_status()
+
+
+func _on_partner_tactical_point_reached(character: PlayerCharacter, _point_label: String) -> void:
+	if _mission_ended or _radio_manager == null or character == null:
+		return
+	var speaker: StringName = RadioDialogueManager.SPEAKER_DAN if character.get_character_id() == &"dan" else RadioDialogueManager.SPEAKER_VICTOR
+	_radio_manager.enqueue_line(speaker, "Я на месте, жду сигнала.", 2.8)
+
+
+func _on_partner_auto_bluff_triggered(character: PlayerCharacter, _guard: GuardAI) -> void:
+	if _mission_ended or _radio_manager == null or character == null:
+		return
+	var speaker: StringName = RadioDialogueManager.SPEAKER_DAN if character.get_character_id() == &"dan" else RadioDialogueManager.SPEAKER_VICTOR
+	_radio_manager.enqueue_line(speaker, "Я его занял, давай, двигай!", 3.2)
 
 
 func _refresh_partner_hud_status() -> void:

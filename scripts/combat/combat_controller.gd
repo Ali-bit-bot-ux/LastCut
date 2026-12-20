@@ -77,6 +77,13 @@ func emit_ammo_state() -> void:
 	ammo_changed.emit(_mag_ammo, mag_capacity, _reserve_ammo, _is_reloading)
 
 
+func apply_loadout_modifiers(reserve_multiplier: float, noise_radius_override: float = -1.0) -> void:
+	_reserve_ammo = maxi(int(roundf(float(initial_reserve_ammo) * maxf(reserve_multiplier, 0.0))), 0)
+	if noise_radius_override > 0.0:
+		gunshot_noise_radius = noise_radius_override
+	emit_ammo_state()
+
+
 func cancel_reload() -> void:
 	if not _is_reloading:
 		return

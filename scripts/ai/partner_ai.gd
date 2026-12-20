@@ -4,6 +4,8 @@ extends Node
 enum Order {
 	FOLLOW = 0,
 	HOLD = 1,
+	MOVE_TO_POINT = 2,
+	AUTO_BLUFF = 3,
 }
 
 enum RuntimeState {
@@ -12,12 +14,16 @@ enum RuntimeState {
 	HOLDING = 2,
 	COMBAT_ASSIST = 3,
 	DISABLED = 4,
+	MOVING_TO_POINT = 5,
+	WAITING_FOR_BLUFF = 6,
 }
 
 signal order_changed(new_order: Order)
 signal state_changed(new_state: RuntimeState)
 signal assist_fired(target: GuardAI, hit: bool, damage: float)
 signal assist_melee_performed(target: GuardAI, damage: float)
+signal tactical_point_reached(character: PlayerCharacter, point_label: String)
+signal auto_bluff_triggered(character: PlayerCharacter, guard: GuardAI)
 
 @export var follow_min_distance: float = 3.0
 @export var follow_max_distance: float = 3.8
@@ -41,6 +47,11 @@ var _last_nav_map_iteration: int = -1
 var _combat_cooldown: float = 0.25
 var _stand_retry_timer: float = 0.0
 var _was_following_partner: bool = false
+var _tactical_target: Vector3 = Vector3.INF
+var _tactical_point_label: String = ""
+var _tactical_point_arrived: bool = false
+var _arrival_signal_sent: bool = false
+var _auto_bluff_done: bool = false
 
 
 func setup(owner_character: PlayerCharacter, nav_agent: NavigationAgent3D) -> void:
@@ -52,18 +63,72 @@ func setup(owner_character: PlayerCharacter, nav_agent: NavigationAgent3D) -> vo
 
 
 func set_order(new_order: Order) -> void:
-	if _order == new_order:
-		return
+	var prev_order: Order = _order
 	_order = new_order
+	if _order == Order.HOLD or _order == Order.FOLLOW:
+		_clear_tactical_plan()
 	if _order == Order.HOLD:
 		_is_following_move = false
-	order_changed.emit(_order)
+	if _owner_char != null and not _owner_char.is_active() and not _owner_char.is_downed() and not _owner_char.is_dead():
+		if _runtime_state != RuntimeState.COMBAT_ASSIST:
+			if _order == Order.HOLD:
+				_set_runtime_state(RuntimeState.HOLDING)
+			elif _order == Order.FOLLOW:
+				_set_runtime_state(RuntimeState.FOLLOWING)
+	if prev_order != _order:
+		order_changed.emit(_order)
 
 
 func toggle_order() -> Order:
 	var next_order: Order = Order.HOLD if _order == Order.FOLLOW else Order.FOLLOW
+	_clear_tactical_plan()
 	set_order(next_order)
 	return next_order
+
+
+func assign_move_to_point(world_pos: Vector3, point_label: String = "") -> void:
+	_tactical_target = world_pos
+	_tactical_point_label = point_label
+	_tactical_point_arrived = false
+	_arrival_signal_sent = false
+	_auto_bluff_done = false
+	_is_following_move = false
+	_last_nav_target = Vector3.INF
+	_order = Order.MOVE_TO_POINT
+	_set_runtime_state(RuntimeState.MOVING_TO_POINT)
+	order_changed.emit(_order)
+
+
+func assign_auto_bluff(world_pos: Vector3, point_label: String = "") -> void:
+	if not _is_dan_operative():
+		assign_move_to_point(world_pos, point_label)
+		return
+	_tactical_target = world_pos
+	_tactical_point_label = point_label
+	_tactical_point_arrived = false
+	_arrival_signal_sent = false
+	_auto_bluff_done = false
+	_is_following_move = false
+	_last_nav_target = Vector3.INF
+	_order = Order.AUTO_BLUFF
+	_set_runtime_state(RuntimeState.MOVING_TO_POINT)
+	order_changed.emit(_order)
+
+
+func get_tactical_target() -> Vector3:
+	return _tactical_target
+
+
+func has_reached_tactical_point() -> bool:
+	return _tactical_point_arrived
+
+
+func _clear_tactical_plan() -> void:
+	_tactical_target = Vector3.INF
+	_tactical_point_label = ""
+	_tactical_point_arrived = false
+	_arrival_signal_sent = false
+	_auto_bluff_done = false
 
 
 func get_order() -> Order:
@@ -85,6 +150,11 @@ func notify_disabled() -> void:
 	_was_following_partner = false
 	_combat_cooldown = 0.25
 	_stand_retry_timer = 0.0
+	var had_tactical: bool = (_order == Order.MOVE_TO_POINT or _order == Order.AUTO_BLUFF)
+	_clear_tactical_plan()
+	if had_tactical:
+		_order = Order.FOLLOW
+		order_changed.emit(_order)
 	_set_runtime_state(RuntimeState.DISABLED)
 
 
@@ -93,24 +163,15 @@ func notify_active_state_changed(is_active: bool) -> void:
 		_is_following_move = false
 		_was_following_partner = false
 		_stand_retry_timer = 0.0
+		if _order == Order.MOVE_TO_POINT or _order == Order.AUTO_BLUFF:
+			_order = Order.FOLLOW
+			_clear_tactical_plan()
+			order_changed.emit(_order)
 		_set_runtime_state(RuntimeState.IDLE)
 
 
 func is_bluff_hold_active() -> bool:
-	if _owner_char == null or not is_instance_valid(_owner_char):
-		return false
-	var tree: SceneTree = _owner_char.get_tree()
-	if tree == null:
-		return false
-	for node: Node in tree.get_nodes_in_group(GuardAI.GUARD_GROUP):
-		if not (node is GuardAI) or not is_instance_valid(node):
-			continue
-		var guard: GuardAI = node as GuardAI
-		if guard.is_neutralized():
-			continue
-		if guard.get_state() == GuardAI.State.DISTRACTED and guard.get_distraction_source() == _owner_char:
-			return true
-	return false
+	return _find_my_distracted_guard() != null
 
 
 func get_hud_status_text() -> String:
@@ -118,6 +179,10 @@ func get_hud_status_text() -> String:
 		return "Напарник: Ранен"
 	if _runtime_state == RuntimeState.COMBAT_ASSIST:
 		return "Напарник: В бою"
+	if _runtime_state == RuntimeState.MOVING_TO_POINT:
+		return "Напарник: Идет к точке"
+	if _runtime_state == RuntimeState.WAITING_FOR_BLUFF:
+		return "Напарник: Ждет патруль"
 	if get_effective_order() == Order.HOLD:
 		return "Напарник: Ждет"
 	return "Напарник: За мной"
@@ -130,7 +195,11 @@ func should_ignore_for_guard_vision() -> bool:
 		return false
 	if _find_active_leader() == null and not (_was_following_partner and _is_switcher_transitioning()):
 		return false
-	if get_effective_order() != Order.FOLLOW:
+	var is_moving_on_plan: bool = (
+		(_order == Order.MOVE_TO_POINT or _order == Order.AUTO_BLUFF)
+		and not _tactical_point_arrived
+	)
+	if get_effective_order() != Order.FOLLOW and not is_moving_on_plan:
 		return false
 	if is_bluff_hold_active():
 		return false
@@ -166,6 +235,16 @@ func compute_partner_velocity(delta: float) -> Vector2:
 		return _process_combat_assist(combat_target, delta)
 	_combat_cooldown = maxf(_combat_cooldown - delta, 0.0)
 
+	if is_bluff_hold_active():
+		_is_following_move = false
+		_was_following_partner = false
+		_set_runtime_state(RuntimeState.HOLDING)
+		return Vector2.ZERO
+
+	if _order == Order.MOVE_TO_POINT or _order == Order.AUTO_BLUFF:
+		_was_following_partner = not _tactical_point_arrived
+		return _process_tactical_plan(delta)
+
 	if get_effective_order() == Order.HOLD:
 		_is_following_move = false
 		_was_following_partner = false
@@ -199,6 +278,78 @@ func compute_partner_velocity(delta: float) -> Vector2:
 	if not _is_following_move:
 		return Vector2.ZERO
 
+	return _steer_nav_toward(leader.global_position, delta)
+
+
+func _process_tactical_plan(delta: float) -> Vector2:
+	if _tactical_target == Vector3.INF:
+		_order = Order.HOLD
+		_set_runtime_state(RuntimeState.HOLDING)
+		return Vector2.ZERO
+
+	if not _tactical_point_arrived:
+		var offset: Vector3 = _tactical_target - _owner_char.global_position
+		var horiz_dist: float = Vector2(offset.x, offset.z).length()
+		var vert_diff: float = absf(offset.y)
+		if horiz_dist <= 1.15 and vert_diff <= 1.5:
+			_tactical_point_arrived = true
+			if _order == Order.MOVE_TO_POINT:
+				_order = Order.HOLD
+				_was_following_partner = false
+				_set_runtime_state(RuntimeState.HOLDING)
+				order_changed.emit(Order.HOLD)
+				if not _arrival_signal_sent:
+					_arrival_signal_sent = true
+					tactical_point_reached.emit(_owner_char, _tactical_point_label)
+				return Vector2.ZERO
+			elif not _arrival_signal_sent:
+				var immediate_bluff: BluffAbility = _owner_char.get_ability() as BluffAbility
+				var has_immediate_target: bool = (immediate_bluff != null and immediate_bluff.has_available_target())
+				if not has_immediate_target:
+					_arrival_signal_sent = true
+					tactical_point_reached.emit(_owner_char, _tactical_point_label)
+		else:
+			_set_runtime_state(RuntimeState.MOVING_TO_POINT)
+			return _steer_nav_toward(_tactical_target, delta)
+
+	if _order == Order.AUTO_BLUFF and not _auto_bluff_done:
+		_set_runtime_state(RuntimeState.WAITING_FOR_BLUFF)
+		var bluff: BluffAbility = _owner_char.get_ability() as BluffAbility
+		if bluff != null and bluff.has_available_target():
+			bluff.trigger()
+			var distracted_guard: GuardAI = _find_my_distracted_guard()
+			if distracted_guard != null:
+				_auto_bluff_done = true
+				_arrival_signal_sent = true
+				_order = Order.HOLD
+				_was_following_partner = false
+				_set_runtime_state(RuntimeState.HOLDING)
+				order_changed.emit(Order.HOLD)
+				auto_bluff_triggered.emit(_owner_char, distracted_guard)
+		return Vector2.ZERO
+
+	_set_runtime_state(RuntimeState.HOLDING)
+	return Vector2.ZERO
+
+
+func _find_my_distracted_guard() -> GuardAI:
+	if _owner_char == null or not is_instance_valid(_owner_char):
+		return null
+	var tree: SceneTree = _owner_char.get_tree()
+	if tree == null:
+		return null
+	for node: Node in tree.get_nodes_in_group(GuardAI.GUARD_GROUP):
+		if not (node is GuardAI) or not is_instance_valid(node):
+			continue
+		var guard: GuardAI = node as GuardAI
+		if guard.is_neutralized():
+			continue
+		if guard.get_state() == GuardAI.State.DISTRACTED and guard.get_distraction_source() == _owner_char:
+			return guard
+	return null
+
+
+func _steer_nav_toward(goal_pos: Vector3, delta: float) -> Vector2:
 	if _nav_agent == null:
 		return Vector2.ZERO
 	var nav_map: RID = _nav_agent.get_navigation_map()
@@ -206,11 +357,10 @@ func compute_partner_velocity(delta: float) -> Vector2:
 	if map_iteration <= 0:
 		return Vector2.ZERO
 
-	var leader_pos: Vector3 = leader.global_position
-	if _last_nav_target == Vector3.INF or _last_nav_target.distance_to(leader_pos) > 0.25 or map_iteration != _last_nav_map_iteration:
-		_last_nav_target = leader_pos
+	if _last_nav_target == Vector3.INF or _last_nav_target.distance_to(goal_pos) > 0.25 or map_iteration != _last_nav_map_iteration:
+		_last_nav_target = goal_pos
 		_last_nav_map_iteration = map_iteration
-		_nav_agent.target_position = leader_pos
+		_nav_agent.target_position = goal_pos
 
 	var next_pos: Vector3 = _nav_agent.get_next_path_position()
 	var move_dir: Vector3 = next_pos - _owner_char.global_position

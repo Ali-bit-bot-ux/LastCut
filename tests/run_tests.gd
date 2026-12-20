@@ -26,9 +26,11 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_cold_calculation_color_pass.gd",
 	"res://tests/test_partner_ai.gd",
 	"res://tests/test_partner_combat_assist.gd",
+	"res://tests/test_partner_plan_execution.gd",
+	"res://tests/test_heist_planning.gd",
 ]
 
-const WATCHDOG_TIMEOUT_SEC: float = 120.0
+const WATCHDOG_TIMEOUT_SEC: float = 140.0
 
 var _completed: bool = false
 
@@ -95,6 +97,10 @@ func _execute_suite() -> void:
 	print("========================================")
 	print("Tests passed: %d | failed: %d" % [passed_count, failed_count])
 	print("========================================")
+
+	var audio: AudioManager = AudioManager.get_existing(self)
+	if audio != null:
+		audio.stop_all()
 
 	_completed = true
 	quit(0 if failed_count == 0 else 1)

@@ -5,6 +5,7 @@ const PRIMARY_LOOT_VALUE: int = 100000
 
 signal mission_failed(reason: String)
 signal mission_completed(is_silent: bool, primary_value: int, bonus_secured: bool, bonus_value: int)
+signal navigation_baked()
 
 @onready var _world_environment: WorldEnvironment = $WorldEnvironment as WorldEnvironment
 @onready var _switcher: CharacterSwitcher = $CharacterSwitcher as CharacterSwitcher
@@ -22,6 +23,7 @@ signal mission_completed(is_silent: bool, primary_value: int, bonus_secured: boo
 
 var _guards: Array[GuardAI] = []
 var _is_headless: bool = false
+var _navigation_ready: bool = false
 var _mission_ended: bool = false
 var _is_paused: bool = false
 var _went_loud: bool = false
@@ -196,6 +198,10 @@ func get_navigation_region() -> NavigationRegion3D:
 	return _navigation_region
 
 
+func is_navigation_ready() -> bool:
+	return _navigation_ready
+
+
 func get_guard() -> GuardAI:
 	return _guards[0] if not _guards.is_empty() else null
 
@@ -236,11 +242,20 @@ func _setup_navigation() -> void:
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return
-	await tree.physics_frame
+	_navigation_ready = false
+	await tree.process_frame
 	await tree.physics_frame
 	if not is_inside_tree() or _navigation_region == null:
 		return
-	NavMeshBuilder.bake_region_from_colliders(_navigation_region, self)
+	for _attempt: int in range(6):
+		NavMeshBuilder.bake_region_from_colliders(_navigation_region, self)
+		if _navigation_region.navigation_mesh != null and _navigation_region.navigation_mesh.get_polygon_count() > 0:
+			break
+		await tree.process_frame
+		if not is_inside_tree() or _navigation_region == null:
+			return
+	_navigation_ready = true
+	navigation_baked.emit()
 
 
 func _wire_interactable_feedback(item: Interactable) -> void:
@@ -380,6 +395,7 @@ func _on_interaction_denied(_character: PlayerCharacter, reason: String) -> void
 
 func _on_jammed_door_opened(_character: PlayerCharacter) -> void:
 	_hud.show_feedback("Дверь открыта — проход в хранилище свободен", 2.0)
+	_navigation_ready = false
 	_setup_navigation.call_deferred()
 
 

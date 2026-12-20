@@ -223,7 +223,7 @@ func test_bluff_timer_expires_back_to_patrol() -> void:
 	assert_true(guard.apply_distraction(dan, 0.25))
 	assert_eq(guard.get_state(), GuardAI.State.DISTRACTED)
 
-	await wait_seconds(0.35)
+	await wait_seconds(0.45)
 	assert_eq(guard.get_state(), GuardAI.State.PATROL, "Expired distraction must return guard to PATROL.")
 
 

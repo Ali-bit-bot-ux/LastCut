@@ -6,7 +6,7 @@
 - [x] Шаг 25: Фикс стрельбы (`device = -1`, FPS-трейсер от ствола, вспышка, искры, хитмаркер, `dry_fire_attempted`, 56/56 passed) и обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`
 - [x] Шаг 26: `RadioDialogueManager` и панель радиосубтитров `RadioPanel` в `GameHUD` (58/58 passed, 0 ошибок)
 - [x] Шаг 27: `MainMenu`, `PauseMenu`, поддержка нескольких охранников в `TestArena` и `run/main_scene = main_menu.tscn` (61/61 passed, 0 ошибок)
-- [ ] Шаг 28: Сцена Главы 1 `chapter_1_pier4.tscn` (100% PBR, 2 этажа, NavMesh, свет, дождь, сюжетные триггеры)
+- [x] Шаг 28: Сцена Главы 1 `chapter_1_pier4.tscn` (100% PBR, 2 этажа, NavMesh, свет, дождь, сюжетные триггеры, CSG-безопасное запекание NavMesh, 63/63 passed)
 - [ ] Шаг 29: Независимое ревью M4, финальная проверка, merge в `main` и push в GitHub
 
 ### Milestone 3 + Art Pass Шаг 1 (завершены и запушены в `origin/main`)
@@ -63,3 +63,6 @@
   - **`scenes/test_arena.tscn`:** `SecurityCamera` опущена на стену `NorthDividerEast` (`y = 2.35, z = -1.9`).
   - Добавлены тесты: смена содержимого `VisualRoot` у охранника, повторный вызов «Блефа» вне радиуса и проверка NavMesh-блокировки/открытия двери `JammedDoor`.
   - Финальная проверка: `--import`, `--script res://tests/run_tests.gd` (**39/39 passed**, 0 ошибок и 0 предупреждений), `--quit-after 5` (exit 0).
+- Шаг 28 проверен: `--import`, `--script res://tests/run_tests.gd` (**63/63 passed**, 0 ошибок и 0 предупреждений) и `--quit-after 5` (exit 0).
+  - Исправлен баг отложенного запекания `CSGCombiner3D` в `TestArena._setup_navigation()`: ожидание `process_frame` + `physics_frame`, до 6 попыток до `get_polygon_count() > 0`, флаг `is_navigation_ready()` и сигнал `navigation_baked()`. Это устраняет гонку инициализации NavMesh как в тестах, так и на медленных Android-устройствах.
+  - Создана двухэтажная сцена `scenes/chapter_1_pier4.tscn` (`Chapter1Pier4`) со 100% PBR-материалами, пологими рампами `StairWest`/`StairEast`, 3 охранниками, ACES/туманом/тёплым светом/`NightRain` и 5 сюжетными триггерами `RadioDialogueManager`.

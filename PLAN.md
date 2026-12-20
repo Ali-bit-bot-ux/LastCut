@@ -51,3 +51,11 @@
 - [x] Шаг 22: `CombatController` и боевые бинды (`InputActions`), стрельба с разбросом/Aim Assist/перезарядкой, ближний бой и тихое оглушение со спины
 - [x] Шаг 23: Цикл ограбления (`BonusSafe`, `ExtractionZone`), боевой HUD/экраны итога и точечная интеграция в `test_arena.tscn` без изменения материалов/света
 - [x] Шаг 24: Независимое ревью M3, финальная проверка, merge в `main` и push в GitHub
+
+### Milestone 4 (Глава 1 «Причал №4», радиодиалоги, нуарная атмосфера и меню)
+- Архитектура: `RadioDialogueManager` (очередь субтитров с `trigger_once` и разными цветами имён Виктора/Дэна) + панель `RadioPanel` в `GameHUD`; `MainMenu` (`main_menu.tscn` как `run/main_scene`) и `PauseMenu` внутри `GameHUD` (`process_mode = 3` для корректного снятия паузы по `Esc`/кнопке); поддержка нескольких охранников в `TestArena`; сцена `chapter_1_pier4.tscn` (`Chapter1Pier4 extends TestArena`) с 2 этажами, пологими рампами `CSGPolygon3D` для непрерывного NavMesh, 100% PBR-материалами, ACES/туманом/тёплым светом/`GPUParticles3D` дождём и 5 сюжетными триггерами.
+- [x] Шаг 25: Фикс ощущения стрельбы (`device = -1`, FPS-трейсер, вспышка, искры, хитмаркер, `dry_fire_attempted`) и обновление `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md`
+- [x] Шаг 26: `RadioDialogueManager` и панель радиосубтитров в `GameHUD`
+- [x] Шаг 27: `MainMenu`, `PauseMenu`, поддержка нескольких охранников в `TestArena` и настройка `run/main_scene`
+- [x] Шаг 28: Сцена Главы 1 `chapter_1_pier4.tscn` (PBR, 2 этажа, NavMesh, нуарный свет, дождь и сюжетные радиодиалоги)
+- [x] Шаг 29: Независимое ревью M4, финальная проверка, merge в `main` и push в GitHub

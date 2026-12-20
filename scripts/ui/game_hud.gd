@@ -8,6 +8,9 @@ signal fire_requested()
 signal reload_requested()
 signal melee_requested()
 signal restart_requested()
+signal pause_requested()
+signal resume_requested()
+signal main_menu_requested()
 signal move_vector_changed(vec: Vector2)
 signal look_delta_received(delta: Vector2)
 signal touch_hud_toggled(enabled: bool)
@@ -22,8 +25,13 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _ammo_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/AmmoLabel") as Label
 @onready var _objective_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/ObjectiveLabel") as Label
 @onready var _feedback_label: Label = $RootControl/FeedbackLabel as Label
+@onready var _crosshair_label: Label = get_node_or_null("RootControl/CrosshairLabel") as Label
+@onready var _radio_panel: PanelContainer = get_node_or_null("RootControl/RadioPanel") as PanelContainer
+@onready var _radio_speaker_label: Label = get_node_or_null("RootControl/RadioPanel/Margin/HBox/RadioSpeakerLabel") as Label
+@onready var _radio_text_label: Label = get_node_or_null("RootControl/RadioPanel/Margin/HBox/RadioTextLabel") as Label
 @onready var _interaction_prompt_label: Label = $RootControl/InteractionPromptLabel as Label
 @onready var _toggle_touch_button: Button = $RootControl/ToggleTouchHudButton as Button
+@onready var _pause_button: Button = get_node_or_null("RootControl/PauseButton") as Button
 @onready var _touch_joystick: TouchJoystick = $RootControl/TouchJoystick as TouchJoystick
 @onready var _touch_look_area: TouchLookArea = $RootControl/TouchLookArea as TouchLookArea
 @onready var _interact_button: Button = $RootControl/ActionButtons/InteractButton as Button
@@ -36,6 +44,11 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _end_title_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndTitleLabel") as Label
 @onready var _end_summary_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndSummaryLabel") as Label
 @onready var _restart_button: Button = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/RestartButton") as Button
+@onready var _end_main_menu_button: Button = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndMainMenuButton") as Button
+@onready var _pause_panel: PanelContainer = get_node_or_null("RootControl/PausePanel") as PanelContainer
+@onready var _resume_button: Button = get_node_or_null("RootControl/PausePanel/Margin/VBox/ResumeButton") as Button
+@onready var _pause_restart_button: Button = get_node_or_null("RootControl/PausePanel/Margin/VBox/PauseRestartButton") as Button
+@onready var _pause_main_menu_button: Button = get_node_or_null("RootControl/PausePanel/Margin/VBox/PauseMainMenuButton") as Button
 
 var _touch_hud_enabled: bool = false
 var _controls_locked: bool = false
@@ -45,8 +58,11 @@ var _ability_hint_text: String = ""
 var _mission_end_visible: bool = false
 var _mission_victory: bool = false
 var _mission_summary_text: String = ""
+var _pause_menu_visible: bool = false
 var _bound_ability: CharacterAbility = null
+var _bound_radio: RadioDialogueManager = null
 var _feedback_tween: Tween = null
+var _crosshair_tween: Tween = null
 
 
 func _ready() -> void:
@@ -66,6 +82,21 @@ func _ready() -> void:
 	if _restart_button != null:
 		_touch_look_area.register_excluded_control(_restart_button)
 		_restart_button.pressed.connect(_on_restart_button_pressed)
+	if _end_main_menu_button != null:
+		_touch_look_area.register_excluded_control(_end_main_menu_button)
+		_end_main_menu_button.pressed.connect(_on_main_menu_button_pressed)
+	if _pause_button != null:
+		_touch_look_area.register_excluded_control(_pause_button)
+		_pause_button.pressed.connect(_on_pause_button_pressed)
+	if _resume_button != null:
+		_touch_look_area.register_excluded_control(_resume_button)
+		_resume_button.pressed.connect(_on_resume_button_pressed)
+	if _pause_restart_button != null:
+		_touch_look_area.register_excluded_control(_pause_restart_button)
+		_pause_restart_button.pressed.connect(_on_restart_button_pressed)
+	if _pause_main_menu_button != null:
+		_touch_look_area.register_excluded_control(_pause_main_menu_button)
+		_pause_main_menu_button.pressed.connect(_on_main_menu_button_pressed)
 
 	_touch_joystick.joystick_updated.connect(_on_joystick_updated)
 	_touch_look_area.look_dragged.connect(_on_look_dragged)
@@ -80,9 +111,17 @@ func _ready() -> void:
 	set_touch_hud_enabled(force_touch_hud_on_pc or detected_touch)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if _pause_menu_visible and event.is_action_pressed(InputActions.RELEASE_MOUSE):
+		resume_requested.emit()
+		get_viewport().set_input_as_handled()
+
+
 func _exit_tree() -> void:
 	_unbind_ability()
+	_unbind_radio()
 	_kill_feedback_tween()
+	_kill_crosshair_tween()
 
 
 func bind_character(profile: CharacterProfile, ability: CharacterAbility) -> void:
@@ -178,6 +217,21 @@ func show_feedback(message: String, duration: float = 2.0) -> void:
 		_feedback_tween.tween_property(_feedback_label, "modulate:a", 0.0, 0.35)
 
 
+func flash_crosshair(hit_enemy: bool) -> void:
+	if _crosshair_label == null:
+		return
+	_kill_crosshair_tween()
+	_crosshair_label.text = "×" if hit_enemy else "+"
+	_crosshair_label.modulate = Color(1.0, 0.25, 0.2, 1.0) if hit_enemy else Color(1.0, 0.88, 0.35, 1.0)
+	_crosshair_tween = create_tween()
+	_crosshair_tween.tween_interval(0.14)
+	_crosshair_tween.tween_callback(func() -> void:
+		if _crosshair_label != null and is_instance_valid(_crosshair_label):
+			_crosshair_label.text = "+"
+			_crosshair_label.modulate = Color(1.0, 1.0, 1.0, 0.85)
+	)
+
+
 func get_virtual_joystick() -> TouchJoystick:
 	return _touch_joystick
 
@@ -216,6 +270,35 @@ func get_melee_button() -> Button:
 
 func get_restart_button() -> Button:
 	return _restart_button
+
+
+func get_pause_button() -> Button:
+	return _pause_button
+
+
+func get_resume_button() -> Button:
+	return _resume_button
+
+
+func get_pause_restart_button() -> Button:
+	return _pause_restart_button
+
+
+func get_pause_main_menu_button() -> Button:
+	return _pause_main_menu_button
+
+
+func set_pause_menu_visible(visible_state: bool, keep_locked: bool = false) -> void:
+	_pause_menu_visible = visible_state
+	if _pause_panel != null:
+		_pause_panel.visible = visible_state
+	if _pause_button != null:
+		_pause_button.disabled = visible_state or _mission_end_visible
+	set_controls_locked(visible_state or _mission_end_visible or keep_locked)
+
+
+func is_pause_menu_visible() -> bool:
+	return _pause_menu_visible
 
 
 func set_health_status(current_hp: float, max_hp: float, ally_downed_text: String = "") -> void:
@@ -279,6 +362,11 @@ func show_mission_failed(reason: String) -> void:
 	_mission_end_visible = true
 	_mission_victory = false
 	_mission_summary_text = reason
+	if _pause_panel != null:
+		_pause_panel.visible = false
+	_pause_menu_visible = false
+	if _pause_button != null:
+		_pause_button.disabled = true
 	set_controls_locked(true)
 	if _mission_end_panel != null:
 		_mission_end_panel.visible = true
@@ -302,6 +390,11 @@ func show_mission_complete(is_silent: bool, primary_value: int, bonus_secured: b
 		bonus_text,
 		total,
 	]
+	if _pause_panel != null:
+		_pause_panel.visible = false
+	_pause_menu_visible = false
+	if _pause_button != null:
+		_pause_button.disabled = true
 	set_controls_locked(true)
 	if _mission_end_panel != null:
 		_mission_end_panel.visible = true
@@ -325,6 +418,59 @@ func get_mission_summary_text() -> String:
 	return _mission_summary_text
 
 
+func bind_radio_manager(manager: RadioDialogueManager) -> void:
+	_unbind_radio()
+	_bound_radio = manager
+	if _bound_radio != null and is_instance_valid(_bound_radio):
+		_bound_radio.line_started.connect(_on_radio_line_started)
+		_bound_radio.queue_completed.connect(_on_radio_queue_completed)
+
+
+func show_radio_line(speaker_name: String, text: String, accent_color: Color) -> void:
+	if _radio_panel == null:
+		return
+	_radio_panel.visible = true
+	if _radio_speaker_label != null:
+		_radio_speaker_label.text = "%s:" % speaker_name
+		_radio_speaker_label.modulate = accent_color
+	if _radio_text_label != null:
+		_radio_text_label.text = text
+
+
+func hide_radio_line() -> void:
+	if _radio_panel != null:
+		_radio_panel.visible = false
+
+
+func is_radio_visible() -> bool:
+	return _radio_panel != null and _radio_panel.visible
+
+
+func get_radio_speaker_text() -> String:
+	return _radio_speaker_label.text if _radio_speaker_label != null else ""
+
+
+func get_radio_body_text() -> String:
+	return _radio_text_label.text if _radio_text_label != null else ""
+
+
+func _unbind_radio() -> void:
+	if _bound_radio != null and is_instance_valid(_bound_radio):
+		if _bound_radio.line_started.is_connected(_on_radio_line_started):
+			_bound_radio.line_started.disconnect(_on_radio_line_started)
+		if _bound_radio.queue_completed.is_connected(_on_radio_queue_completed):
+			_bound_radio.queue_completed.disconnect(_on_radio_queue_completed)
+	_bound_radio = null
+
+
+func _on_radio_line_started(_speaker_id: StringName, speaker_name: String, text: String, accent_color: Color) -> void:
+	show_radio_line(speaker_name, text, accent_color)
+
+
+func _on_radio_queue_completed() -> void:
+	hide_radio_line()
+
+
 func _unbind_ability() -> void:
 	if _bound_ability != null and is_instance_valid(_bound_ability):
 		if _bound_ability.state_changed.is_connected(_on_ability_state_changed):
@@ -344,6 +490,12 @@ func _kill_feedback_tween() -> void:
 	if _feedback_tween != null and _feedback_tween.is_valid():
 		_feedback_tween.kill()
 	_feedback_tween = null
+
+
+func _kill_crosshair_tween() -> void:
+	if _crosshair_tween != null and _crosshair_tween.is_valid():
+		_crosshair_tween.kill()
+	_crosshair_tween = null
 
 
 func _on_joystick_updated(vector: Vector2) -> void:
@@ -380,6 +532,18 @@ func _on_melee_button_pressed() -> void:
 
 func _on_restart_button_pressed() -> void:
 	restart_requested.emit()
+
+
+func _on_pause_button_pressed() -> void:
+	pause_requested.emit()
+
+
+func _on_resume_button_pressed() -> void:
+	resume_requested.emit()
+
+
+func _on_main_menu_button_pressed() -> void:
+	main_menu_requested.emit()
 
 
 func _on_toggle_touch_button_pressed() -> void:

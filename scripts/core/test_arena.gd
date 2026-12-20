@@ -5,6 +5,7 @@ const PRIMARY_LOOT_VALUE: int = 100000
 
 signal mission_failed(reason: String)
 signal mission_completed(is_silent: bool, primary_value: int, bonus_secured: bool, bonus_value: int)
+signal navigation_baked()
 
 @onready var _world_environment: WorldEnvironment = $WorldEnvironment as WorldEnvironment
 @onready var _switcher: CharacterSwitcher = $CharacterSwitcher as CharacterSwitcher
@@ -12,7 +13,7 @@ signal mission_completed(is_silent: bool, primary_value: int, bonus_secured: boo
 @onready var _operative_one: PlayerCharacter = $Operatives/OperativeOne as PlayerCharacter
 @onready var _operative_two: PlayerCharacter = $Operatives/OperativeTwo as PlayerCharacter
 @onready var _navigation_region: NavigationRegion3D = get_node_or_null("NavigationRegion3D") as NavigationRegion3D
-@onready var _guard: GuardAI = get_node_or_null("Guard") as GuardAI
+@onready var _radio_manager: RadioDialogueManager = get_node_or_null("RadioDialogueManager") as RadioDialogueManager
 @onready var _electric_panel: ElectricPanelInteractable = get_node_or_null("Interactables/ElectricPanel") as ElectricPanelInteractable
 @onready var _security_camera: SecurityCameraProp = get_node_or_null("Interactables/SecurityCamera") as SecurityCameraProp
 @onready var _jammed_door: JammedDoorInteractable = get_node_or_null("Interactables/JammedDoor") as JammedDoorInteractable
@@ -20,8 +21,12 @@ signal mission_completed(is_silent: bool, primary_value: int, bonus_secured: boo
 @onready var _bonus_safe: BonusSafeInteractable = get_node_or_null("Interactables/BonusSafe") as BonusSafeInteractable
 @onready var _extraction_zone: ExtractionZone = get_node_or_null("ExtractionZone") as ExtractionZone
 
+var _guards: Array[GuardAI] = []
 var _is_headless: bool = false
+var _navigation_ready: bool = false
+var _nav_bake_generation: int = 0
 var _mission_ended: bool = false
+var _is_paused: bool = false
 var _went_loud: bool = false
 var _primary_secured: bool = false
 var _bonus_secured: bool = false
@@ -48,9 +53,14 @@ func _ready() -> void:
 	_hud.reload_requested.connect(_on_reload_requested)
 	_hud.melee_requested.connect(_on_melee_requested)
 	_hud.restart_requested.connect(_on_restart_requested)
+	_hud.pause_requested.connect(_on_pause_requested)
+	_hud.resume_requested.connect(_on_resume_requested)
+	_hud.main_menu_requested.connect(_on_main_menu_requested)
 	_hud.move_vector_changed.connect(_on_move_vector_changed)
 	_hud.look_delta_received.connect(_on_look_delta_received)
 	_hud.touch_hud_toggled.connect(_on_touch_hud_toggled)
+	if _radio_manager != null:
+		_hud.bind_radio_manager(_radio_manager)
 
 	_switcher.switch_started.connect(_on_switch_started)
 	_switcher.switch_completed.connect(_on_switch_completed)
@@ -69,8 +79,10 @@ func _ready() -> void:
 		_bonus_safe.cracking_cancelled.connect(_on_bonus_safe_cancelled)
 	if _extraction_zone != null:
 		_extraction_zone.extraction_triggered.connect(_on_extraction_triggered)
-	if _guard != null:
-		_guard.alert_triggered.connect(_on_guard_alert_triggered)
+	_guards.clear()
+	_collect_guards_recursive(self, _guards)
+	for guard: GuardAI in _guards:
+		guard.alert_triggered.connect(_on_guard_alert_triggered)
 
 	for op: PlayerCharacter in [_operative_one, _operative_two]:
 		if op != null:
@@ -80,6 +92,7 @@ func _ready() -> void:
 			var cc: CombatController = op.get_combat()
 			if cc != null:
 				cc.weapon_fired.connect(_on_operative_weapon_fired)
+				cc.dry_fire_attempted.connect(_on_operative_dry_fire)
 
 	var roster: Array[PlayerCharacter] = [_operative_one, _operative_two]
 	_switcher.setup(roster, 0)
@@ -127,7 +140,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed(InputActions.RELEASE_MOUSE):
-		if not _is_headless:
+		if not _mission_ended:
+			_set_paused(not _is_paused)
+		elif not _is_headless:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		return
 
@@ -184,8 +199,20 @@ func get_navigation_region() -> NavigationRegion3D:
 	return _navigation_region
 
 
+func is_navigation_ready() -> bool:
+	return _navigation_ready
+
+
 func get_guard() -> GuardAI:
-	return _guard
+	return _guards[0] if not _guards.is_empty() else null
+
+
+func get_guards() -> Array[GuardAI]:
+	return _guards
+
+
+func get_radio_manager() -> RadioDialogueManager:
+	return _radio_manager
 
 
 func get_electric_panel() -> ElectricPanelInteractable:
@@ -216,11 +243,29 @@ func _setup_navigation() -> void:
 	var tree: SceneTree = get_tree()
 	if tree == null:
 		return
-	await tree.physics_frame
-	await tree.physics_frame
-	if not is_inside_tree() or _navigation_region == null:
+	_nav_bake_generation += 1
+	var my_gen: int = _nav_bake_generation
+	_navigation_ready = false
+	await tree.process_frame
+	if my_gen != _nav_bake_generation or not is_inside_tree() or _navigation_region == null:
 		return
-	NavMeshBuilder.bake_region_from_colliders(_navigation_region, self)
+	await tree.physics_frame
+	if my_gen != _nav_bake_generation or not is_inside_tree() or _navigation_region == null:
+		return
+	var baked_ok: bool = false
+	for _attempt: int in range(6):
+		NavMeshBuilder.bake_region_from_colliders(_navigation_region, self)
+		if _navigation_region.navigation_mesh != null and _navigation_region.navigation_mesh.get_polygon_count() > 0:
+			baked_ok = true
+			break
+		await tree.process_frame
+		if my_gen != _nav_bake_generation or not is_inside_tree() or _navigation_region == null:
+			return
+	if baked_ok:
+		_navigation_ready = true
+		navigation_baked.emit()
+	else:
+		push_warning("TestArena: NavMesh bake produced 0 polygons after 6 attempts.")
 
 
 func _wire_interactable_feedback(item: Interactable) -> void:
@@ -280,6 +325,43 @@ func _on_restart_requested() -> void:
 		get_tree().reload_current_scene()
 
 
+func _on_pause_requested() -> void:
+	if not _mission_ended:
+		_set_paused(true)
+
+
+func _on_resume_requested() -> void:
+	_set_paused(false)
+
+
+func _on_main_menu_requested() -> void:
+	if get_tree() != null:
+		get_tree().paused = false
+		get_tree().change_scene_to_file(MainMenu.MAIN_MENU_SCENE_PATH)
+
+
+func _set_paused(paused: bool) -> void:
+	_is_paused = paused
+	if get_tree() != null:
+		get_tree().paused = paused
+	var keep_locked: bool = _switcher != null and _switcher.is_transitioning()
+	if _hud != null:
+		_hud.set_pause_menu_visible(paused, keep_locked)
+	if not _is_headless:
+		var touch_on: bool = _hud != null and _hud.is_touch_hud_enabled()
+		if paused or touch_on:
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		else:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _collect_guards_recursive(node: Node, out_list: Array[GuardAI]) -> void:
+	if node is GuardAI:
+		out_list.append(node as GuardAI)
+	for child: Node in node.get_children():
+		_collect_guards_recursive(child, out_list)
+
+
 func _on_move_vector_changed(vec: Vector2) -> void:
 	if _switcher.is_transitioning() or _mission_ended:
 		return
@@ -325,6 +407,8 @@ func _on_interaction_denied(_character: PlayerCharacter, reason: String) -> void
 
 func _on_jammed_door_opened(_character: PlayerCharacter) -> void:
 	_hud.show_feedback("Дверь открыта — проход в хранилище свободен", 2.0)
+	_nav_bake_generation += 1
+	_navigation_ready = false
 	_setup_navigation.call_deferred()
 
 
@@ -355,6 +439,8 @@ func _on_extraction_triggered(_character: PlayerCharacter) -> void:
 	if _mission_ended or not _primary_secured:
 		return
 	_mission_ended = true
+	if _radio_manager != null:
+		_radio_manager.clear()
 	if get_tree() != null:
 		get_tree().paused = true
 	if not _is_headless:
@@ -370,8 +456,15 @@ func _on_guard_alert_triggered(_target: Node3D) -> void:
 	_hud.show_feedback("ТРЕВОГА: охранник заметил оперативника!", 2.5)
 
 
-func _on_operative_weapon_fired(_hit_target: Node, _hit_position: Vector3, _spread_deg: float) -> void:
+func _on_operative_weapon_fired(hit_target: Node, _hit_position: Vector3, _spread_deg: float) -> void:
 	_went_loud = true
+	if _hud != null:
+		_hud.flash_crosshair(hit_target is GuardAI)
+
+
+func _on_operative_dry_fire() -> void:
+	if _hud != null:
+		_hud.show_feedback("Магазин пуст! Нажмите [R] для перезарядки", 1.5)
 
 
 func _refresh_active_hud_stats(active_char: PlayerCharacter) -> void:
@@ -424,6 +517,8 @@ func _trigger_mission_failed(reason: String) -> void:
 	if _mission_ended:
 		return
 	_mission_ended = true
+	if _radio_manager != null:
+		_radio_manager.clear()
 	if get_tree() != null:
 		get_tree().paused = true
 	if not _is_headless:

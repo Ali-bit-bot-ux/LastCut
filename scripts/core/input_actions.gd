@@ -40,9 +40,11 @@ static func _bind_key(action_name: StringName, keycode: Key) -> void:
 		if event is InputEventKey:
 			var key_event: InputEventKey = event as InputEventKey
 			if key_event.physical_keycode == keycode or key_event.keycode == keycode:
+				key_event.device = -1
 				return
 
 	var new_event: InputEventKey = InputEventKey.new()
+	new_event.device = -1
 	new_event.physical_keycode = keycode
 	new_event.keycode = keycode
 	InputMap.action_add_event(action_name, new_event)
@@ -57,9 +59,11 @@ static func _bind_mouse_button(action_name: StringName, button_index: MouseButto
 		if event is InputEventMouseButton:
 			var mb_event: InputEventMouseButton = event as InputEventMouseButton
 			if mb_event.button_index == button_index:
+				mb_event.device = -1
 				return
 
 	var new_event: InputEventMouseButton = InputEventMouseButton.new()
+	new_event.device = -1
 	new_event.button_index = button_index
 	InputMap.action_add_event(action_name, new_event)
 

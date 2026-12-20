@@ -211,11 +211,21 @@ func _wait_for_switch(switcher: CharacterSwitcher, max_wait: float = 2.5) -> voi
 	assert_false(switcher.is_transitioning(), "CharacterSwitcher transition should finish within %.1fs." % max_wait)
 
 
+func _wait_for_navigation(arena: TestArena, max_frames: int = 30) -> void:
+	for _i: int in range(max_frames):
+		await wait_process_frames(1)
+		await wait_physics_frames(1)
+		if arena.is_navigation_ready():
+			await wait_physics_frames(4)
+			return
+	assert_true(arena.is_navigation_ready(), "Arena NavMesh must finish baking within %d frames." % max_frames)
+
+
 func test_pier4_full_duo_tactical_loop() -> void:
 	var arena_scene: PackedScene = load(ARENA_SCENE_PATH) as PackedScene
 	var arena: TestArena = arena_scene.instantiate() as TestArena
 	_fixture_root.add_child(arena)
-	await wait_physics_frames(5)
+	await _wait_for_navigation(arena)
 
 	var nav_region: NavigationRegion3D = arena.get_navigation_region()
 	assert_not_null(nav_region, "Pier 4 arena must contain NavigationRegion3D.")
@@ -296,7 +306,7 @@ func test_pier4_full_duo_tactical_loop() -> void:
 	assert_true(door.is_open(), "Dan must open JammedDoor.")
 
 	# Wait for deferred NavMesh re-bake after JammedDoor opens and verify vault path connects
-	await wait_physics_frames(5)
+	await _wait_for_navigation(arena)
 	var open_path: PackedVector3Array = NavigationServer3D.map_get_path(
 		nav_map, Vector3(4.5, 0.0, -6.5), Vector3(4.5, 0.0, -10.5), true
 	)

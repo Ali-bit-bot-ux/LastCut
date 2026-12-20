@@ -168,6 +168,13 @@ func stop_rain_ambience() -> void:
 		_rain_player.stop()
 
 
+func stop_all() -> void:
+	stop_rain_ambience()
+	for p: AudioStreamPlayer in _sfx_players:
+		if is_instance_valid(p):
+			p.stop()
+
+
 func is_rain_playing() -> bool:
 	return _rain_player != null and _rain_player.playing
 

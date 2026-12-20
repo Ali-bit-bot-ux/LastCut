@@ -119,7 +119,6 @@ func _sync_paper_rect() -> void:
 
 
 func _draw() -> void:
-	_sync_paper_rect()
 	var pr: Rect2 = get_paper_rect()
 	var ir: Rect2 = get_inner_wall_rect()
 	if _paper_texture_rect == null or _paper_texture_rect.texture == null:

@@ -98,6 +98,10 @@ func _execute_suite() -> void:
 	print("Tests passed: %d | failed: %d" % [passed_count, failed_count])
 	print("========================================")
 
+	var audio: AudioManager = AudioManager.get_existing(self)
+	if audio != null:
+		audio.stop_all()
+
 	_completed = true
 	quit(0 if failed_count == 0 else 1)
 

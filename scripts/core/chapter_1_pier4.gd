@@ -8,7 +8,6 @@ const PLANNING_OVERLAY_SCENE_PATH: String = "res://scenes/heist_planning_overlay
 var _bluff_connected: bool = false
 var _planning_overlay: HeistPlanningOverlay = null
 var _planning_active: bool = false
-var _suppress_next_generic_bluff_dialogue: bool = false
 
 
 func _ready() -> void:
@@ -77,6 +76,12 @@ func open_planning_phase() -> void:
 		_planning_overlay.plan_confirmed.connect(_on_heist_plan_confirmed)
 
 	_planning_active = true
+	if _hud != null:
+		if _hud.is_tactical_map_visible():
+			_hud.set_tactical_map_visible(false)
+		if _hud.is_pause_menu_visible():
+			_hud.set_pause_menu_visible(false, true)
+	_is_paused = false
 	var bounds: Array[Vector2] = get_tactical_map_bounds()
 	var map_data: Dictionary = {
 		"bounds_min": bounds[0],
@@ -99,7 +104,10 @@ func open_planning_phase() -> void:
 
 
 func _on_heist_plan_confirmed(plan: HeistPlanData) -> void:
+	if not _planning_active:
+		return
 	_planning_active = false
+	_is_paused = false
 	if _planning_overlay != null and is_instance_valid(_planning_overlay):
 		_planning_overlay.close()
 	if get_tree() != null:
@@ -112,11 +120,6 @@ func _on_heist_plan_confirmed(plan: HeistPlanData) -> void:
 	if not _navigation_ready:
 		_setup_navigation.call_deferred()
 	_trigger_mission_start_dialogue()
-
-
-func _on_partner_auto_bluff_triggered(character: PlayerCharacter, guard: GuardAI) -> void:
-	_suppress_next_generic_bluff_dialogue = true
-	super._on_partner_auto_bluff_triggered(character, guard)
 
 
 func _exit_tree() -> void:
@@ -164,8 +167,8 @@ func _trigger_mission_start_dialogue() -> void:
 func _on_dan_bluff_state_changed(is_active: bool, _status_text: String) -> void:
 	if not is_active or _mission_ended or _radio_manager == null:
 		return
-	if _suppress_next_generic_bluff_dialogue:
-		_suppress_next_generic_bluff_dialogue = false
+	var dan_ai: PartnerAI = _operative_two.get_partner_ai() if _operative_two != null else null
+	if dan_ai != null and not _operative_two.is_active() and dan_ai.get_order() == PartnerAI.Order.AUTO_BLUFF:
 		_radio_manager.trigger_once(&"first_bluff", [])
 		return
 	var lines: Array[Dictionary] = [

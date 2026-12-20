@@ -51,10 +51,18 @@ func configure_points(points: Array[Dictionary], map_data: Dictionary) -> void:
 	if _map_canvas != null:
 		_map_canvas.configure(_tactical_points, map_data)
 	_rebuild_point_buttons()
-	if _plan.target_point_id == &"" and not _tactical_points.is_empty():
-		var first_id_var: Variant = _tactical_points[0].get("id", &"")
-		var first_id: StringName = first_id_var as StringName if first_id_var is StringName else StringName(str(first_id_var))
-		_apply_selected_point(first_id)
+	if not _tactical_points.is_empty():
+		var found_existing: bool = false
+		for pt_info: Dictionary in _tactical_points:
+			var id_var: Variant = pt_info.get("id", &"")
+			var cur_id: StringName = id_var as StringName if id_var is StringName else StringName(str(id_var))
+			if cur_id == _plan.target_point_id:
+				found_existing = true
+				break
+		if not found_existing:
+			var first_id_var: Variant = _tactical_points[0].get("id", &"")
+			var first_id: StringName = first_id_var as StringName if first_id_var is StringName else StringName(str(first_id_var))
+			_apply_selected_point(first_id)
 	_refresh_ui()
 
 

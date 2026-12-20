@@ -55,6 +55,16 @@ func test_planning_overlay_opens_in_chapter1_and_applies_default_plan() -> void:
 	var radio: RadioDialogueManager = chapter.get_radio_manager()
 	assert_false(radio.has_triggered(&"mission_start"), "Mission start dialogue must wait until heist starts.")
 
+	# Game hotkeys (Esc, M, Tab, G) must be ignored while planning overlay is open
+	for act: StringName in [InputActions.RELEASE_MOUSE, InputActions.TOGGLE_MAP, InputActions.SWITCH_CHARACTER, InputActions.PARTNER_ORDER]:
+		var ev: InputEventAction = InputEventAction.new()
+		ev.action = act
+		ev.pressed = true
+		chapter._unhandled_input(ev)
+	assert_false(chapter.get_hud().is_pause_menu_visible(), "Esc during planning must not open PauseMenu.")
+	assert_false(chapter.get_hud().is_tactical_map_visible(), "M during planning must not open TacticalMapOverlay.")
+	assert_true(chapter.is_planning_active(), "Planning overlay must stay active on blocked hotkeys.")
+
 	# Confirm default plan (Victor start, FOLLOW, SILENT)
 	overlay.get_start_button().pressed.emit()
 	await wait_process_frames(2)
@@ -136,33 +146,51 @@ func test_chapter1_tactical_points_are_navmesh_walkable_and_auto_bluff_radio_fir
 		assert_lt(horiz_gap, 0.55, "Tactical point '%s' must sit on NavMesh horizontally (pos=%s closest=%s)." % [str(pt_info.get("label", "")), str(pos), str(closest)])
 		assert_lt(vert_gap, 0.75, "Tactical point '%s' must sit on NavMesh vertically (pos=%s closest=%s)." % [str(pt_info.get("label", "")), str(pos), str(closest)])
 
-	# Verify radio callbacks for arrival and auto-bluff without duplicate generic bluff line
+	# Verify REAL AUTO_BLUFF flow (no synthetic signal emit) avoids duplicate generic bluff line
 	var radio: RadioDialogueManager = chapter.get_radio_manager()
 	var dan: PlayerCharacter = chapter.get_node_or_null("Operatives/OperativeTwo") as PlayerCharacter
-	var guard: GuardAI = chapter.get_guards()[0]
+	var guard: GuardAI = chapter.get_guards()[1]
+	guard.patrol_speed = 0.0
 	var heard_lines: Array[String] = []
 	radio.line_started.connect(func(_id: StringName, _name: String, text: String, _col: Color) -> void:
 		heard_lines.append(text)
 	)
+	radio.clear()
 
-	dan.get_partner_ai().tactical_point_reached.emit(dan, "Дверь хранилища")
-	dan.get_partner_ai().auto_bluff_triggered.emit(dan, guard)
+	# Place Dan directly at patrol_bluff near GuardHangarEast so real PartnerAI triggers BluffAbility.trigger()
+	dan.global_position = Vector3(5.8, 0.0, 1.8)
+	dan.get_partner_ai().assign_auto_bluff(Vector3(5.8, 0.0, 1.8), "Патруль (Блеф)")
+	await wait_physics_frames(5)
 
-	var found_arrival: bool = false
 	var found_auto_bluff: bool = false
-	var all_text: String = radio.get_current_text() + " | " + " | ".join(heard_lines)
-	if all_text.contains("Я на месте, жду сигнала"):
-		found_arrival = true
-	if all_text.contains("Я его занял, давай, двигай!"):
-		found_auto_bluff = true
+	var found_generic_bluff: bool = false
+	var found_arrival: bool = false
+	var all_lines: Array[String] = []
+	all_lines.append(radio.get_current_text())
+	for s: String in heard_lines:
+		all_lines.append(s)
 	while radio.get_queue_size() > 0:
 		radio.skip_current()
-		var txt: String = radio.get_current_text()
-		if txt.contains("Я на месте, жду сигнала"):
-			found_arrival = true
+		all_lines.append(radio.get_current_text())
+
+	for txt: String in all_lines:
 		if txt.contains("Я его занял, давай, двигай!"):
 			found_auto_bluff = true
+		if txt.contains("Заговорил охранника"):
+			found_generic_bluff = true
+		if txt.contains("Я на месте, жду сигнала"):
+			found_arrival = true
 
-	assert_true(found_arrival, "Partner arrival must enqueue 'Я на месте, жду сигнала' on radio.")
+	assert_true(guard.get_state() == GuardAI.State.DISTRACTED, "Real PartnerAI AUTO_BLUFF must distract guard.")
 	assert_true(found_auto_bluff, "Auto-bluff trigger must enqueue 'Я его занял, давай, двигай!' on radio.")
+	assert_false(found_generic_bluff, "Auto-bluff must NOT duplicate generic 'Заговорил охранника' line.")
+	assert_false(found_arrival, "Immediate AUTO_BLUFF must NOT spam arrival line in the same frame.")
+
+	# Verify MOVE_TO_POINT emits arrival radio line
+	dan.get_partner_ai().tactical_point_reached.emit(dan, "Дверь хранилища")
+	var found_move_arrival: bool = radio.get_current_text().contains("Я на месте, жду сигнала")
+	while radio.get_queue_size() > 0 and not found_move_arrival:
+		radio.skip_current()
+		found_move_arrival = radio.get_current_text().contains("Я на месте, жду сигнала")
+	assert_true(found_move_arrival, "MOVE_TO_POINT arrival must enqueue 'Я на месте, жду сигнала'.")
 

@@ -500,7 +500,6 @@ func apply_heist_plan(plan: HeistPlanData) -> void:
 
 	var active_char: PlayerCharacter = _switcher.get_active_character()
 	if active_char != null and _hud != null:
-		_hud.bind_character(active_char.profile, active_char.get_ability())
 		_refresh_active_hud_stats(active_char)
 	_refresh_partner_hud_status()
 

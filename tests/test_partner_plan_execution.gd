@@ -162,6 +162,18 @@ func test_player_g_override_and_switch_cancel_tactical_plan() -> void:
 	assert_eq(dan_ai.get_order(), PartnerAI.Order.FOLLOW)
 	assert_eq(dan_ai.get_tactical_target(), Vector3.INF)
 
+	# DOWNED clears tactical plan cleanly so revive returns to FOLLOW
+	dan.set_active(false)
+	dan_ai.assign_move_to_point(Vector3(10.0, 0.0, 2.0), "Точка")
+	dan.take_damage(500.0, null)
+	assert_eq(dan_ai.get_order(), PartnerAI.Order.FOLLOW)
+	assert_eq(dan_ai.get_runtime_state(), PartnerAI.RuntimeState.DISABLED)
+
+	# assign_auto_bluff on Victor falls back safely to MOVE_TO_POINT
+	var victor: PlayerCharacter = _spawn_operative(PROFILE_1_PATH, Vector3(-2.0, 0.0, 0.0), false)
+	victor.get_partner_ai().assign_auto_bluff(Vector3(4.0, 0.0, 0.0), "Точка")
+	assert_eq(victor.get_partner_ai().get_order(), PartnerAI.Order.MOVE_TO_POINT)
+
 
 func test_combat_loadout_modifiers_silent_vs_loud() -> void:
 	var victor: PlayerCharacter = _spawn_operative(PROFILE_1_PATH, Vector3(0.0, 0.0, 0.0), true)

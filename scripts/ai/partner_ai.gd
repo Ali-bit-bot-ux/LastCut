@@ -63,14 +63,20 @@ func setup(owner_character: PlayerCharacter, nav_agent: NavigationAgent3D) -> vo
 
 
 func set_order(new_order: Order) -> void:
-	if _order == new_order:
-		return
+	var prev_order: Order = _order
 	_order = new_order
 	if _order == Order.HOLD or _order == Order.FOLLOW:
 		_clear_tactical_plan()
 	if _order == Order.HOLD:
 		_is_following_move = false
-	order_changed.emit(_order)
+	if _owner_char != null and not _owner_char.is_active() and not _owner_char.is_downed() and not _owner_char.is_dead():
+		if _runtime_state != RuntimeState.COMBAT_ASSIST:
+			if _order == Order.HOLD:
+				_set_runtime_state(RuntimeState.HOLDING)
+			elif _order == Order.FOLLOW:
+				_set_runtime_state(RuntimeState.FOLLOWING)
+	if prev_order != _order:
+		order_changed.emit(_order)
 
 
 func toggle_order() -> Order:
@@ -144,7 +150,11 @@ func notify_disabled() -> void:
 	_was_following_partner = false
 	_combat_cooldown = 0.25
 	_stand_retry_timer = 0.0
+	var had_tactical: bool = (_order == Order.MOVE_TO_POINT or _order == Order.AUTO_BLUFF)
 	_clear_tactical_plan()
+	if had_tactical:
+		_order = Order.FOLLOW
+		order_changed.emit(_order)
 	_set_runtime_state(RuntimeState.DISABLED)
 
 
@@ -156,6 +166,7 @@ func notify_active_state_changed(is_active: bool) -> void:
 		if _order == Order.MOVE_TO_POINT or _order == Order.AUTO_BLUFF:
 			_order = Order.FOLLOW
 			_clear_tactical_plan()
+			order_changed.emit(_order)
 		_set_runtime_state(RuntimeState.IDLE)
 
 
@@ -292,8 +303,11 @@ func _process_tactical_plan(delta: float) -> Vector2:
 					tactical_point_reached.emit(_owner_char, _tactical_point_label)
 				return Vector2.ZERO
 			elif not _arrival_signal_sent:
-				_arrival_signal_sent = true
-				tactical_point_reached.emit(_owner_char, _tactical_point_label)
+				var immediate_bluff: BluffAbility = _owner_char.get_ability() as BluffAbility
+				var has_immediate_target: bool = (immediate_bluff != null and immediate_bluff.has_available_target())
+				if not has_immediate_target:
+					_arrival_signal_sent = true
+					tactical_point_reached.emit(_owner_char, _tactical_point_label)
 		else:
 			_set_runtime_state(RuntimeState.MOVING_TO_POINT)
 			return _steer_nav_toward(_tactical_target, delta)
@@ -306,6 +320,7 @@ func _process_tactical_plan(delta: float) -> Vector2:
 			var distracted_guard: GuardAI = _find_my_distracted_guard()
 			if distracted_guard != null:
 				_auto_bluff_done = true
+				_arrival_signal_sent = true
 				_order = Order.HOLD
 				_was_following_partner = false
 				_set_runtime_state(RuntimeState.HOLDING)

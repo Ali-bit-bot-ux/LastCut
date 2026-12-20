@@ -72,6 +72,7 @@ var _mission_summary_text: String = ""
 var _pause_menu_visible: bool = false
 var _map_visible: bool = false
 var _melee_highlighted: bool = false
+var _hp_fill_style: StyleBoxFlat = null
 var _bound_ability: CharacterAbility = null
 var _bound_radio: RadioDialogueManager = null
 var _feedback_tween: Tween = null
@@ -128,6 +129,12 @@ func _ready() -> void:
 	_switch_button.pressed.connect(_on_switch_button_pressed)
 	_ability_button.pressed.connect(_on_ability_button_pressed)
 	_toggle_touch_button.pressed.connect(_on_toggle_touch_button_pressed)
+
+	if _health_bar != null:
+		var existing_fill: StyleBox = _health_bar.get_theme_stylebox("fill")
+		if existing_fill is StyleBoxFlat:
+			_hp_fill_style = (existing_fill as StyleBoxFlat).duplicate() as StyleBoxFlat
+			_health_bar.add_theme_stylebox_override("fill", _hp_fill_style)
 
 	var detected_touch: bool = false
 	if auto_detect_touch:
@@ -265,6 +272,8 @@ func set_controls_locked(locked: bool) -> void:
 		_reload_button.disabled = locked
 	if _melee_button != null:
 		_melee_button.disabled = locked
+	if _map_button != null:
+		_map_button.disabled = locked or _pause_menu_visible or _mission_end_visible
 	if _touch_joystick != null:
 		_touch_joystick.set_locked(locked)
 	if _touch_look_area != null:
@@ -338,6 +347,8 @@ func get_tactical_map_overlay() -> TacticalMapOverlay:
 
 
 func set_tactical_map_visible(visible_state: bool) -> void:
+	if visible_state and (_pause_menu_visible or _mission_end_visible):
+		return
 	_map_visible = visible_state
 	if _map_overlay_panel != null:
 		_map_overlay_panel.visible = visible_state
@@ -476,10 +487,14 @@ func get_pause_main_menu_button() -> Button:
 
 func set_pause_menu_visible(visible_state: bool, keep_locked: bool = false) -> void:
 	_pause_menu_visible = visible_state
+	if visible_state and _map_visible:
+		set_tactical_map_visible(false)
 	if _pause_panel != null:
 		_pause_panel.visible = visible_state
 	if _pause_button != null:
 		_pause_button.disabled = visible_state or _mission_end_visible
+	if _map_button != null:
+		_map_button.disabled = visible_state or _mission_end_visible or keep_locked
 	set_controls_locked(visible_state or _mission_end_visible or keep_locked)
 
 
@@ -496,10 +511,13 @@ func set_health_status(current_hp: float, max_hp: float, ally_downed_text: Strin
 		_health_bar.value = clamped_hp
 		var fill_color: Color = Color(0.42, 0.88, 0.56, 1.0)
 		if ratio <= 0.25:
-			fill_color = Color(1.0, 0.28, 0.24, 1.0)
+			fill_color = Color(0.95, 0.24, 0.2, 1.0)
 		elif ratio <= 0.5:
 			fill_color = Color(1.0, 0.82, 0.24, 1.0)
-		_health_bar.modulate = fill_color
+		if _hp_fill_style != null:
+			_hp_fill_style.bg_color = fill_color
+		else:
+			_health_bar.modulate = fill_color
 	if _health_label == null:
 		return
 	var text: String = "HP %d / %d" % [ceili(clamped_hp), int(roundf(safe_max))]
@@ -560,11 +578,15 @@ func show_mission_failed(reason: String) -> void:
 	_mission_end_visible = true
 	_mission_victory = false
 	_mission_summary_text = reason
+	if _map_visible:
+		set_tactical_map_visible(false)
 	if _pause_panel != null:
 		_pause_panel.visible = false
 	_pause_menu_visible = false
 	if _pause_button != null:
 		_pause_button.disabled = true
+	if _map_button != null:
+		_map_button.disabled = true
 	set_controls_locked(true)
 	if _mission_end_panel != null:
 		_mission_end_panel.visible = true
@@ -588,11 +610,15 @@ func show_mission_complete(is_silent: bool, primary_value: int, bonus_secured: b
 		bonus_text,
 		total,
 	]
+	if _map_visible:
+		set_tactical_map_visible(false)
 	if _pause_panel != null:
 		_pause_panel.visible = false
 	_pause_menu_visible = false
 	if _pause_button != null:
 		_pause_button.disabled = true
+	if _map_button != null:
+		_map_button.disabled = true
 	set_controls_locked(true)
 	if _mission_end_panel != null:
 		_mission_end_panel.visible = true

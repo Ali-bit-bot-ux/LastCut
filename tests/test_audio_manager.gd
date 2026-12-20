@@ -23,6 +23,7 @@ func after_each() -> void:
 		if _audio.sfx_played.is_connected(_on_sfx_played):
 			_audio.sfx_played.disconnect(_on_sfx_played)
 		_audio.stop_rain_ambience()
+		_audio.set_muted(false)
 	if is_instance_valid(_fixture_root):
 		_fixture_root.queue_free()
 	_fixture_root = null

@@ -209,6 +209,13 @@ func test_chapter1_radio_story_triggers_and_full_heist() -> void:
 	assert_true(radio.has_triggered(&"target_case_twist"), "TargetCase must trigger twist dialogue.")
 	assert_true(chapter.get_extraction_zone().is_unlocked())
 
+	# 3b. ElectricPanel turns off SecurityBeaconFixture bulb emission too
+	var sec_bulb: MeshInstance3D = chapter.get_node_or_null("LightFixtures/SecurityBeaconFixture/Bulb") as MeshInstance3D
+	assert_not_null(sec_bulb)
+	assert_true((sec_bulb.material_override as StandardMaterial3D).emission_enabled)
+	chapter.get_electric_panel().try_interact(victor)
+	assert_false((sec_bulb.material_override as StandardMaterial3D).emission_enabled, "Cutting ElectricPanel power must turn off SecurityBeaconFixture bulb emission.")
+
 	# 4. Loot BonusSafe -> Dan reaction dialogue
 	chapter.get_bonus_safe().try_interact(dan)
 	assert_true(radio.has_triggered(&"bonus_safe"), "BonusSafe loot must trigger radio reaction.")

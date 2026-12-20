@@ -160,6 +160,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		return
 
+	if _hud != null and _hud.is_tactical_map_visible():
+		return
+
 	if event.is_action_pressed(InputActions.SWITCH_CHARACTER):
 		_on_switch_requested()
 		return
@@ -264,6 +267,12 @@ func is_chapter_1_map() -> bool:
 func _on_map_toggled(is_open: bool) -> void:
 	if is_open:
 		_push_tactical_map_data()
+	if not _is_headless:
+		var touch_on: bool = _hud != null and _hud.is_touch_hud_enabled()
+		if is_open or _is_paused or _mission_ended or touch_on:
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		else:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
 func _refresh_alert_status() -> void:
@@ -544,7 +553,8 @@ func _on_operative_weapon_fired(hit_target: Node, _hit_position: Vector3, _sprea
 
 func _on_operative_dry_fire() -> void:
 	if _hud != null:
-		_hud.show_feedback("Магазин пуст! Нажмите [R] для перезарядки", 1.5)
+		var msg: String = "Магазин пуст! Нажмите Перезарядка" if _hud.are_pc_hotkeys_hidden() else "Магазин пуст! Нажмите [R] для перезарядки"
+		_hud.show_feedback(msg, 1.5)
 
 
 func _on_operative_footstep(character: PlayerCharacter, _noise_level: float) -> void:

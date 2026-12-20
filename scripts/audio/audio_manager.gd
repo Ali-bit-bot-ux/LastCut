@@ -24,21 +24,28 @@ var _procedural_streams: Dictionary = {}
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _next_player_idx: int = 0
 var _rain_player: AudioStreamPlayer = null
+var _rain_volume_db: float = -16.0
 var _muted: bool = false
 var _last_played_sfx: StringName = &""
 var _last_played_volume_db: float = 0.0
 var _initialized: bool = false
 
 
-static func get_instance(tree: SceneTree) -> AudioManager:
+static func get_existing(tree: SceneTree) -> AudioManager:
 	if tree == null or tree.root == null:
 		return null
 	var existing: AudioManager = tree.root.get_node_or_null("AudioService") as AudioManager
 	if existing != null:
 		return existing
-	var legacy: AudioManager = tree.root.get_node_or_null("AudioManager") as AudioManager
-	if legacy != null:
-		return legacy
+	return tree.root.get_node_or_null("AudioManager") as AudioManager
+
+
+static func get_instance(tree: SceneTree) -> AudioManager:
+	if tree == null or tree.root == null:
+		return null
+	var existing: AudioManager = get_existing(tree)
+	if existing != null:
+		return existing
 	# Fallback for headless SceneTree test runners that do not auto-instantiate project autoloads.
 	var fallback: AudioManager = AudioManager.new()
 	fallback.name = "AudioService"
@@ -49,6 +56,17 @@ static func get_instance(tree: SceneTree) -> AudioManager:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_initialized()
+
+
+func _exit_tree() -> void:
+	stop_rain_ambience()
+	if _rain_player != null:
+		_rain_player.stream = null
+	for p: AudioStreamPlayer in _sfx_players:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	_procedural_streams.clear()
 
 
 func _ensure_initialized() -> void:
@@ -91,8 +109,8 @@ func has_sound(sound_id: StringName) -> bool:
 
 func set_muted(muted: bool) -> void:
 	_muted = muted
-	if _muted and _rain_player != null:
-		_rain_player.volume_db = -80.0
+	if _rain_player != null:
+		_rain_player.volume_db = -80.0 if _muted else _rain_volume_db
 
 
 func is_muted() -> bool:
@@ -133,12 +151,13 @@ func start_rain_ambience(volume_db: float = -16.0) -> void:
 	_ensure_initialized()
 	if _rain_player == null:
 		return
+	_rain_volume_db = volume_db
 	var rain_stream: AudioStream = get_stream(SFX_RAIN_LOOP)
 	if rain_stream == null:
 		return
 	if _rain_player.stream != rain_stream:
 		_rain_player.stream = rain_stream
-	_rain_player.volume_db = -80.0 if _muted else volume_db
+	_rain_player.volume_db = -80.0 if _muted else _rain_volume_db
 	if not _rain_player.playing:
 		_rain_player.play()
 

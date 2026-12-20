@@ -144,6 +144,19 @@ func test_tactical_map_overlay_toggle_exclusion_and_chapter1_data() -> void:
 
 	hud.toggle_tactical_map()
 	assert_true(hud.is_tactical_map_visible())
-	hud.toggle_tactical_map()
-	assert_false(hud.is_tactical_map_visible())
+	# Pause closes open tactical map and disables MapButton
+	hud.pause_requested.emit()
+	assert_true(get_tree().paused)
+	assert_false(hud.is_tactical_map_visible(), "Opening Pause must close tactical map.")
+	assert_true(map_btn.disabled, "MapButton must be disabled while paused.")
+	hud.resume_requested.emit()
+	assert_false(get_tree().paused)
+	assert_false(map_btn.disabled, "MapButton must re-enable after resuming.")
+
+	# Low HP fill style must actually turn red (not muddy brown multiply)
+	hud.set_health_status(10.0, 100.0, "")
+	var fill_sb: StyleBoxFlat = hud.get_health_bar().get_theme_stylebox("fill") as StyleBoxFlat
+	assert_not_null(fill_sb)
+	assert_gt(fill_sb.bg_color.r, 0.8, "Low HP bar fill must be bright red, got %s." % str(fill_sb.bg_color))
+	assert_lt(fill_sb.bg_color.g, 0.4, "Low HP bar fill green must be low, got %s." % str(fill_sb.bg_color))
 

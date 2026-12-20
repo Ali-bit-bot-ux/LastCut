@@ -170,9 +170,9 @@ func _draw_chapter1_blueprint(min_b: Vector2, max_b: Vector2, rect: Rect2) -> vo
 	_draw_world_box(-9.1, -0.6, -5.9, 5.6, min_b, max_b, rect, CONTAINER_COLOR, WALL_COLOR * Color(1, 1, 1, 0.45), 1.0)
 	_draw_world_box(-4.4, -2.7, 0.4, -0.3, min_b, max_b, rect, CONTAINER_COLOR, WALL_COLOR * Color(1, 1, 1, 0.45), 1.0)
 	_draw_world_box(10.5, 0.5, 13.5, 5.9, min_b, max_b, rect, CONTAINER_COLOR, WALL_COLOR * Color(1, 1, 1, 0.45), 1.0)
-	# Stair ramps
-	_draw_world_box(-14.5, -9.0, -11.5, 0.6, min_b, max_b, rect, Color(0.45, 0.72, 0.95, 0.22), DECK_OUTLINE, 1.0)
-	_draw_world_box(5.0, -9.0, 8.0, 0.6, min_b, max_b, rect, Color(0.45, 0.72, 0.95, 0.22), DECK_OUTLINE, 1.0)
+	# Stair ramps (CSGPolygon3D extrudes along local -Z -> [-16, -13] and [3.5, 6.5])
+	_draw_world_box(-16.0, -9.0, -13.0, 0.6, min_b, max_b, rect, Color(0.45, 0.72, 0.95, 0.22), DECK_OUTLINE, 1.0)
+	_draw_world_box(3.5, -9.0, 6.5, 0.6, min_b, max_b, rect, Color(0.45, 0.72, 0.95, 0.22), DECK_OUTLINE, 1.0)
 	# Zone labels
 	if font != null:
 		draw_string(font, _world_to_canvas(Vector3(-12.5, 0.0, -18.5), min_b, max_b, rect), "ОФИС (2 ЭТ.)", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, DECK_OUTLINE)

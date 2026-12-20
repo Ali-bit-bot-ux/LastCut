@@ -44,6 +44,15 @@ func _disable_target(node: Node) -> void:
 		(node as SecurityCameraProp).set_powered(false)
 	elif node is Light3D:
 		(node as Light3D).visible = false
+	elif node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.material_override is StandardMaterial3D:
+			var dup: StandardMaterial3D = (mi.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+			dup.emission_enabled = false
+			dup.albedo_color = Color(0.18, 0.14, 0.14, 1.0)
+			mi.material_override = dup
+		else:
+			mi.visible = false
 	elif node is Node3D:
 		(node as Node3D).visible = false
 

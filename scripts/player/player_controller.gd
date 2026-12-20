@@ -255,9 +255,13 @@ func trigger_muzzle_flash_light(duration: float = 0.05) -> void:
 
 
 func apply_screen_shake(intensity: float, duration: float = 0.22) -> void:
-	_shake_intensity = maxf(_shake_intensity if _shake_time_left > 0.0 else 0.0, intensity)
-	_shake_duration = maxf(duration, 0.05)
-	_shake_time_left = maxf(_shake_time_left, _shake_duration)
+	var current_amp: float = 0.0
+	if _shake_time_left > 0.0 and _shake_duration > 0.001:
+		current_amp = _shake_intensity * (_shake_time_left / _shake_duration)
+	var next_dur: float = maxf(duration, 0.05)
+	_shake_intensity = maxf(current_amp, intensity)
+	_shake_duration = maxf(_shake_time_left, next_dur)
+	_shake_time_left = _shake_duration
 
 
 func get_camera_mount_offset() -> Vector3:

@@ -14,7 +14,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	var audio: AudioManager = AudioManager.get_existing(get_tree())
 	if audio != null:
 		audio.stop_rain_ambience()
 	super._exit_tree()

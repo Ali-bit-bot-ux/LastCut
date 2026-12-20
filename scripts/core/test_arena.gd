@@ -52,6 +52,8 @@ func _ready() -> void:
 	_hud.fire_requested.connect(_on_fire_requested)
 	_hud.reload_requested.connect(_on_reload_requested)
 	_hud.melee_requested.connect(_on_melee_requested)
+	_hud.jump_requested.connect(_on_jump_requested)
+	_hud.crouch_requested.connect(_on_crouch_requested)
 	_hud.restart_requested.connect(_on_restart_requested)
 	_hud.pause_requested.connect(_on_pause_requested)
 	_hud.resume_requested.connect(_on_resume_requested)
@@ -92,6 +94,7 @@ func _ready() -> void:
 			op.bleedout_expired.connect(_on_operative_bleedout_expired)
 			op.damage_taken.connect(_on_operative_damage_taken)
 			op.footstep_triggered.connect(_on_operative_footstep)
+			op.landed.connect(_on_operative_landed)
 			var cc: CombatController = op.get_combat()
 			if cc != null:
 				cc.weapon_fired.connect(_on_operative_weapon_fired)
@@ -181,6 +184,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed(InputActions.MELEE_ATTACK):
 		_on_melee_requested()
+		return
+
+	if event.is_action_pressed(InputActions.JUMP):
+		_on_jump_requested()
+		return
+
+	if event.is_action_pressed(InputActions.CROUCH):
+		_on_crouch_requested()
 		return
 
 	if _switcher.is_transitioning() or _mission_ended:
@@ -398,6 +409,22 @@ func _on_melee_requested() -> void:
 		active_char.try_melee_attack()
 
 
+func _on_jump_requested() -> void:
+	if _switcher.is_transitioning() or _mission_ended:
+		return
+	var active_char: PlayerCharacter = _switcher.get_active_character()
+	if active_char != null:
+		active_char.try_jump()
+
+
+func _on_crouch_requested() -> void:
+	if _switcher.is_transitioning() or _mission_ended:
+		return
+	var active_char: PlayerCharacter = _switcher.get_active_character()
+	if active_char != null:
+		active_char.toggle_crouch()
+
+
 func _on_restart_requested() -> void:
 	if get_tree() != null:
 		get_tree().paused = false
@@ -564,7 +591,17 @@ func _on_operative_footstep(character: PlayerCharacter, _noise_level: float) -> 
 	var is_dan: bool = character != null and character.get_character_id() == &"dan"
 	var sfx_id: StringName = AudioManager.SFX_FOOTSTEP_DAN if is_dan else AudioManager.SFX_FOOTSTEP_VICTOR
 	var vol_db: float = -7.0 if is_dan else -14.0
+	if character != null and character.is_crouching():
+		vol_db -= 8.0
 	audio.play_sfx(sfx_id, vol_db, randf_range(0.94, 1.06))
+
+
+func _on_operative_landed(character: PlayerCharacter, impact_speed: float) -> void:
+	var audio: AudioManager = AudioManager.get_instance(get_tree())
+	if audio != null:
+		audio.play_sfx(AudioManager.SFX_LAND, -9.0)
+	if character != null and impact_speed > 4.5:
+		NoiseSystem.emit_noise(get_tree(), character.global_position, 5.5, character)
 
 
 func _on_operative_damage_taken(character: PlayerCharacter, _amount: float, _current_hp: float, _max_hp: float) -> void:
@@ -587,6 +624,7 @@ func _refresh_active_hud_stats(active_char: PlayerCharacter) -> void:
 	if cc != null:
 		_hud.set_ammo_status(cc.get_mag_ammo(), cc.mag_capacity, cc.get_reserve_ammo(), cc.is_reloading())
 		_hud.set_melee_highlighted(cc.find_melee_target() != null)
+	_hud.set_crouch_active(active_char.is_crouching())
 
 
 func _on_operative_downed(character: PlayerCharacter) -> void:

@@ -1,6 +1,15 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 5 завершён (ветка `feature/milestone-5-polish-feel-hud-audio` -> `main`)
+## Текущий статус: Milestone 5.5 завершён (ветка `feature/milestone-5-5-polish-stealth-viewmodel` -> `main`)
+
+### Milestone 5.5 (Подписи карты, Присед, Прыжок, WeaponViewModel и Цветной «Холодный расчёт»)
+- [x] Шаг 37: Ветка `feature/milestone-5-5-polish-stealth-viewmodel`, обновление `SPEC.md`/`PLAN.md`/`PROGRESS.md` (FR-24: прозрачные кремовые подписи `#e6dcc8` с обводкой на карте уже в `be9dd65`)
+- [x] Шаг 38: Приседание для стелса (`Ctrl`/`C` + кнопка) и прыжок (`Space` + кнопка) с шумом/звуком приземления (77/77 passed, 0 ошибок)
+- [x] Шаг 39: Вид оружия от первого лица (`WeaponViewModel`) со слотом `.glb`, sway, отдачей и перезарядкой (79/79 passed, 0 ошибок)
+- [x] Шаг 40: Цветная подсветка поверх ЧБ в «Холодном расчёте» Виктора (`Layer 20` `SubViewport`) (80/80 passed, 0 ошибок)
+- [x] Шаг 41: Независимое ревью M5.5 (`CHANGES_REQUESTED` -> исправлены 1 MAJOR + ключевые MINOR), финальная проверка (80/80 passed, 0 ошибок), merge в `main` и push в GitHub
+
+### Milestone 5 завершён (ветка `feature/milestone-5-polish-feel-hud-audio` -> `main`)
 
 ### Milestone 5 (Полировка атмосферы, Game Feel, Фонарики охраны, Релизный HUD и Аудио)
 - [x] Шаг 30: Ветка `feature/milestone-5-polish-feel-hud-audio`, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 90.0`
@@ -77,6 +86,11 @@
 - Шаг 28 проверен: `--import`, `--script res://tests/run_tests.gd` (**63/63 passed**, 0 ошибок и 0 предупреждений) и `--quit-after 5` (exit 0).
   - Исправлен баг отложенного запекания `CSGCombiner3D` в `TestArena._setup_navigation()`: ожидание `process_frame` + `physics_frame`, до 6 попыток до `get_polygon_count() > 0`, флаг `is_navigation_ready()` и сигнал `navigation_baked()`. Это устраняет гонку инициализации NavMesh как в тестах, так и на медленных Android-устройствах.
   - Создана двухэтажная сцена `scenes/chapter_1_pier4.tscn` (`Chapter1Pier4`) со 100% PBR-материалами, пологими рампами `StairWest`/`StairEast`, 3 охранниками, ACES/туманом/тёплым светом/`NightRain` и 5 сюжетными триггерами `RadioDialogueManager`.
+- Шаг 41 (независимое ревью M5.5 + исправления):
+  - **MAJOR (`cold_calculation_ability.gd`):** подключение к `GuardAI.neutralized`, чтобы сразу удалять красный `ColdCalcColorProxy` и восстанавливать исходный `material_overlay` у вырубленного охранника во время активного «Холодного расчёта».
+  - **MINOR:** добавлен `_exit_tree()` для очистки `_reload_tween` в `WeaponViewModel` и `_crouch_tween` в `PlayerCharacter`, проверка `_can_stand_up()` в `_on_health_downed()`, ранний выход при неизменном состоянии в `GameHUD.set_crouch_active()`, усилены тесты нейтрализации в «Холодном расчёте» и прыжка под низким потолком.
+  - Защита Art Pass подтверждена по `git diff --name-only main...HEAD`: 0 изменений в `resources/materials/`, `assets/textures/`, `scenes/test_arena.tscn` и `scenes/electric_panel.tscn`.
+  - Финальная проверка: `--import`, `run_tests.gd` (**80/80 passed**, 0 ошибок), `--quit-after 5` (exit 0).
 - Шаг 36 (независимое ревью M5 + исправления):
   - **MAJOR (`chapter_1_pier4.tscn` + `electric_panel_interactable.gd`):** заземлены 4 светильника (`EntranceFixture` с перемычкой-линтелем над проёмом, `HangarPendant` на `PillarSW`, `OfficeFixture` в `WallNorth` и `OfficeLamp` на `y = 7.2`, `SecurityBeaconFixture` на `ContainerCenter`), `SecurityBeaconFixture/Bulb` привязан к `ElectricPanel.linked_nodes` (отключает эмиссию при обесточивании).
   - **MAJOR (`test_arena.gd` + `game_hud.gd`):** при открытой тактической карте курсор мыши освобождается (`MOUSE_MODE_VISIBLE`) и ввод заблокирован; пауза/экран финала автоматически закрывают карту и выключают `MapButton`.

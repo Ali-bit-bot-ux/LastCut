@@ -69,3 +69,11 @@
 - [x] Шаг 34: Процедурный `AudioManager` (autoload) и подключение игровых звуковых триггеров
 - [x] Шаг 35: Плотный косой дождь и заземлённые фонарные столбы/плафоны `LightFixtures` в `chapter_1_pier4.tscn`
 - [x] Шаг 36: Независимое ревью M5, финальная проверка, merge в `main` и push в GitHub
+
+### Milestone 5.5 (Присед, прыжок, WeaponViewModel, цветной «Холодный расчёт» и подписи карты)
+- Архитектура: прозрачные подписи с обводкой на `TacticalMapOverlay` (готово в `be9dd65`); `CROUCH` (`Ctrl`/`C`) и `JUMP` (`Space`) с дублированным `CapsuleShape3D`, проверкой потолка, снижением шума/заметности и звуком/шумом приземления `SFX_LAND`; `WeaponViewModel` на `CameraMount` со слотом `ModelSlot`, глушителем Виктора / массивным пистолетом Дэна, sway, отдачей, вспышкой и анимацией перезарядки; Layer-20 `SubViewport` цветной пасс поверх ЧБ в `ColdCalculationAbility` (при `UPDATE_DISABLED` в простое и исключении Layer 20 в `SharedCamera`).
+- [x] Шаг 37: Ветка `feature/milestone-5-5-polish-stealth-viewmodel` и обновление `SPEC.md`, `PLAN.md`, `PROGRESS.md` (FR-24 готово в `be9dd65`)
+- [x] Шаг 38: Приседание для стелса (`Ctrl`/`C` + кнопка) и прыжок (`Space` + кнопка) с шумом/звуком приземления
+- [x] Шаг 39: Вид оружия от первого лица (`WeaponViewModel`) со слотом `.glb`, sway, отдачей и перезарядкой
+- [x] Шаг 40: Цветная подсветка поверх ЧБ в «Холодном расчёте» Виктора (`Layer 20` `SubViewport`)
+- [x] Шаг 41: Независимое ревью M5.5, финальная проверка, merge в `main` и push в GitHub

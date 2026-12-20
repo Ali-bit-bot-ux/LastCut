@@ -82,6 +82,8 @@ func cancel_reload() -> void:
 		return
 	_is_reloading = false
 	_reload_timer = 0.0
+	if _owner_char != null and _owner_char.get_weapon_viewmodel() != null:
+		_owner_char.get_weapon_viewmodel().cancel_reload_animation()
 	emit_ammo_state()
 
 
@@ -92,6 +94,8 @@ func try_reload() -> bool:
 		return false
 	_is_reloading = true
 	_reload_timer = maxf(reload_duration, 0.05)
+	if _owner_char.get_weapon_viewmodel() != null:
+		_owner_char.get_weapon_viewmodel().play_reload_animation(_reload_timer)
 	reload_started.emit(_reload_timer)
 	var audio: AudioManager = AudioManager.get_instance(_owner_char.get_tree())
 	if audio != null:
@@ -173,6 +177,8 @@ func try_fire() -> bool:
 	var kick_pitch: float = lerpf(2.8, 1.35, clampf(aim_stab, 0.0, 1.0))
 	_owner_char.apply_recoil_kick(kick_pitch, randf_range(-0.45, 0.45))
 	_owner_char.trigger_muzzle_flash_light(0.05)
+	if _owner_char.get_weapon_viewmodel() != null:
+		_owner_char.get_weapon_viewmodel().play_fire_kick(lerpf(1.35, 0.85, clampf(aim_stab, 0.0, 1.0)))
 
 	var fire_audio: AudioManager = AudioManager.get_instance(_owner_char.get_tree())
 	if fire_audio != null:

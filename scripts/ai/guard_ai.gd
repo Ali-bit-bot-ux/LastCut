@@ -427,7 +427,7 @@ func _has_clear_shot_to(op: PlayerCharacter) -> bool:
 	if _vision_ray == null or op == null or not is_instance_valid(op):
 		return false
 	var origin: Vector3 = _vision_ray.global_position
-	var target_pt: Vector3 = op.global_position + Vector3(0.0, 1.25, 0.0)
+	var target_pt: Vector3 = op.global_position + Vector3(0.0, op.get_eye_height() - 0.1, 0.0)
 	if origin.distance_to(target_pt) > max_combat_sight_range:
 		return false
 	_vision_ray.target_position = _vision_ray.to_local(target_pt)
@@ -558,10 +558,11 @@ func _find_visible_operative(max_range: float, half_angle_deg: float, ignored_no
 		var op: PlayerCharacter = node as PlayerCharacter
 		if op.is_downed() or op.is_dead():
 			continue
-		var target_eye: Vector3 = op.global_position + Vector3(0.0, 1.35, 0.0)
+		var target_eye: Vector3 = op.global_position + Vector3(0.0, op.get_eye_height(), 0.0)
 		var to_target: Vector3 = target_eye - eye_origin
 		var dist: float = to_target.length()
-		if dist > max_range or dist < 0.001:
+		var effective_range: float = max_range * op.get_visibility_range_multiplier()
+		if dist > effective_range or dist < 0.001:
 			continue
 
 		var flat_dir: Vector3 = Vector3(to_target.x, 0.0, to_target.z)

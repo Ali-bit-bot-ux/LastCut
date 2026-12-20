@@ -26,6 +26,7 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _objective_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/ObjectiveLabel") as Label
 @onready var _feedback_label: Label = $RootControl/FeedbackLabel as Label
 @onready var _crosshair_label: Label = get_node_or_null("RootControl/CrosshairLabel") as Label
+@onready var _damage_vignette: ColorRect = get_node_or_null("RootControl/DamageVignette") as ColorRect
 @onready var _radio_panel: PanelContainer = get_node_or_null("RootControl/RadioPanel") as PanelContainer
 @onready var _radio_speaker_label: Label = get_node_or_null("RootControl/RadioPanel/Margin/HBox/RadioSpeakerLabel") as Label
 @onready var _radio_text_label: Label = get_node_or_null("RootControl/RadioPanel/Margin/HBox/RadioTextLabel") as Label
@@ -63,6 +64,11 @@ var _bound_ability: CharacterAbility = null
 var _bound_radio: RadioDialogueManager = null
 var _feedback_tween: Tween = null
 var _crosshair_tween: Tween = null
+var _vignette_flash: float = 0.0
+var _vignette_low_hp_ratio: float = 1.0
+var _vignette_downed: bool = false
+var _vignette_pulse_time: float = 0.0
+var _vignette_intensity: float = 0.0
 
 
 func _ready() -> void:
@@ -115,6 +121,54 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _pause_menu_visible and event.is_action_pressed(InputActions.RELEASE_MOUSE):
 		resume_requested.emit()
 		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if _vignette_flash > 0.0:
+		_vignette_flash = maxf(_vignette_flash - delta * 2.1, 0.0)
+	var base_pulse: float = 0.0
+	if _vignette_downed:
+		_vignette_pulse_time += delta * 5.2
+		base_pulse = 0.45 + 0.25 * (0.5 + 0.5 * sin(_vignette_pulse_time))
+	elif _vignette_low_hp_ratio < 0.35:
+		_vignette_pulse_time += delta * 3.8
+		var urgency: float = clampf((0.35 - _vignette_low_hp_ratio) / 0.35, 0.0, 1.0)
+		base_pulse = (0.18 + 0.22 * (0.5 + 0.5 * sin(_vignette_pulse_time))) * (0.5 + 0.5 * urgency)
+	else:
+		_vignette_pulse_time = 0.0
+	var target_intensity: float = maxf(_vignette_flash, base_pulse)
+	if absf(target_intensity - _vignette_intensity) > 0.001:
+		_vignette_intensity = target_intensity
+		_apply_vignette_shader(_vignette_intensity)
+
+
+func trigger_damage_vignette(strength: float = 0.85) -> void:
+	_vignette_flash = maxf(_vignette_flash, clampf(strength, 0.0, 1.0))
+	_vignette_intensity = maxf(_vignette_intensity, _vignette_flash)
+	_apply_vignette_shader(_vignette_intensity)
+
+
+func set_low_health_state(hp_ratio: float, is_downed: bool) -> void:
+	_vignette_low_hp_ratio = clampf(hp_ratio, 0.0, 1.0)
+	_vignette_downed = is_downed
+	if _vignette_downed:
+		_vignette_intensity = maxf(_vignette_intensity, 0.45)
+		_apply_vignette_shader(_vignette_intensity)
+	elif _vignette_low_hp_ratio >= 0.35 and _vignette_flash <= 0.001:
+		_vignette_intensity = 0.0
+		_apply_vignette_shader(0.0)
+
+
+func get_damage_vignette_intensity() -> float:
+	return _vignette_intensity
+
+
+func _apply_vignette_shader(value: float) -> void:
+	if _damage_vignette == null:
+		return
+	var mat: ShaderMaterial = _damage_vignette.material as ShaderMaterial
+	if mat != null:
+		mat.set_shader_parameter("intensity", clampf(value, 0.0, 1.0))
 
 
 func _exit_tree() -> void:

@@ -59,6 +59,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 
 [node name="CameraMount" type="Marker3D" parent="HeadPivot"]
 
+[node name="MuzzleFlashLight" type="OmniLight3D" parent="HeadPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.14, -0.55)
+visible = false
+light_color = Color(1, 0.82, 0.45, 1)
+light_energy = 3.8
+shadow_enabled = false
+omni_range = 6.5
+
 [node name="InteractionRay" type="RayCast3D" parent="HeadPivot"]
 target_position = Vector3(0, 0, -2.6)
 enabled = true

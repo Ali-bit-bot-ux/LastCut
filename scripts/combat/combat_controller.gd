@@ -166,6 +166,11 @@ func try_fire() -> bool:
 		var spark_color: Color = Color(1.0, 0.25, 0.18, 0.95) if hit_guard else Color(1.0, 0.88, 0.45, 0.92)
 		_spawn_flash_sphere(hit_pos, 0.09 if hit_guard else 0.065, spark_color, 0.14)
 
+	var aim_stab: float = _owner_char.profile.aim_stability if _owner_char.profile != null else 0.75
+	var kick_pitch: float = lerpf(2.8, 1.35, clampf(aim_stab, 0.0, 1.0))
+	_owner_char.apply_recoil_kick(kick_pitch, randf_range(-0.45, 0.45))
+	_owner_char.trigger_muzzle_flash_light(0.05)
+
 	NoiseSystem.emit_noise(_owner_char.get_tree(), origin, gunshot_noise_radius, _owner_char)
 	weapon_fired.emit(hit_target, hit_pos, spread_deg)
 	return true
@@ -233,11 +238,13 @@ func try_melee() -> bool:
 	if is_behind and guard.get_state() != GuardAI.State.ALERT:
 		var remaining_hp: float = guard.get_health().get_current_health() if guard.get_health() != null else 100.0
 		guard.neutralize_silently(_owner_char)
+		_owner_char.apply_screen_shake(0.55, 0.18)
 		melee_performed.emit(guard, true, remaining_hp)
 		return true
 
 	var dmg: float = _owner_char.profile.melee_damage if _owner_char.profile != null else 25.0
 	var applied: float = guard.take_damage(dmg, _owner_char, true)
+	_owner_char.apply_screen_shake(0.55, 0.18)
 	melee_performed.emit(guard, false, applied)
 	return true
 

@@ -89,6 +89,7 @@ func _ready() -> void:
 			op.downed_entered.connect(_on_operative_downed)
 			op.revived_completed.connect(_on_operative_revived)
 			op.bleedout_expired.connect(_on_operative_bleedout_expired)
+			op.damage_taken.connect(_on_operative_damage_taken)
 			var cc: CombatController = op.get_combat()
 			if cc != null:
 				cc.weapon_fired.connect(_on_operative_weapon_fired)
@@ -405,8 +406,10 @@ func _on_interaction_denied(_character: PlayerCharacter, reason: String) -> void
 	_hud.show_feedback(reason, 2.0)
 
 
-func _on_jammed_door_opened(_character: PlayerCharacter) -> void:
+func _on_jammed_door_opened(character: PlayerCharacter) -> void:
 	_hud.show_feedback("Дверь открыта — проход в хранилище свободен", 2.0)
+	if character != null:
+		character.apply_screen_shake(0.85, 0.28)
 	_nav_bake_generation += 1
 	_navigation_ready = false
 	_setup_navigation.call_deferred()
@@ -421,11 +424,13 @@ func _on_objective_secured(character: PlayerCharacter) -> void:
 	_hud.show_feedback("Целевой кейс забран (%s)! Выход открыт!" % op_name, 3.0)
 
 
-func _on_bonus_loot_secured(_character: PlayerCharacter, amount: int, was_loud: bool) -> void:
+func _on_bonus_loot_secured(character: PlayerCharacter, amount: int, was_loud: bool) -> void:
 	_bonus_secured = true
 	_bonus_value = amount
 	if was_loud:
 		_went_loud = true
+		if character != null:
+			character.apply_screen_shake(0.75, 0.24)
 		_hud.show_feedback("Сейф выломан шумно! +$%d (ОХРАНА СЛЫШИТ!)" % amount, 3.0)
 	else:
 		_hud.show_feedback("Сейф вскрыт тихо! +$%d" % amount, 2.5)
@@ -467,6 +472,11 @@ func _on_operative_dry_fire() -> void:
 		_hud.show_feedback("Магазин пуст! Нажмите [R] для перезарядки", 1.5)
 
 
+func _on_operative_damage_taken(character: PlayerCharacter, _amount: float, _current_hp: float, _max_hp: float) -> void:
+	if _hud != null and _switcher != null and character == _switcher.get_active_character():
+		_hud.trigger_damage_vignette(0.85)
+
+
 func _refresh_active_hud_stats(active_char: PlayerCharacter) -> void:
 	var hc: HealthComponent = active_char.get_health()
 	if hc != null:
@@ -476,6 +486,7 @@ func _refresh_active_hud_stats(active_char: PlayerCharacter) -> void:
 				var ally_name: String = op.profile.display_name if op.profile != null else "Напарник"
 				ally_text = "%s РАНЕН (%d с)" % [ally_name, ceili(maxf(op.get_bleedout_remaining(), 0.0))]
 		_hud.set_health_status(hc.get_current_health(), hc.get_max_health(), ally_text)
+		_hud.set_low_health_state(hc.get_current_health() / maxf(hc.get_max_health(), 1.0), active_char.is_downed())
 
 	var cc: CombatController = active_char.get_combat()
 	if cc != null:

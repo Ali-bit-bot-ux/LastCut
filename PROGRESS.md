@@ -4,7 +4,7 @@
 
 ### Milestone 5 (Полировка атмосферы, Game Feel, Фонарики охраны, Релизный HUD и Аудио)
 - [x] Шаг 30: Ветка `feature/milestone-5-polish-feel-hud-audio`, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 90.0`
-- [ ] Шаг 31: Фонарики охранников (`SpotLight3D`) и минималистичный `StateIndicator`
+- [x] Шаг 31: Фонарики охранников (`SpotLight3D`) и минималистичный `StateIndicator` (65/65 passed, 0 ошибок)
 - [ ] Шаг 32: FPS Game Feel (headbob, tilt, recoil, `MuzzleFlashLight`, screen shake) и виньетка урона/низкого HP
 - [ ] Шаг 33: Релизный нуарный HUD, скрытие ПК-хоткеев на Android и 2D-план склада `TacticalMapOverlay` (`M`)
 - [ ] Шаг 34: Процедурный `AudioManager` (autoload) и игровые звуковые триггеры

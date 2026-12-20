@@ -38,12 +38,14 @@ signal shot_fired(target: PlayerCharacter, hit: bool, damage: float)
 @export var shot_damage: float = 18.0
 @export var shot_spread_deg: float = 4.0
 @export var combat_enabled: bool = true
+@export var show_patrol_indicator: bool = false
 @export var patrol_waypoint_paths: Array[NodePath] = []
 
 @onready var _visual_root: Node3D = $VisualRoot as Node3D
 @onready var _collision_shape: CollisionShape3D = get_node_or_null("CollisionShape3D") as CollisionShape3D
 @onready var _nav_agent: NavigationAgent3D = $NavigationAgent3D as NavigationAgent3D
 @onready var _vision_ray: RayCast3D = $VisionRay as RayCast3D
+@onready var _flashlight: SpotLight3D = get_node_or_null("Flashlight") as SpotLight3D
 @onready var _state_indicator: Node3D = get_node_or_null("StateIndicator") as Node3D
 @onready var _beacon_mesh: MeshInstance3D = get_node_or_null("StateIndicator/BeaconMesh") as MeshInstance3D
 @onready var _suspicion_bar_bg: MeshInstance3D = get_node_or_null("StateIndicator/SuspicionBarBg") as MeshInstance3D
@@ -200,6 +202,14 @@ func get_suspicion() -> float:
 
 func get_visual_root() -> Node3D:
 	return _visual_root
+
+
+func get_flashlight() -> SpotLight3D:
+	return _flashlight
+
+
+func is_indicator_visible() -> bool:
+	return _state_indicator != null and _state_indicator.visible
 
 
 func get_distraction_source() -> Node3D:
@@ -509,6 +519,8 @@ func _on_health_depleted() -> void:
 		_collision_shape.disabled = true
 	if _vision_ray != null:
 		_vision_ray.enabled = false
+	if _flashlight != null:
+		_flashlight.visible = false
 	if _state_indicator != null:
 		_state_indicator.visible = false
 	if _visual_root != null:
@@ -658,6 +670,13 @@ func _apply_indicator_visuals() -> void:
 			mat.albedo_color = color
 			_indicator_materials[_state] = mat
 		_beacon_mesh.material_override = mat
+	if _state_indicator != null:
+		var is_active_alert_state: bool = (
+			_state == State.SUSPICIOUS
+			or _state == State.DISTRACTED
+			or _state == State.ALERT
+		)
+		_state_indicator.visible = is_active_alert_state or (show_patrol_indicator and _state == State.PATROL)
 	_update_suspicion_bar()
 
 

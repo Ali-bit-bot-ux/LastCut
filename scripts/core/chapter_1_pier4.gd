@@ -1,16 +1,122 @@
 class_name Chapter1Pier4
 extends TestArena
 
+const PLANNING_OVERLAY_SCENE_PATH: String = "res://scenes/heist_planning_overlay.tscn"
+
+@export var skip_planning_in_headless: bool = true
+
 var _bluff_connected: bool = false
+var _planning_overlay: HeistPlanningOverlay = null
+var _planning_active: bool = false
+var _suppress_next_generic_bluff_dialogue: bool = false
 
 
 func _ready() -> void:
 	super._ready()
 	_connect_bluff_dialogue_trigger()
-	_trigger_mission_start_dialogue()
 	var audio: AudioManager = AudioManager.get_instance(get_tree())
 	if audio != null:
 		audio.start_rain_ambience(-16.0)
+	if _is_headless and skip_planning_in_headless:
+		_trigger_mission_start_dialogue()
+	else:
+		open_planning_phase()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _planning_active:
+		return
+	super._unhandled_input(event)
+
+
+func get_tactical_points() -> Array[Dictionary]:
+	return [
+		{
+			"id": &"hangar_entrance",
+			"label": "Вход в ангар",
+			"position": Vector3(3.5, 0.0, 6.8),
+			"bluff_recommended": false,
+		},
+		{
+			"id": &"vault_door",
+			"label": "Дверь хранилища",
+			"position": Vector3(11.65, 0.0, -7.8),
+			"bluff_recommended": false,
+		},
+		{
+			"id": &"stairs_2f",
+			"label": "Лестница на 2-й этаж",
+			"position": Vector3(-14.5, 0.0, 2.2),
+			"bluff_recommended": false,
+		},
+		{
+			"id": &"patrol_bluff",
+			"label": "Патруль (Блеф)",
+			"position": Vector3(5.8, 0.0, 1.8),
+			"bluff_recommended": true,
+		},
+	]
+
+
+func is_planning_active() -> bool:
+	return _planning_active
+
+
+func get_planning_overlay() -> HeistPlanningOverlay:
+	return _planning_overlay
+
+
+func open_planning_phase() -> void:
+	if _planning_overlay == null or not is_instance_valid(_planning_overlay):
+		var scene: PackedScene = load(PLANNING_OVERLAY_SCENE_PATH) as PackedScene
+		if scene == null:
+			_trigger_mission_start_dialogue()
+			return
+		_planning_overlay = scene.instantiate() as HeistPlanningOverlay
+		add_child(_planning_overlay)
+		_planning_overlay.plan_confirmed.connect(_on_heist_plan_confirmed)
+
+	_planning_active = true
+	var bounds: Array[Vector2] = get_tactical_map_bounds()
+	var map_data: Dictionary = {
+		"bounds_min": bounds[0],
+		"bounds_max": bounds[1],
+		"is_chapter_1": true,
+		"victor_pos": _operative_one.global_position if _operative_one != null else Vector3.ZERO,
+		"dan_pos": _operative_two.global_position if _operative_two != null else Vector3.ZERO,
+		"target_pos": _target_case.global_position if _target_case != null else Vector3.ZERO,
+		"safe_pos": _bonus_safe.global_position if _bonus_safe != null else Vector3.ZERO,
+		"extraction_pos": _extraction_zone.global_position if _extraction_zone != null else Vector3.ZERO,
+	}
+	_planning_overlay.configure_points(get_tactical_points(), map_data)
+	_planning_overlay.open()
+	if _hud != null:
+		_hud.set_controls_locked(true)
+	if get_tree() != null:
+		get_tree().paused = true
+	if not _is_headless:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _on_heist_plan_confirmed(plan: HeistPlanData) -> void:
+	_planning_active = false
+	if _planning_overlay != null and is_instance_valid(_planning_overlay):
+		_planning_overlay.close()
+	if get_tree() != null:
+		get_tree().paused = false
+	if _hud != null:
+		_hud.set_controls_locked(false)
+	apply_heist_plan(plan)
+	if not _is_headless and (_hud == null or not _hud.is_touch_hud_enabled()):
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	if not _navigation_ready:
+		_setup_navigation.call_deferred()
+	_trigger_mission_start_dialogue()
+
+
+func _on_partner_auto_bluff_triggered(character: PlayerCharacter, guard: GuardAI) -> void:
+	_suppress_next_generic_bluff_dialogue = true
+	super._on_partner_auto_bluff_triggered(character, guard)
 
 
 func _exit_tree() -> void:
@@ -57,6 +163,10 @@ func _trigger_mission_start_dialogue() -> void:
 
 func _on_dan_bluff_state_changed(is_active: bool, _status_text: String) -> void:
 	if not is_active or _mission_ended or _radio_manager == null:
+		return
+	if _suppress_next_generic_bluff_dialogue:
+		_suppress_next_generic_bluff_dialogue = false
+		_radio_manager.trigger_once(&"first_bluff", [])
 		return
 	var lines: Array[Dictionary] = [
 		{

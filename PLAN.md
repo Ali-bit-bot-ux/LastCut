@@ -90,5 +90,5 @@
 - Архитектура: ресурс `HeistPlanData` (`res://scripts/core/heist_plan_data.gd`), модификаторы снаряжения в `CombatController.apply_loadout_modifiers()`, состояния `MOVE_TO_POINT` и `AUTO_BLUFF` (+ сигналы `tactical_point_reached` / `auto_bluff_triggered`) в `PartnerAI`, интерактивная бумажная карта `PlanningMapCanvas` (`res://scripts/ui/planning_map_canvas.gd`), оверлей планирования `HeistPlanningOverlay` (`res://scenes/heist_planning_overlay.tscn`, `layer = 20`, `process_mode = 3`) и интеграция в `TestArena` / `Chapter1Pier4` (`skip_planning_in_headless = true`).
 - [x] Шаг 47: Ветка `feature/milestone-7-heist-planning`, обновление `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md` и `WATCHDOG_TIMEOUT_SEC = 140.0`
 - [x] Шаг 48: Ресурс `HeistPlanData`, модификаторы снаряжения и выполнение `MOVE_TO_POINT` / `AUTO_BLUFF` в `PartnerAI` + TDD-тесты
-- [ ] Шаг 49: `PlanningMapCanvas`, `HeistPlanningOverlay` и интеграция в `TestArena` / `Chapter1Pier4` + TDD-тесты
+- [x] Шаг 49: `PlanningMapCanvas`, `HeistPlanningOverlay` и интеграция в `TestArena` / `Chapter1Pier4` + TDD-тесты
 - [ ] Шаг 50: Независимое ревью M7, правки, финальная проверка, merge в `main` и push в GitHub

@@ -1,0 +1,223 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/heist_planning_overlay.gd" id="1_overlay"]
+[ext_resource type="Script" path="res://scripts/ui/planning_map_canvas.gd" id="2_canvas"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/pier4_map_paper.jpeg" id="3_paper"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_planning_panel"]
+bg_color = Color(0.09, 0.08, 0.07, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.66, 0.51, 0.31, 0.9)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_start_btn"]
+bg_color = Color(0.68, 0.44, 0.16, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.95, 0.78, 0.42, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="HeistPlanningOverlay" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+script = ExtResource("1_overlay")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.03, 0.04, 0.84)
+
+[node name="Panel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -520.0
+offset_top = -290.0
+offset_right = 520.0
+offset_bottom = 290.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_planning_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="HBox" type="HBoxContainer" parent="Root/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="PlanningMapCanvas" type="Control" parent="Root/Panel/Margin/HBox"]
+custom_minimum_size = Vector2(520, 520)
+layout_mode = 2
+size_flags_vertical = 4
+script = ExtResource("2_canvas")
+
+[node name="MapPaperTexture" type="TextureRect" parent="Root/Panel/Margin/HBox/PlanningMapCanvas"]
+show_behind_parent = true
+layout_mode = 0
+offset_right = 510.0
+offset_bottom = 510.0
+mouse_filter = 2
+texture = ExtResource("3_paper")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RightColumn" type="VBoxContainer" parent="Root/Panel/Margin/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.84, 0.62, 1)
+theme_override_font_sizes/font_size = 21
+text = "ПЛАНИРОВАНИЕ — ПРИЧАЛ №4"
+
+[node name="SubtitleLabel" type="Label" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.72, 0.64, 0.9)
+theme_override_font_sizes/font_size = 12
+text = "Выберите оперативника, маршрут напарника на карте и снаряжение."
+autowrap_mode = 2
+
+[node name="StarterHeaderLabel" type="Label" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.86, 0.76, 1)
+theme_override_font_sizes/font_size = 14
+text = "Стартовый персонаж"
+
+[node name="StarterRow" type="HBoxContainer" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="VictorButton" type="Button" parent="Root/Panel/Margin/HBox/RightColumn/StarterRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Виктор (стелс)"
+
+[node name="DanButton" type="Button" parent="Root/Panel/Margin/HBox/RightColumn/StarterRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Дэн (силовой)"
+
+[node name="PartnerHeaderLabel" type="Label" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.86, 0.76, 1)
+theme_override_font_sizes/font_size = 14
+text = "Инструкция напарнику (Дэн)"
+
+[node name="InstructionRow" type="HBoxContainer" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FollowButton" type="Button" parent="Root/Panel/Margin/HBox/RightColumn/InstructionRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Иди за мной"
+
+[node name="MoveToPointButton" type="Button" parent="Root/Panel/Margin/HBox/RightColumn/InstructionRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Займи точку"
+
+[node name="AutoBluffButton" type="Button" parent="Root/Panel/Margin/HBox/RightColumn/InstructionRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Отвлеки охрану"
+
+[node name="PointsHeaderLabel" type="Label" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.86, 0.76, 1)
+theme_override_font_sizes/font_size = 13
+text = "Тактическая точка (клик по карте или кнопка)"
+
+[node name="PointsGrid" type="GridContainer" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="ApproachHeaderLabel" type="Label" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.86, 0.76, 1)
+theme_override_font_sizes/font_size = 14
+text = "Подход и снаряжение"
+
+[node name="ApproachRow" type="HBoxContainer" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SilentButton" type="Button" parent="Root/Panel/Margin/HBox/RightColumn/ApproachRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Тихий"
+
+[node name="LoudButton" type="Button" parent="Root/Panel/Margin/HBox/RightColumn/ApproachRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Силовой"
+
+[node name="ApproachHintLabel" type="Label" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.80, 0.70, 0.92)
+theme_override_font_sizes/font_size = 12
+text = "Тихий: у Виктора глушитель (шум 4.5 м), -30% запасных патронов."
+autowrap_mode = 2
+
+[node name="Spacer" type="Control" parent="Root/Panel/Margin/HBox/RightColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StartHeistButton" type="Button" parent="Root/Panel/Margin/HBox/RightColumn"]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.08, 0.06, 0.04, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_start_btn")
+text = "НАЧАТЬ ДЕЛО"
+

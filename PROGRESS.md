@@ -1,6 +1,15 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 5 завершён (ветка `feature/milestone-5-polish-feel-hud-audio` -> `main`)
+## Текущий статус: Milestone 5.5 в работе (ветка `feature/milestone-5-5-polish-stealth-viewmodel`)
+
+### Milestone 5.5 (Подписи карты, Присед, Прыжок, WeaponViewModel и Цветной «Холодный расчёт»)
+- [x] Шаг 37: Ветка `feature/milestone-5-5-polish-stealth-viewmodel`, обновление `SPEC.md`/`PLAN.md`/`PROGRESS.md` (FR-24: прозрачные кремовые подписи `#e6dcc8` с обводкой на карте уже в `be9dd65`)
+- [ ] Шаг 38: Приседание для стелса (`Ctrl`/`C` + кнопка) и прыжок (`Space` + кнопка) с шумом/звуком приземления
+- [ ] Шаг 39: Вид оружия от первого лица (`WeaponViewModel`) со слотом `.glb`, sway, отдачей и перезарядкой
+- [ ] Шаг 40: Цветная подсветка поверх ЧБ в «Холодном расчёте» Виктора (`Layer 20` `SubViewport`)
+- [ ] Шаг 41: Независимое ревью M5.5, финальная проверка, merge в `main` и push в GitHub
+
+### Milestone 5 завершён (ветка `feature/milestone-5-polish-feel-hud-audio` -> `main`)
 
 ### Milestone 5 (Полировка атмосферы, Game Feel, Фонарики охраны, Релизный HUD и Аудио)
 - [x] Шаг 30: Ветка `feature/milestone-5-polish-feel-hud-audio`, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 90.0`

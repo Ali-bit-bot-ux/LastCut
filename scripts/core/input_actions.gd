@@ -13,6 +13,7 @@ const RELOAD_WEAPON: StringName = &"reload_weapon"
 const MELEE_ATTACK: StringName = &"melee_attack"
 const CROUCH: StringName = &"crouch"
 const JUMP: StringName = &"jump"
+const PARTNER_ORDER: StringName = &"partner_order"
 const TOGGLE_MAP: StringName = &"toggle_map"
 const TOGGLE_TOUCH_HUD: StringName = &"toggle_touch_hud"
 const RELEASE_MOUSE: StringName = &"release_mouse"
@@ -33,6 +34,7 @@ static func ensure_registered() -> void:
 	_bind_key(CROUCH, KEY_CTRL)
 	_bind_key(CROUCH, KEY_C)
 	_bind_key(JUMP, KEY_SPACE)
+	_bind_key(PARTNER_ORDER, KEY_G)
 	_bind_key(TOGGLE_MAP, KEY_M)
 	_bind_key(TOGGLE_TOUCH_HUD, KEY_F1)
 	_bind_key(RELEASE_MOUSE, KEY_ESCAPE)

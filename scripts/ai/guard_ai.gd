@@ -558,6 +558,8 @@ func _find_visible_operative(max_range: float, half_angle_deg: float, ignored_no
 		var op: PlayerCharacter = node as PlayerCharacter
 		if op.is_downed() or op.is_dead():
 			continue
+		if op.should_be_ignored_by_guard_vision():
+			continue
 		var target_eye: Vector3 = op.global_position + Vector3(0.0, op.get_eye_height(), 0.0)
 		var to_target: Vector3 = target_eye - eye_origin
 		var dist: float = to_target.length()

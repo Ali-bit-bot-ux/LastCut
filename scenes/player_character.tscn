@@ -1,9 +1,10 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/combat/health_component.gd" id="2_health"]
 [ext_resource type="Script" path="res://scripts/combat/combat_controller.gd" id="3_combat"]
 [ext_resource type="Script" path="res://scripts/player/weapon_view_model.gd" id="4_viewmodel"]
+[ext_resource type="Script" path="res://scripts/ai/partner_ai.gd" id="5_partner_ai"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -88,3 +89,10 @@ bleedout_duration = 30.0
 
 [node name="CombatController" type="Node" parent="."]
 script = ExtResource("3_combat")
+
+[node name="PartnerNavAgent" type="NavigationAgent3D" parent="."]
+path_desired_distance = 0.85
+target_desired_distance = 0.85
+
+[node name="PartnerAI" type="Node" parent="."]
+script = ExtResource("5_partner_ai")

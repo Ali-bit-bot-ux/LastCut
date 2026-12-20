@@ -86,6 +86,12 @@ func _ready() -> void:
 		_health_component.configure(profile.max_health, true, 30.0)
 
 
+func _exit_tree() -> void:
+	if _crouch_tween != null and _crouch_tween.is_valid():
+		_crouch_tween.kill()
+	_crouch_tween = null
+
+
 func _physics_process(delta: float) -> void:
 	var on_floor_before: bool = is_on_floor()
 	if not on_floor_before:
@@ -684,7 +690,8 @@ func _on_health_downed(_bleedout_seconds: float) -> void:
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.reset_immediate()
 		_weapon_viewmodel.visible = false
-	set_crouching(false, true)
+	if _can_stand_up():
+		set_crouching(false, true)
 	_reset_camera_feel()
 	_touch_move_input = Vector2.ZERO
 	velocity.x = 0.0

@@ -493,6 +493,8 @@ func get_crouch_button() -> Button:
 
 
 func set_crouch_active(active: bool) -> void:
+	if _crouch_active == active:
+		return
 	_crouch_active = active
 	if _crouch_button != null:
 		_crouch_button.text = _format_hotkey_label("C", "Присед: ВКЛ" if active else "Присед")

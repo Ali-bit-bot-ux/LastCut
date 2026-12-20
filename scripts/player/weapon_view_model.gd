@@ -27,6 +27,10 @@ func _ready() -> void:
 	_ensure_slots()
 
 
+func _exit_tree() -> void:
+	cancel_reload_animation()
+
+
 func _ensure_slots() -> void:
 	if _model_slot == null or not is_instance_valid(_model_slot):
 		_model_slot = get_node_or_null("ModelSlot") as Node3D

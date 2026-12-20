@@ -94,6 +94,15 @@ func test_color_subviewport_layer20_proxies_camera_sync_and_cleanup() -> void:
 	assert_approx(ov_cam.global_position.distance_to(main_cam.global_position), 0.0, 0.05)
 	assert_approx(ov_cam.fov, main_cam.fov, 0.1)
 
+	# Neutralizing a guard while Cold Calculation is active removes its red proxy & overlay immediately
+	var proxies_before_ko: int = ability.get_active_proxy_count()
+	guard.neutralize_silently(victor)
+	await wait_process_frames(2)
+	assert_lt(float(ability.get_active_proxy_count()), float(proxies_before_ko), "Neutralized guard proxies must be removed immediately while active.")
+	var guard_body: MeshInstance3D = guard.get_visual_root().get_node_or_null("BodyMesh") as MeshInstance3D
+	if guard_body != null:
+		assert_eq(guard_body.material_overlay, null, "Neutralized guard material_overlay must clear immediately while active.")
+
 	# Freeing a clue mid-ability cleans up safely without crashing
 	clue_drop.free()
 	await wait_process_frames(1)

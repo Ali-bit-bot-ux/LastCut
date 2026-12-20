@@ -16,6 +16,7 @@ var _guard_material: StandardMaterial3D = null
 var _ally_material: StandardMaterial3D = null
 var _saved_overlays: Array[Dictionary] = []
 var _proxy_nodes: Array[MeshInstance3D] = []
+var _connected_guards: Array[GuardAI] = []
 var _overlay_layer: CanvasLayer = null
 var _overlay_container: SubViewportContainer = null
 var _overlay_viewport: SubViewport = null
@@ -163,8 +164,14 @@ func _apply_category_overlay(nodes: Array[Node], mat: StandardMaterial3D, visite
 	for target_node: Node in nodes:
 		if not is_instance_valid(target_node) or target_node == _owner_node:
 			continue
-		if target_node is GuardAI and (target_node as GuardAI).is_neutralized():
-			continue
+		var owner_guard: GuardAI = null
+		if target_node is GuardAI:
+			owner_guard = target_node as GuardAI
+			if owner_guard.is_neutralized():
+				continue
+			if not owner_guard.neutralized.is_connected(_on_guard_neutralized):
+				owner_guard.neutralized.connect(_on_guard_neutralized)
+				_connected_guards.append(owner_guard)
 		var scope_node: Node = target_node
 		var visual_root: Node = target_node.get_node_or_null("VisualRoot")
 		if visual_root != null:
@@ -176,10 +183,8 @@ func _apply_category_overlay(nodes: Array[Node], mat: StandardMaterial3D, visite
 			if visited_ids.has(inst_id):
 				continue
 			visited_ids[inst_id] = true
-			_saved_overlays.append({
-				"node": geo,
-				"overlay": geo.material_overlay,
-			})
+			var proxy_ref: MeshInstance3D = null
+			var prev_overlay: Material = geo.material_overlay
 			geo.material_overlay = mat
 			if geo is MeshInstance3D:
 				var mi: MeshInstance3D = geo as MeshInstance3D
@@ -192,9 +197,43 @@ func _apply_category_overlay(nodes: Array[Node], mat: StandardMaterial3D, visite
 					proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					mi.add_child(proxy)
 					_proxy_nodes.append(proxy)
+					proxy_ref = proxy
+			_saved_overlays.append({
+				"node": geo,
+				"overlay": prev_overlay,
+				"proxy": proxy_ref,
+				"guard": owner_guard,
+			})
+
+
+func _on_guard_neutralized(guard: GuardAI, _silent: bool) -> void:
+	if guard == null:
+		return
+	for i: int in range(_saved_overlays.size() - 1, -1, -1):
+		var entry: Dictionary = _saved_overlays[i]
+		if entry.get("guard") != guard:
+			continue
+		var proxy_var: Variant = entry.get("proxy")
+		if proxy_var != null and is_instance_valid(proxy_var) and proxy_var is MeshInstance3D:
+			var proxy: MeshInstance3D = proxy_var as MeshInstance3D
+			_proxy_nodes.erase(proxy)
+			proxy.queue_free()
+		var node_var: Variant = entry.get("node")
+		if node_var != null and is_instance_valid(node_var) and node_var is GeometryInstance3D:
+			var geo: GeometryInstance3D = node_var as GeometryInstance3D
+			var prev_var: Variant = entry.get("overlay")
+			geo.material_overlay = prev_var as Material if prev_var is Material else null
+		_saved_overlays.remove_at(i)
+	if is_instance_valid(guard) and guard.neutralized.is_connected(_on_guard_neutralized):
+		guard.neutralized.disconnect(_on_guard_neutralized)
+	_connected_guards.erase(guard)
 
 
 func _restore_overlays() -> void:
+	for guard: GuardAI in _connected_guards:
+		if is_instance_valid(guard) and guard.neutralized.is_connected(_on_guard_neutralized):
+			guard.neutralized.disconnect(_on_guard_neutralized)
+	_connected_guards.clear()
 	for proxy: MeshInstance3D in _proxy_nodes:
 		if is_instance_valid(proxy):
 			proxy.queue_free()

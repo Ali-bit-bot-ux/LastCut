@@ -15,7 +15,7 @@
 - `res://scripts/player/` — контроллер FPS-персонажа, фокус на `Interactable` и агрегация ввода
 - `res://scripts/abilities/` — базовый класс способности и реализации (`ColdCalculationAbility`, `BluffAbility`)
 - `res://scripts/interactables/` — базовый `Interactable`, щиток, заклинившая дверь, целевой кейс, тестовая камера
-- `res://scripts/ai/` — ИИ охранника (`GuardAI` FSM) и построение NavMesh (`NavMeshBuilder`)
+- `res://scripts/ai/` — ИИ охранника (`GuardAI` FSM), ИИ-напарника (`PartnerAI`) и построение NavMesh (`NavMeshBuilder`)
 - `res://scripts/combat/` — здоровье/ранение (`HealthComponent`), боевка (`CombatController`) и шум (`NoiseSystem`)
 - `res://scripts/audio/` — процедурная аудио-система `AudioManager` (autoload, `AudioStreamWAV` + слоты `.ogg`/`.wav`)
 - `res://scripts/ui/` — виртуальный джойстик (`TouchJoystick`), сенсорный обзор (`TouchLookArea`), HUD (`GameHUD`), тактическая карта (`TacticalMapOverlay`), шейдер виньетки (`damage_vignette.gdshader`)

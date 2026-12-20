@@ -22,6 +22,7 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _ammo_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/AmmoLabel") as Label
 @onready var _objective_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/ObjectiveLabel") as Label
 @onready var _feedback_label: Label = $RootControl/FeedbackLabel as Label
+@onready var _crosshair_label: Label = get_node_or_null("RootControl/CrosshairLabel") as Label
 @onready var _interaction_prompt_label: Label = $RootControl/InteractionPromptLabel as Label
 @onready var _toggle_touch_button: Button = $RootControl/ToggleTouchHudButton as Button
 @onready var _touch_joystick: TouchJoystick = $RootControl/TouchJoystick as TouchJoystick
@@ -47,6 +48,7 @@ var _mission_victory: bool = false
 var _mission_summary_text: String = ""
 var _bound_ability: CharacterAbility = null
 var _feedback_tween: Tween = null
+var _crosshair_tween: Tween = null
 
 
 func _ready() -> void:
@@ -83,6 +85,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_unbind_ability()
 	_kill_feedback_tween()
+	_kill_crosshair_tween()
 
 
 func bind_character(profile: CharacterProfile, ability: CharacterAbility) -> void:
@@ -176,6 +179,21 @@ func show_feedback(message: String, duration: float = 2.0) -> void:
 		_feedback_tween = create_tween()
 		_feedback_tween.tween_interval(duration)
 		_feedback_tween.tween_property(_feedback_label, "modulate:a", 0.0, 0.35)
+
+
+func flash_crosshair(hit_enemy: bool) -> void:
+	if _crosshair_label == null:
+		return
+	_kill_crosshair_tween()
+	_crosshair_label.text = "×" if hit_enemy else "+"
+	_crosshair_label.modulate = Color(1.0, 0.25, 0.2, 1.0) if hit_enemy else Color(1.0, 0.88, 0.35, 1.0)
+	_crosshair_tween = create_tween()
+	_crosshair_tween.tween_interval(0.14)
+	_crosshair_tween.tween_callback(func() -> void:
+		if _crosshair_label != null and is_instance_valid(_crosshair_label):
+			_crosshair_label.text = "+"
+			_crosshair_label.modulate = Color(1.0, 1.0, 1.0, 0.85)
+	)
 
 
 func get_virtual_joystick() -> TouchJoystick:
@@ -344,6 +362,12 @@ func _kill_feedback_tween() -> void:
 	if _feedback_tween != null and _feedback_tween.is_valid():
 		_feedback_tween.kill()
 	_feedback_tween = null
+
+
+func _kill_crosshair_tween() -> void:
+	if _crosshair_tween != null and _crosshair_tween.is_valid():
+		_crosshair_tween.kill()
+	_crosshair_tween = null
 
 
 func _on_joystick_updated(vector: Vector2) -> void:

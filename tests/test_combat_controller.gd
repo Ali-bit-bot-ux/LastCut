@@ -69,18 +69,21 @@ func test_input_actions_register_combat_bindings() -> void:
 	for ev: InputEvent in InputMap.action_get_events(InputActions.FIRE_WEAPON):
 		if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			has_lmb = true
+			assert_eq(ev.device, -1, "FIRE_WEAPON must listen on all devices (-1).")
 	assert_true(has_lmb, "FIRE_WEAPON must bind MOUSE_BUTTON_LEFT.")
 
 	var has_r: bool = false
 	for ev: InputEvent in InputMap.action_get_events(InputActions.RELOAD_WEAPON):
 		if ev is InputEventKey and ((ev as InputEventKey).keycode == KEY_R or (ev as InputEventKey).physical_keycode == KEY_R):
 			has_r = true
+			assert_eq(ev.device, -1, "RELOAD_WEAPON must listen on all devices (-1).")
 	assert_true(has_r, "RELOAD_WEAPON must bind R.")
 
 	var has_v: bool = false
 	for ev: InputEvent in InputMap.action_get_events(InputActions.MELEE_ATTACK):
 		if ev is InputEventKey and ((ev as InputEventKey).keycode == KEY_V or (ev as InputEventKey).physical_keycode == KEY_V):
 			has_v = true
+			assert_eq(ev.device, -1, "MELEE_ATTACK must listen on all devices (-1).")
 	assert_true(has_v, "MELEE_ATTACK must bind V.")
 
 
@@ -114,7 +117,9 @@ func test_ammo_consumption_and_reload_cycle() -> void:
 	vc.reload_duration = 0.12
 
 	var reload_events: Array[int] = []
+	var dry_fire_count: Array[int] = []
 	vc.reload_completed.connect(func(mag: int, _res: int) -> void: reload_events.append(mag))
+	vc.dry_fire_attempted.connect(func() -> void: dry_fire_count.append(1))
 
 	var cap: int = vc.mag_capacity
 	var start_reserve: int = vc.get_reserve_ammo()
@@ -122,6 +127,13 @@ func test_ammo_consumption_and_reload_cycle() -> void:
 		assert_true(victor.try_fire_weapon(), "Shot within magazine must succeed.")
 	assert_eq(vc.get_mag_ammo(), 0)
 	assert_false(victor.try_fire_weapon(), "Firing on empty magazine must return false.")
+	assert_eq(dry_fire_count.size(), 1, "Empty trigger pull must emit dry_fire_attempted.")
+
+	var hud_scene: PackedScene = load("res://scenes/hud.tscn") as PackedScene
+	var hud: GameHUD = hud_scene.instantiate() as GameHUD
+	_fixture_root.add_child(hud)
+	hud.flash_crosshair(true)
+	hud.flash_crosshair(false)
 
 	assert_true(victor.try_reload_weapon(), "Reload must start when magazine is empty.")
 	assert_true(vc.is_reloading())

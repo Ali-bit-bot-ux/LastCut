@@ -80,6 +80,7 @@ func _ready() -> void:
 			var cc: CombatController = op.get_combat()
 			if cc != null:
 				cc.weapon_fired.connect(_on_operative_weapon_fired)
+				cc.dry_fire_attempted.connect(_on_operative_dry_fire)
 
 	var roster: Array[PlayerCharacter] = [_operative_one, _operative_two]
 	_switcher.setup(roster, 0)
@@ -370,8 +371,15 @@ func _on_guard_alert_triggered(_target: Node3D) -> void:
 	_hud.show_feedback("ТРЕВОГА: охранник заметил оперативника!", 2.5)
 
 
-func _on_operative_weapon_fired(_hit_target: Node, _hit_position: Vector3, _spread_deg: float) -> void:
+func _on_operative_weapon_fired(hit_target: Node, _hit_position: Vector3, _spread_deg: float) -> void:
 	_went_loud = true
+	if _hud != null:
+		_hud.flash_crosshair(hit_target is GuardAI)
+
+
+func _on_operative_dry_fire() -> void:
+	if _hud != null:
+		_hud.show_feedback("Магазин пуст! Нажмите [R] для перезарядки", 1.5)
 
 
 func _refresh_active_hud_stats(active_char: PlayerCharacter) -> void:

@@ -3,6 +3,7 @@ extends Node
 
 signal ammo_changed(mag_ammo: int, mag_capacity: int, reserve_ammo: int, is_reloading: bool)
 signal weapon_fired(hit_target: Node, hit_position: Vector3, spread_deg: float)
+signal dry_fire_attempted()
 signal reload_started(duration: float)
 signal reload_completed(mag_ammo: int, reserve_ammo: int)
 signal melee_performed(hit_guard: GuardAI, was_stealth_knockout: bool, damage_dealt: float)
@@ -99,7 +100,10 @@ func try_reload() -> bool:
 func try_fire() -> bool:
 	if _owner_char == null or not _owner_char.is_active() or _owner_char.is_downed() or _owner_char.is_dead():
 		return false
-	if _is_reloading or _fire_cooldown_timer > 0.0 or _mag_ammo <= 0:
+	if _is_reloading or _fire_cooldown_timer > 0.0:
+		return false
+	if _mag_ammo <= 0:
+		dry_fire_attempted.emit()
 		return false
 	if _owner_char.get_world_3d() == null:
 		return false
@@ -145,7 +149,21 @@ func try_fire() -> bool:
 			if col_var is GuardAI:
 				(col_var as GuardAI).take_damage(fire_damage, _owner_char, true)
 
-	_spawn_tracer(origin, hit_pos)
+	var cam_right: Vector3 = base_forward.cross(Vector3.UP)
+	if cam_right.length_squared() < 0.0001:
+		cam_right = Vector3.RIGHT
+	else:
+		cam_right = cam_right.normalized()
+	var cam_up: Vector3 = cam_right.cross(base_forward).normalized()
+	var muzzle_pos: Vector3 = origin + cam_right * 0.18 - cam_up * 0.14 + shot_dir * 0.45
+
+	_spawn_tracer(muzzle_pos, hit_pos)
+	_spawn_flash_sphere(muzzle_pos, 0.075, Color(1.0, 0.9, 0.42, 0.95), 0.06)
+	if not hit.is_empty():
+		var hit_guard: bool = hit_target is GuardAI
+		var spark_color: Color = Color(1.0, 0.25, 0.18, 0.95) if hit_guard else Color(1.0, 0.88, 0.45, 0.92)
+		_spawn_flash_sphere(hit_pos, 0.09 if hit_guard else 0.065, spark_color, 0.14)
+
 	NoiseSystem.emit_noise(_owner_char.get_tree(), origin, gunshot_noise_radius, _owner_char)
 	weapon_fired.emit(hit_target, hit_pos, spread_deg)
 	return true
@@ -294,10 +312,10 @@ func _spawn_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
 
 	var tracer: MeshInstance3D = MeshInstance3D.new()
 	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3(0.025, 0.025, length)
+	box.size = Vector3(0.032, 0.032, length)
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.92, 0.45, 0.92)
+	mat.albedo_color = Color(1.0, 0.92, 0.45, 0.95)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	box.material = mat
 	tracer.mesh = box
@@ -307,6 +325,29 @@ func _spawn_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
 	tracer.look_at(to_pos, up_vec)
 
 	var tw: Tween = tracer.create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.07)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.11)
 	tw.tween_callback(tracer.queue_free)
+
+
+func _spawn_flash_sphere(world_pos: Vector3, radius: float, color: Color, duration: float) -> void:
+	if _owner_char == null or _owner_char.get_parent() == null:
+		return
+	var fx: MeshInstance3D = MeshInstance3D.new()
+	var sphere: SphereMesh = SphereMesh.new()
+	sphere.radius = radius
+	sphere.height = radius * 2.0
+	sphere.radial_segments = 8
+	sphere.rings = 4
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sphere.material = mat
+	fx.mesh = sphere
+	_owner_char.get_parent().add_child(fx)
+	fx.global_position = world_pos
+
+	var tw: Tween = fx.create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, duration)
+	tw.tween_callback(fx.queue_free)
 

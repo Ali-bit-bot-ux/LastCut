@@ -5,8 +5,8 @@
 ### Milestone 6 (Живой ИИ-напарник `PartnerAI`)
 - [x] Шаг 42: Ветка `feature/milestone-6-partner-ai`, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 120.0`
 - [x] Шаг 43: `PartnerAI` ядро (`FOLLOW` / `HOLD`, авто-HOLD при Блефе, присед, честный стелс в `GuardAI`) (86/86 passed, 0 ошибок)
-- [/] Шаг 44: Боевая помощь `COMBAT_ASSIST` для Виктора и Дэна
-- [ ] Шаг 45: HUD-статус напарника, кнопка приказа (`G`) и интеграция в `TestArena`
+- [x] Шаг 44: Боевая помощь `COMBAT_ASSIST` для Виктора и Дэна (90/90 passed, 0 ошибок)
+- [/] Шаг 45: HUD-статус напарника, кнопка приказа (`G`) и интеграция в `TestArena`
 - [ ] Шаг 46: Независимое ревью M6, финальная проверка, merge в `main` и push в GitHub
 
 ### Milestone 5.5 завершён (ветка `feature/milestone-5-5-polish-stealth-viewmodel` -> `main`)

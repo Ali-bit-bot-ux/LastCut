@@ -10,8 +10,8 @@
 - **Удалённый репозиторий:** `https://github.com/Ali-bit-bot-ux/LastCut` (`origin`)
 
 ## Структура каталогов
-- `res://scenes/` — сцены (`.tscn`): уровень, персонажи, охранник, интерактивные объекты, HUD, объекты-улики
-- `res://scripts/core/` — ядро, константы/перечисления, `CharacterProfile`, `CharacterSwitcher`, `InputActions`, `TestArena`
+- `res://scenes/` — сцены (`.tscn`): главное меню (`main_menu.tscn`), Глава 1 «Причал №4» (`chapter_1_pier4.tscn`), тестовая арена (`test_arena.tscn`), персонажи, охранник, интерактивные объекты, HUD, улики
+- `res://scripts/core/` — ядро, константы/перечисления, `CharacterProfile`, `CharacterSwitcher`, `InputActions`, `RadioDialogueManager`, `TestArena`, `Chapter1Pier4`
 - `res://scripts/player/` — контроллер FPS-персонажа, фокус на `Interactable` и агрегация ввода
 - `res://scripts/abilities/` — базовый класс способности и реализации (`ColdCalculationAbility`, `BluffAbility`)
 - `res://scripts/interactables/` — базовый `Interactable`, щиток, заклинившая дверь, целевой кейс, тестовая камера

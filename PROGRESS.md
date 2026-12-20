@@ -1,6 +1,15 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 3 + Art Pass Шаг 1 завершены (56/56 автотестов, 0 ошибок/предупреждений)
+## Текущий статус: Milestone 4 в работе (ветка `feature/milestone-4-pier4-chapter1`)
+
+### Milestone 4 (Глава 1 «Причал №4», радиодиалоги, нуар, меню)
+- [x] Шаг 25: Фикс стрельбы (`device = -1`, FPS-трейсер от ствола, вспышка, искры, хитмаркер, `dry_fire_attempted`, 56/56 passed) и обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`
+- [ ] Шаг 26: `RadioDialogueManager` и панель радиосубтитров в `GameHUD`
+- [ ] Шаг 27: `MainMenu`, `PauseMenu`, поддержка нескольких охранников в `TestArena` и `run/main_scene`
+- [ ] Шаг 28: Сцена Главы 1 `chapter_1_pier4.tscn` (100% PBR, 2 этажа, NavMesh, свет, дождь, сюжетные триггеры)
+- [ ] Шаг 29: Независимое ревью M4, финальная проверка, merge в `main` и push в GitHub
+
+### Milestone 3 + Art Pass Шаг 1 (завершены и запушены в `origin/main`)
 
 ### Art Pass — Шаг 1 (выполнено разработчиком вручную в Godot Editor)
 - [x] Настроены 5 PBR-материалов в `res://resources/materials/` (`mat_concrete`, `mat_concrete_plates`, `mat_asphalt`, `mat_bricks`, `mat_metal`) с `Color`/`Roughness`/`NormalGL` и `UV1 Triplanar`.

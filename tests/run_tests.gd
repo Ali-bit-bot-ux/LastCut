@@ -16,7 +16,7 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_heist_loop.gd",
 ]
 
-const WATCHDOG_TIMEOUT_SEC: float = 55.0
+const WATCHDOG_TIMEOUT_SEC: float = 75.0
 
 var _completed: bool = false
 

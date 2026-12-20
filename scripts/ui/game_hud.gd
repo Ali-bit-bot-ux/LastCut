@@ -294,7 +294,7 @@ func set_controls_locked(locked: bool) -> void:
 	if _melee_button != null:
 		_melee_button.disabled = locked
 	if _partner_order_button != null:
-		_partner_order_button.disabled = locked
+		_partner_order_button.disabled = locked or _partner_is_downed
 	if _jump_button != null:
 		_jump_button.disabled = locked
 	if _crouch_button != null:
@@ -531,6 +531,7 @@ func set_partner_status(status_text: String, is_hold: bool, in_combat: bool = fa
 			_partner_status_label.modulate = Color(0.68, 0.88, 1.0, 0.94)
 
 	if _partner_order_button != null:
+		_partner_order_button.disabled = _controls_locked or is_downed
 		_partner_order_button.text = _format_hotkey_label("G", "Ждать" if is_hold else "За мной")
 		_partner_order_button.modulate = Color(1.0, 0.88, 0.48, 1.0) if is_hold else Color(1.0, 1.0, 1.0, 1.0)
 

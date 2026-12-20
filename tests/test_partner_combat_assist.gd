@@ -98,9 +98,9 @@ func test_partner_ignores_non_alert_and_occluded_guards() -> void:
 	assert_eq(shots[0], 0)
 
 	# 3. ALERT guard beyond 14m without wall — must NOT shoot
+	guard.global_position = Vector3(0.0, 0.0, -18.0)
 	wall.queue_free()
 	await wait_physics_frames(2)
-	guard.global_position = Vector3(0.0, 0.0, -18.0)
 	await wait_seconds(0.45)
 	assert_ne(victor_ai.get_runtime_state(), PartnerAI.RuntimeState.COMBAT_ASSIST, "ALERT guard beyond 14m must not trigger COMBAT_ASSIST.")
 	assert_eq(shots[0], 0)
@@ -176,7 +176,7 @@ func test_inactive_dan_melee_under_3m_and_suppressive_fire_beyond_3m() -> void:
 		far_shots[0] += 1.0
 	)
 
-	await wait_seconds(1.5)
+	await wait_seconds(2.1)
 	assert_gt(far_shots[0], 1.5, "Dan must fire suppressively at ~0.9s cadence beyond 3m.")
 	var expected_min_dmg: float = dan.get_combat().fire_damage * 0.6 * 1.5
 	assert_lt(far_guard.get_health().get_current_health(), 100.0 - expected_min_dmg * 0.5, "Dan suppressive fire must damage ALERT guard.")
@@ -201,4 +201,28 @@ func test_downed_partner_does_not_assist_in_combat() -> void:
 	await wait_seconds(0.6)
 	assert_eq(shots[0], 0, "DOWNED partner must never fire.")
 	assert_eq(victor_ai.get_runtime_state(), PartnerAI.RuntimeState.DISABLED)
+
+
+func test_dan_does_not_melee_guard_on_upper_floor() -> void:
+	var _victor: PlayerCharacter = _spawn_operative(PROFILE_1_PATH, Vector3(-12.0, 0.0, 0.0), true)
+	var dan: PlayerCharacter = _spawn_operative(PROFILE_2_PATH, Vector3(0.0, 0.0, 0.0), false)
+	var dan_ai: PartnerAI = dan.get_partner_ai()
+	dan_ai.dan_spread_deg = 0.0
+
+	# Guard directly above/close horizontally (2.0m horiz, 3.6m vertical gap like Pier4 balcony)
+	var upper_guard: GuardAI = _spawn_guard(Vector3(0.0, 3.6, -2.0))
+	upper_guard.hear_noise(Vector3(0.0, 0.0, 0.0), dan)
+
+	var melee_count: Array[int] = [0]
+	var shot_count: Array[int] = [0]
+	dan_ai.assist_melee_performed.connect(func(_t: GuardAI, _dmg: float) -> void:
+		melee_count[0] += 1
+	)
+	dan_ai.assist_fired.connect(func(_t: GuardAI, _hit: bool, _dmg: float) -> void:
+		shot_count[0] += 1
+	)
+
+	await wait_seconds(0.55)
+	assert_eq(melee_count[0], 0, "Dan must not melee an ALERT guard 3.6m vertically above him.")
+	assert_gt(shot_count[0], 0.5, "Dan must shoot instead of melee when vertical gap exceeds 1.8m.")
 

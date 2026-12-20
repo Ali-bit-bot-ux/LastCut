@@ -39,6 +39,8 @@ var _is_following_move: bool = false
 var _last_nav_target: Vector3 = Vector3.INF
 var _last_nav_map_iteration: int = -1
 var _combat_cooldown: float = 0.25
+var _stand_retry_timer: float = 0.0
+var _was_following_partner: bool = false
 
 
 func setup(owner_character: PlayerCharacter, nav_agent: NavigationAgent3D) -> void:
@@ -80,14 +82,17 @@ func get_runtime_state() -> RuntimeState:
 
 func notify_disabled() -> void:
 	_is_following_move = false
+	_was_following_partner = false
 	_combat_cooldown = 0.25
+	_stand_retry_timer = 0.0
 	_set_runtime_state(RuntimeState.DISABLED)
 
 
 func notify_active_state_changed(is_active: bool) -> void:
 	if is_active:
 		_is_following_move = false
-		_combat_cooldown = 0.25
+		_was_following_partner = false
+		_stand_retry_timer = 0.0
 		_set_runtime_state(RuntimeState.IDLE)
 
 
@@ -123,7 +128,7 @@ func should_ignore_for_guard_vision() -> bool:
 		return false
 	if _owner_char.is_active() or _owner_char.is_downed() or _owner_char.is_dead():
 		return false
-	if _find_active_leader() == null:
+	if _find_active_leader() == null and not (_was_following_partner and _is_switcher_transitioning()):
 		return false
 	if get_effective_order() != Order.FOLLOW:
 		return false
@@ -149,24 +154,38 @@ func compute_partner_velocity(delta: float) -> Vector2:
 	var leader: PlayerCharacter = _find_active_leader()
 	if leader == null:
 		_is_following_move = false
-		_combat_cooldown = 0.25
+		_combat_cooldown = maxf(_combat_cooldown - delta, 0.0)
+		if not _is_switcher_transitioning():
+			_was_following_partner = false
 		_set_runtime_state(RuntimeState.IDLE)
 		return Vector2.ZERO
 
 	var combat_target: GuardAI = _find_combat_assist_target()
 	if combat_target != null:
+		_was_following_partner = false
 		return _process_combat_assist(combat_target, delta)
-	_combat_cooldown = 0.25
+	_combat_cooldown = maxf(_combat_cooldown - delta, 0.0)
 
 	if get_effective_order() == Order.HOLD:
 		_is_following_move = false
+		_was_following_partner = false
 		_set_runtime_state(RuntimeState.HOLDING)
 		return Vector2.ZERO
 
+	_was_following_partner = true
 	_set_runtime_state(RuntimeState.FOLLOWING)
 
 	if _owner_char.is_crouching() != leader.is_crouching():
-		_owner_char.set_crouching(leader.is_crouching())
+		if leader.is_crouching():
+			_stand_retry_timer = 0.0
+			_owner_char.set_crouching(true)
+		else:
+			_stand_retry_timer -= delta
+			if _stand_retry_timer <= 0.0:
+				var stood_up: bool = _owner_char.set_crouching(false)
+				_stand_retry_timer = 0.0 if stood_up else 0.2
+	else:
+		_stand_retry_timer = 0.0
 
 	var offset: Vector3 = leader.global_position - _owner_char.global_position
 	var horiz_dist: float = Vector2(offset.x, offset.z).length()
@@ -242,7 +261,7 @@ func _process_combat_assist(target: GuardAI, delta: float) -> Vector2:
 	_set_runtime_state(RuntimeState.COMBAT_ASSIST)
 	_is_following_move = false
 	if entering:
-		_combat_cooldown = minf(_combat_cooldown, 0.25)
+		_combat_cooldown = maxf(_combat_cooldown, 0.15)
 
 	var flat_to_target: Vector3 = target.global_position - _owner_char.global_position
 	flat_to_target.y = 0.0
@@ -255,7 +274,9 @@ func _process_combat_assist(target: GuardAI, delta: float) -> Vector2:
 		return Vector2.ZERO
 
 	var is_dan: bool = _is_dan_operative()
-	if is_dan and horiz_dist < dan_melee_range:
+	var dist_3d: float = target.global_position.distance_to(_owner_char.global_position)
+	var vert_diff: float = absf(target.global_position.y - _owner_char.global_position.y)
+	if is_dan and dist_3d < dan_melee_range and vert_diff <= 1.8:
 		_combat_cooldown = maxf(dan_melee_interval, 0.15)
 		_perform_assist_melee(target)
 	else:
@@ -405,6 +426,24 @@ func _spawn_flash_sphere(world_pos: Vector3, radius: float, color: Color, durati
 	var tw: Tween = fx.create_tween()
 	tw.tween_property(mat, "albedo_color:a", 0.0, duration)
 	tw.tween_callback(fx.queue_free)
+
+
+func _is_switcher_transitioning() -> bool:
+	if _owner_char == null or not is_instance_valid(_owner_char):
+		return false
+	var tree: SceneTree = _owner_char.get_tree()
+	if tree != null and tree.current_scene is TestArena:
+		var sw: CharacterSwitcher = (tree.current_scene as TestArena).get_switcher()
+		if sw != null:
+			return sw.is_transitioning()
+	# Fallback when a TestArena is instanced under a test fixture node
+	var p: Node = _owner_char.get_parent()
+	while p != null:
+		if p is TestArena:
+			var sw: CharacterSwitcher = (p as TestArena).get_switcher()
+			return sw != null and sw.is_transitioning()
+		p = p.get_parent()
+	return false
 
 
 func _find_active_leader() -> PlayerCharacter:

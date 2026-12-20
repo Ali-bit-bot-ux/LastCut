@@ -179,6 +179,31 @@ func test_fair_stealth_guard_ignores_following_partner_only_when_no_alert() -> v
 	assert_false(dan.should_be_ignored_by_guard_vision(), "During ALERT, guard vision must not ignore partner.")
 
 
+func test_fair_stealth_persists_during_camera_switch_transition() -> void:
+	var arena_scene: PackedScene = load("res://scenes/chapter_1_pier4.tscn") as PackedScene
+	var chapter: Chapter1Pier4 = arena_scene.instantiate() as Chapter1Pier4
+	_fixture_root.add_child(chapter)
+	await wait_physics_frames(4)
+
+	var dan: PlayerCharacter = chapter.get_node_or_null("Operatives/OperativeTwo") as PlayerCharacter
+	assert_not_null(dan)
+	var guard: GuardAI = chapter.get_guards()[0]
+	guard.patrol_speed = 0.0
+	# Place inactive FOLLOWING Dan right in front of guard
+	dan.global_position = guard.global_position + (-guard.global_transform.basis.z.normalized() * 3.5)
+	await wait_physics_frames(3)
+	assert_true(dan.should_be_ignored_by_guard_vision(), "FOLLOW partner must be ignored before switch.")
+
+	# Start CharacterSwitcher camera flight (both operatives temporarily set_active(false))
+	var switcher: CharacterSwitcher = chapter.get_switcher()
+	assert_true(switcher.switch_to_next(), "Switch must start.")
+	await wait_physics_frames(6)
+	assert_true(switcher.is_transitioning())
+	assert_true(dan.should_be_ignored_by_guard_vision(), "FOLLOW partner must remain ignored during camera flight.")
+	assert_eq(guard.get_state(), GuardAI.State.PATROL)
+	assert_approx(guard.get_suspicion(), 0.0, 0.001, "Camera switch must not spike guard suspicion on FOLLOW partner.")
+
+
 func test_downed_disables_partner_ai() -> void:
 	_bake_nav()
 	var _victor: PlayerCharacter = _spawn_operative(PROFILE_1_PATH, Vector3(8.0, 0.0, 0.0), true)
@@ -254,4 +279,26 @@ func test_hud_partner_status_and_order_button_with_mobile_hotkey_stripping() -> 
 	hud.get_touch_look_area().process_touch_event(t)
 	hud.get_touch_look_area().process_touch_event(dr)
 	assert_eq(look_deltas.size(), 0, "PartnerOrderButton must be excluded from TouchLookArea.")
+
+	# Status transitions: COMBAT_ASSIST and DOWNED (disables order button)
+	hud.set_partner_status("Напарник: В бою", false, true, false)
+	assert_eq(hud.get_partner_status_text(), "Напарник: В бою")
+	assert_false(order_btn.disabled)
+	hud.set_partner_status("Напарник: Ранен", false, false, true)
+	assert_eq(hud.get_partner_status_text(), "Напарник: Ранен")
+	assert_true(order_btn.disabled, "PartnerOrderButton must be disabled when partner is DOWNED.")
+	hud.set_partner_status("Напарник: За мной", false, false, false)
+	assert_false(order_btn.disabled)
+
+	# Active Bluff must block silent toggling of partner order via G
+	var guard: GuardAI = chapter.get_guards()[0]
+	inactive_dan.global_position = guard.global_position + Vector3(0.0, 0.0, 2.5)
+	guard.apply_distraction(inactive_dan, 5.0)
+	await wait_process_frames(2)
+	assert_true(inactive_dan.get_partner_ai().is_bluff_hold_active())
+	var order_before: PartnerAI.Order = inactive_dan.get_partner_ai().get_order()
+	chapter._unhandled_input(g_event)
+	await wait_process_frames(2)
+	assert_eq(inactive_dan.get_partner_ai().get_order(), order_before, "Pressing G during active Bluff must not silently flip queued order.")
+	assert_true(hud.get_feedback_text().contains("Блеф"), "HUD feedback must explain Bluff hold when G is pressed.")
 

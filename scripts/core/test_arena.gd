@@ -449,12 +449,13 @@ func _on_partner_order_requested() -> void:
 	var ai: PartnerAI = partner.get_partner_ai()
 	if ai == null:
 		return
-	var new_order: PartnerAI.Order = ai.toggle_order()
 	if ai.is_bluff_hold_active():
-		_hud.show_feedback("Дэн держит Блеф — новый приказ сработает после отвлечения", 2.0)
-	else:
-		var order_label: String = "Ждать" if new_order == PartnerAI.Order.HOLD else "За мной"
-		_hud.show_feedback("Приказ напарнику: %s" % order_label, 1.4)
+		var partner_name: String = partner.profile.display_name if partner.profile != null else "Напарник"
+		_hud.show_feedback("%s держит Блеф — дождитесь окончания отвлечения" % partner_name, 2.0)
+		return
+	var new_order: PartnerAI.Order = ai.toggle_order()
+	var order_label: String = "Ждать" if new_order == PartnerAI.Order.HOLD else "За мной"
+	_hud.show_feedback("Приказ напарнику: %s" % order_label, 1.4)
 	_refresh_partner_hud_status()
 
 

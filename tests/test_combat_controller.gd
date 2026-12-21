@@ -171,6 +171,7 @@ func test_melee_frontal_damage_vs_silent_backstab_one_hit() -> void:
 	var guard_v: GuardAI = _spawn_guard(Vector3(-12.0, 0.0, -1.6))
 	guard_v.hear_noise(victor.global_position, victor)
 	victor.set_active(true)
+	victor.rotation.y = 0.0 # face -Z toward guard_v (PartnerAI may have turned toward guard)
 	dan.set_active(false)
 	await wait_physics_frames(2)
 	assert_true(victor.try_melee_attack())

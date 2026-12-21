@@ -150,13 +150,11 @@ func test_visual_root_slot_and_swappable_model_children() -> void:
 	assert_not_null(visual_root, "get_visual_root() must return VisualRoot.")
 	assert_eq(player.get_character_id(), &"victor", "Character 1 ID must be victor.")
 
-	var has_forward_indicator: bool = false
-	for child: Node in visual_root.get_children():
-		if child is MeshInstance3D:
-			var mesh_child: MeshInstance3D = child as MeshInstance3D
-			if mesh_child.position.z < -0.2:
-				has_forward_indicator = true
-	assert_true(has_forward_indicator, "VisualRoot must contain a forward (-Z) facing indicator mesh.")
+	var has_model: bool = visual_root.get_node_or_null("CharacterModel") != null
+	assert_true(has_model, "VisualRoot must contain installed Mixamo CharacterModel.")
+	var model_node: Node3D = visual_root.get_node_or_null("CharacterModel") as Node3D
+	if model_node != null:
+		assert_approx(wrapf(model_node.rotation.y - PI, -PI, PI), 0.0, 0.05, "Mixamo model must face forward (-Z).")
 
 	# Simulate swapping placeholder meshes out for a future .glb + AnimationTree
 	for child: Node in visual_root.get_children():

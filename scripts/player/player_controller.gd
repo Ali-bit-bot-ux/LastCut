@@ -41,6 +41,7 @@ signal landed(character: PlayerCharacter, impact_speed: float)
 @onready var _partner_ai: PartnerAI = get_node_or_null("PartnerAI") as PartnerAI
 
 var _is_active: bool = false
+var _force_show_body: bool = false
 var _head_pitch: float = 0.0
 var _touch_move_input: Vector2 = Vector2.ZERO
 var _ability: CharacterAbility = null
@@ -75,7 +76,7 @@ func _ready() -> void:
 	if _visual_root != null:
 		_base_visual_pos = _visual_root.position
 		_base_visual_rot = _visual_root.rotation
-		_visual_root.visible = not _is_active or is_downed() or is_dead()
+		_update_visual_visibility()
 	if _health_component != null:
 		_health_component.downed.connect(_on_health_downed)
 		_health_component.revived.connect(_on_health_revived)
@@ -213,7 +214,7 @@ func apply_profile(new_profile: CharacterProfile, world_env: WorldEnvironment = 
 
 	if _health_component != null:
 		_health_component.configure(profile.max_health, true, 30.0)
-	_apply_operative_tint(profile.ability_type)
+	_install_character_model(profile)
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.configure_for_operative(profile.character_id)
 
@@ -232,8 +233,7 @@ func set_world_environment(world_env: WorldEnvironment) -> void:
 
 func set_active(active: bool) -> void:
 	_is_active = active
-	if _visual_root != null:
-		_visual_root.visible = (not active) or is_downed() or is_dead()
+	_update_visual_visibility()
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.visible = active and not is_downed() and not is_dead()
 	if _partner_ai != null:
@@ -490,6 +490,16 @@ func is_visual_body_visible() -> bool:
 	return _visual_root.visible
 
 
+func set_force_show_body(force_show: bool) -> void:
+	_force_show_body = force_show
+	_update_visual_visibility()
+
+
+func _update_visual_visibility() -> void:
+	if _visual_root != null:
+		_visual_root.visible = _force_show_body or (not _is_active) or is_downed() or is_dead()
+
+
 func get_character_id() -> StringName:
 	if profile == null:
 		return &""
@@ -666,22 +676,14 @@ func _get_combined_move_input() -> Vector2:
 	return combined
 
 
-func _apply_operative_tint(ability_type: AbilityTypes.Type) -> void:
-	if _visual_root == null:
+func _install_character_model(target_profile: CharacterProfile) -> void:
+	if _visual_root == null or target_profile == null:
 		return
-	var body_mesh: MeshInstance3D = _visual_root.get_node_or_null("BodyMesh") as MeshInstance3D
-	if body_mesh == null or not is_instance_valid(body_mesh):
-		return
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	match ability_type:
-		AbilityTypes.Type.COLD_CALCULATION:
-			mat.albedo_color = Color(0.22, 0.52, 0.68, 1.0)
-		AbilityTypes.Type.BLUFF:
-			mat.albedo_color = Color(0.72, 0.28, 0.24, 1.0)
-		_:
-			mat.albedo_color = Color(0.55, 0.55, 0.58, 1.0)
-	mat.roughness = 0.55
-	body_mesh.material_override = mat
+	var is_dan: bool = target_profile.character_id == &"dan" or target_profile.ability_type == AbilityTypes.Type.BLUFF
+	var model_path: String = CharacterModelSetup.DAN_MODEL_PATH if is_dan else CharacterModelSetup.VICTOR_MODEL_PATH
+	var target_h: float = CharacterModelSetup.DAN_HEIGHT if is_dan else CharacterModelSetup.VICTOR_HEIGHT
+	var char_kind: StringName = &"dan" if is_dan else &"victor"
+	CharacterModelSetup.install_model(_visual_root, model_path, target_h, char_kind, 0)
 
 
 func _reset_camera_feel() -> void:
@@ -727,7 +729,7 @@ func _on_health_revived(_current_hp: float) -> void:
 	if _visual_root != null:
 		_visual_root.rotation = _base_visual_rot
 		_visual_root.position = _base_visual_pos
-		_visual_root.visible = not _is_active
+		_update_visual_visibility()
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.visible = _is_active
 	revived_completed.emit(self)

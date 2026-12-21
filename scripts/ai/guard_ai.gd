@@ -39,6 +39,8 @@ signal shot_fired(target: PlayerCharacter, hit: bool, damage: float)
 @export var shot_spread_deg: float = 4.0
 @export var combat_enabled: bool = true
 @export var show_patrol_indicator: bool = false
+@export_range(0, 2, 1) var outfit_variant: int = 0:
+	set = set_outfit_variant
 @export var patrol_waypoint_paths: Array[NodePath] = []
 
 @onready var _visual_root: Node3D = $VisualRoot as Node3D
@@ -84,10 +86,27 @@ func _ready() -> void:
 		_health_component.configure(max_health, false, 0.1)
 		_health_component.depleted.connect(_on_health_depleted)
 
+	if _visual_root != null and _visual_root.get_node_or_null(CharacterModelSetup.MODEL_NODE_NAME) == null:
+		CharacterModelSetup.install_model(
+			_visual_root,
+			CharacterModelSetup.GUARD_MODEL_PATH,
+			CharacterModelSetup.GUARD_HEIGHT,
+			&"guard",
+			outfit_variant
+		)
+
 	if _patrol_points.is_empty():
 		_load_waypoints_from_paths()
 
 	_apply_indicator_visuals()
+
+
+func set_outfit_variant(variant: int) -> void:
+	outfit_variant = posmod(variant, 3)
+	if is_inside_tree() and _visual_root != null:
+		var model_root: Node3D = _visual_root.get_node_or_null(CharacterModelSetup.MODEL_NODE_NAME) as Node3D
+		if model_root != null:
+			CharacterModelSetup.apply_noir_materials(model_root, &"guard", outfit_variant)
 
 
 func _physics_process(delta: float) -> void:

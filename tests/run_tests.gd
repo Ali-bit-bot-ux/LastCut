@@ -28,9 +28,10 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_partner_combat_assist.gd",
 	"res://tests/test_partner_plan_execution.gd",
 	"res://tests/test_heist_planning.gd",
+	"res://tests/test_mixamo_characters_and_animations.gd",
 ]
 
-const WATCHDOG_TIMEOUT_SEC: float = 140.0
+const WATCHDOG_TIMEOUT_SEC: float = 180.0
 
 var _completed: bool = false
 
@@ -101,6 +102,7 @@ func _execute_suite() -> void:
 	var audio: AudioManager = AudioManager.get_existing(self)
 	if audio != null:
 		audio.stop_all()
+	CharacterAnimator.clear_cache()
 
 	_completed = true
 	quit(0 if failed_count == 0 else 1)

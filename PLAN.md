@@ -92,3 +92,10 @@
 - [x] Шаг 48: Ресурс `HeistPlanData`, модификаторы снаряжения и выполнение `MOVE_TO_POINT` / `AUTO_BLUFF` в `PartnerAI` + TDD-тесты
 - [x] Шаг 49: `PlanningMapCanvas`, `HeistPlanningOverlay` и интеграция в `TestArena` / `Chapter1Pier4` + TDD-тесты
 - [x] Шаг 50: Независимое ревью M7, правки, финальная проверка, merge в `main` и push в GitHub
+
+### Milestone 8 (Интеграция 3D-моделей персонажей Mixamo и анимаций)
+- Архитектура: `CharacterModelSetup` (`res://scripts/core/character_model_setup.gd`) загружает `Victor.fbx`, `Dan.fbx`, `Security.fbx`, выравнивает рост `~1.78–1.80 м` / ноги `Y = 0` / ориентацию `180°` по `-Z` и применяет нуарные переопределения материалов (`outfit_variant 0/1/2` для охраны). `CharacterAnimator` (`res://scripts/core/character_animator.gd`) извлекает 6 клипов из `res://assets/models/animations/`, делает авто-ретаргетинг `mixamorig_ <-> mixamorig7_`, фиксирует XZ-дрейф `Hips` на циклических клипах и плавно переключает анимации (`blend_time = 0.18 с`). `ColdCalculationAbility` привязывает `skin`/`skeleton` для `ColdCalcColorProxy`.
+- [x] Шаг 51: Ветка `feature/milestone-8-mixamo-models`, диагностика FBX, обновление `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md` и `WATCHDOG_TIMEOUT_SEC = 180.0`
+- [x] Шаг 52: `CharacterModelSetup`, нуарная цветокоррекция, интеграция `Victor.fbx`/`Dan.fbx`/`Security.fbx` в `VisualRoot`, `outfit_variant` в `chapter_1_pier4.tscn` + TDD-тесты
+- [x] Шаг 53: `CharacterAnimator` с авто-ретаргетингом, блендингом состояний и скининговые прокси в `ColdCalculationAbility` + TDD-тесты
+- [x] Шаг 54: Независимое ревью M8, правки, финальная проверка, merge в `main` и push в GitHub

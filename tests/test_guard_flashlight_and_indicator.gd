@@ -105,9 +105,12 @@ func test_state_indicator_hidden_in_patrol_and_visible_in_active_states() -> voi
 	# VisualRoot swap safety keeps Flashlight & StateIndicator intact
 	var guard3: GuardAI = _spawn_guard(Vector3(-8.0, 0.0, 0.0))
 	var vr: Node3D = guard3.get_visual_root()
+	if guard3.get_character_animator() != null:
+		guard3.get_character_animator().unbind()
 	for child: Node in vr.get_children():
-		child.free()
-	await wait_process_frames(1)
+		vr.remove_child(child)
+		child.queue_free()
+	await wait_process_frames(2)
 	assert_not_null(guard3.get_flashlight(), "Flashlight must live outside VisualRoot.")
 	assert_true(guard3.get_flashlight().visible)
 	assert_not_null(guard3.get_node_or_null("StateIndicator"), "StateIndicator must live outside VisualRoot.")

@@ -195,7 +195,17 @@ func _apply_category_overlay(nodes: Array[Node], mat: StandardMaterial3D, visite
 					proxy.material_override = mat
 					proxy.layers = HIGHLIGHT_LAYER_MASK
 					proxy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					mi.add_child(proxy)
+					if mi.skin != null and mi.skeleton != NodePath("") and mi.get_parent() != null:
+						var skel_node: Node = mi.get_node_or_null(mi.skeleton)
+						if skel_node is Skeleton3D:
+							proxy.transform = mi.transform
+							mi.get_parent().add_child(proxy, true)
+							proxy.skin = mi.skin
+							proxy.skeleton = proxy.get_path_to(skel_node)
+						else:
+							mi.add_child(proxy)
+					else:
+						mi.add_child(proxy)
 					_proxy_nodes.append(proxy)
 					proxy_ref = proxy
 			_saved_overlays.append({
@@ -251,7 +261,7 @@ func _restore_overlays() -> void:
 
 
 func _collect_geometry_instances(node: Node, out_list: Array[GeometryInstance3D]) -> void:
-	if node is GeometryInstance3D and not (node is Label3D):
+	if node is GeometryInstance3D and not (node is Label3D) and not node.name.begins_with("ColdCalcColorProxy"):
 		out_list.append(node as GeometryInstance3D)
 	for child: Node in node.get_children():
 		_collect_geometry_instances(child, out_list)

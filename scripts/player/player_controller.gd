@@ -41,6 +41,7 @@ signal landed(character: PlayerCharacter, impact_speed: float)
 @onready var _partner_ai: PartnerAI = get_node_or_null("PartnerAI") as PartnerAI
 
 var _is_active: bool = false
+var _force_show_body: bool = false
 var _head_pitch: float = 0.0
 var _touch_move_input: Vector2 = Vector2.ZERO
 var _ability: CharacterAbility = null
@@ -61,6 +62,7 @@ var _is_crouching: bool = false
 var _crouch_tween: Tween = null
 var _was_on_floor: bool = true
 var _last_air_vy: float = 0.0
+var _char_animator: CharacterAnimator = null
 
 
 func _ready() -> void:
@@ -75,7 +77,7 @@ func _ready() -> void:
 	if _visual_root != null:
 		_base_visual_pos = _visual_root.position
 		_base_visual_rot = _visual_root.rotation
-		_visual_root.visible = not _is_active or is_downed() or is_dead()
+		_update_visual_visibility()
 	if _health_component != null:
 		_health_component.downed.connect(_on_health_downed)
 		_health_component.revived.connect(_on_health_revived)
@@ -126,6 +128,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 
 	move_and_slide()
+	_update_character_animation()
 
 	var on_floor_now: bool = is_on_floor()
 	if on_floor_now and not _was_on_floor and _last_air_vy < -3.0:
@@ -213,7 +216,7 @@ func apply_profile(new_profile: CharacterProfile, world_env: WorldEnvironment = 
 
 	if _health_component != null:
 		_health_component.configure(profile.max_health, true, 30.0)
-	_apply_operative_tint(profile.ability_type)
+	_install_character_model(profile)
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.configure_for_operative(profile.character_id)
 
@@ -232,8 +235,7 @@ func set_world_environment(world_env: WorldEnvironment) -> void:
 
 func set_active(active: bool) -> void:
 	_is_active = active
-	if _visual_root != null:
-		_visual_root.visible = (not active) or is_downed() or is_dead()
+	_update_visual_visibility()
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.visible = active and not is_downed() and not is_dead()
 	if _partner_ai != null:
@@ -490,6 +492,19 @@ func is_visual_body_visible() -> bool:
 	return _visual_root.visible
 
 
+func set_force_show_body(force_show: bool) -> void:
+	_force_show_body = force_show
+	_update_visual_visibility()
+
+
+func _update_visual_visibility() -> void:
+	if _visual_root != null:
+		var show_body: bool = _force_show_body or (not _is_active) or is_downed() or is_dead()
+		_visual_root.visible = show_body
+		if _char_animator != null and is_instance_valid(_char_animator):
+			_char_animator.set_paused(not show_body)
+
+
 func get_character_id() -> StringName:
 	if profile == null:
 		return &""
@@ -666,22 +681,60 @@ func _get_combined_move_input() -> Vector2:
 	return combined
 
 
-func _apply_operative_tint(ability_type: AbilityTypes.Type) -> void:
-	if _visual_root == null:
+func get_character_animator() -> CharacterAnimator:
+	return _char_animator
+
+
+func _ensure_character_animator() -> CharacterAnimator:
+	if _char_animator == null or not is_instance_valid(_char_animator):
+		_char_animator = get_node_or_null("CharacterAnimator") as CharacterAnimator
+	if _char_animator == null:
+		_char_animator = CharacterAnimator.new()
+		_char_animator.name = "CharacterAnimator"
+		add_child(_char_animator)
+	return _char_animator
+
+
+func _update_character_animation() -> void:
+	if _char_animator == null or not is_instance_valid(_char_animator):
 		return
-	var body_mesh: MeshInstance3D = _visual_root.get_node_or_null("BodyMesh") as MeshInstance3D
-	if body_mesh == null or not is_instance_valid(body_mesh):
+	if not _char_animator.is_bound_valid():
+		_char_animator.unbind()
 		return
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	match ability_type:
-		AbilityTypes.Type.COLD_CALCULATION:
-			mat.albedo_color = Color(0.22, 0.52, 0.68, 1.0)
-		AbilityTypes.Type.BLUFF:
-			mat.albedo_color = Color(0.72, 0.28, 0.24, 1.0)
-		_:
-			mat.albedo_color = Color(0.55, 0.55, 0.58, 1.0)
-	mat.roughness = 0.55
-	body_mesh.material_override = mat
+	if _visual_root != null and not _visual_root.visible and not is_downed() and not is_dead():
+		return
+	if is_downed() or is_dead():
+		_char_animator.play_state(CharacterAnimator.ANIM_DIE)
+		return
+	if _partner_ai != null and _partner_ai.get_runtime_state() == PartnerAI.RuntimeState.COMBAT_ASSIST:
+		_char_animator.play_state(CharacterAnimator.ANIM_PISTOL)
+		return
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	var bluff_active: bool = (
+		(_partner_ai != null and _partner_ai.is_bluff_hold_active())
+		or (_ability is BluffAbility and (_ability as BluffAbility).is_active)
+	)
+	if bluff_active and horiz_speed <= 0.25:
+		_char_animator.play_state(CharacterAnimator.ANIM_TALK)
+		return
+	if horiz_speed > 0.25:
+		_char_animator.play_state(CharacterAnimator.ANIM_CROUCH_WALK if _is_crouching else CharacterAnimator.ANIM_WALK)
+	else:
+		_char_animator.play_state(CharacterAnimator.ANIM_IDLE)
+
+
+func _install_character_model(target_profile: CharacterProfile) -> void:
+	if _visual_root == null or target_profile == null:
+		return
+	if _char_animator != null and is_instance_valid(_char_animator):
+		_char_animator.unbind()
+	var is_dan: bool = target_profile.character_id == &"dan" or target_profile.ability_type == AbilityTypes.Type.BLUFF
+	var model_path: String = CharacterModelSetup.DAN_MODEL_PATH if is_dan else CharacterModelSetup.VICTOR_MODEL_PATH
+	var target_h: float = CharacterModelSetup.DAN_HEIGHT if is_dan else CharacterModelSetup.VICTOR_HEIGHT
+	var char_kind: StringName = &"dan" if is_dan else &"victor"
+	var model_root: Node3D = CharacterModelSetup.install_model(_visual_root, model_path, target_h, char_kind, 0)
+	if model_root != null:
+		_ensure_character_animator().bind_to_model(model_root)
 
 
 func _reset_camera_feel() -> void:
@@ -718,8 +771,10 @@ func _on_health_downed(_bleedout_seconds: float) -> void:
 	velocity.z = 0.0
 	if _visual_root != null:
 		_visual_root.visible = true
-		_visual_root.rotation = Vector3(_base_visual_rot.x, _base_visual_rot.y, deg_to_rad(75.0))
-		_visual_root.position = Vector3(_base_visual_pos.x, _base_visual_pos.y - 0.45, _base_visual_pos.z)
+		if _char_animator == null or not _char_animator.has_animation(CharacterAnimator.ANIM_DIE):
+			_visual_root.rotation = Vector3(_base_visual_rot.x, _base_visual_rot.y, deg_to_rad(75.0))
+			_visual_root.position = Vector3(_base_visual_pos.x, _base_visual_pos.y - 0.45, _base_visual_pos.z)
+	_update_character_animation()
 	downed_entered.emit(self)
 
 
@@ -727,7 +782,10 @@ func _on_health_revived(_current_hp: float) -> void:
 	if _visual_root != null:
 		_visual_root.rotation = _base_visual_rot
 		_visual_root.position = _base_visual_pos
-		_visual_root.visible = not _is_active
+		_update_visual_visibility()
+	if _char_animator != null and is_instance_valid(_char_animator) and _char_animator.is_bound_valid():
+		_char_animator.play_state(CharacterAnimator.ANIM_IDLE, 0.0)
+	_update_character_animation()
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.visible = _is_active
 	revived_completed.emit(self)

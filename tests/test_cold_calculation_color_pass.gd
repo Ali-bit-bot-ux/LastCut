@@ -99,9 +99,10 @@ func test_color_subviewport_layer20_proxies_camera_sync_and_cleanup() -> void:
 	guard.neutralize_silently(victor)
 	await wait_process_frames(2)
 	assert_lt(float(ability.get_active_proxy_count()), float(proxies_before_ko), "Neutralized guard proxies must be removed immediately while active.")
-	var guard_body: MeshInstance3D = guard.get_visual_root().get_node_or_null("BodyMesh") as MeshInstance3D
-	if guard_body != null:
-		assert_eq(guard_body.material_overlay, null, "Neutralized guard material_overlay must clear immediately while active.")
+	var guard_meshes: Array[MeshInstance3D] = []
+	_collect_meshes(guard.get_visual_root(), guard_meshes)
+	for gm: MeshInstance3D in guard_meshes:
+		assert_eq(gm.material_overlay, null, "Neutralized guard material_overlay must clear immediately while active.")
 
 	# Freeing a clue mid-ability cleans up safely without crashing
 	clue_drop.free()
@@ -112,4 +113,11 @@ func test_color_subviewport_layer20_proxies_camera_sync_and_cleanup() -> void:
 	assert_false(layer.visible, "Color overlay CanvasLayer must hide on deactivate.")
 	assert_eq(vp.render_target_update_mode, SubViewport.UPDATE_DISABLED, "Overlay SubViewport must disable updates when idle.")
 	assert_eq(ability.get_active_proxy_count(), 0, "All Layer-20 proxies must be freed on deactivate.")
+
+
+func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D and node.name != "ColdCalcColorProxy":
+		out.append(node as MeshInstance3D)
+	for child: Node in node.get_children():
+		_collect_meshes(child, out)
 

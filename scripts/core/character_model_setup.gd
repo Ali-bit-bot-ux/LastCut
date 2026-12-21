@@ -1,0 +1,207 @@
+class_name CharacterModelSetup
+extends RefCounted
+
+const VICTOR_MODEL_PATH: String = "res://assets/models/characters/Victor.fbx"
+const DAN_MODEL_PATH: String = "res://assets/models/characters/Dan.fbx"
+const GUARD_MODEL_PATH: String = "res://assets/models/characters/Security.fbx"
+
+const MODEL_NODE_NAME: String = "CharacterModel"
+
+const VICTOR_HEIGHT: float = 1.78
+const DAN_HEIGHT: float = 1.80
+const GUARD_HEIGHT: float = 1.78
+
+const VICTOR_CLOTHING_MESHES: Array[String] = [
+	"Ch33_Suit",
+	"Ch33_Pants",
+	"Ch33_Shirt",
+	"Ch33_Tie",
+	"Ch33_Belt",
+	"Ch33_Shoes",
+]
+
+const DAN_DARK_CLOTHING_MESHES: Array[String] = [
+	"Ch08_Pants",
+	"Ch08_Sneakers",
+]
+
+
+static func install_model(
+	visual_root: Node3D,
+	model_path: String,
+	target_height: float,
+	character_kind: StringName,
+	outfit_variant: int = 0
+) -> Node3D:
+	if visual_root == null:
+		return null
+
+	var existing_children: Array[Node] = visual_root.get_children()
+	for child: Node in existing_children:
+		visual_root.remove_child(child)
+		child.queue_free()
+
+	var scene_res: PackedScene = load(model_path) as PackedScene
+	if scene_res == null:
+		push_warning("CharacterModelSetup: failed to load '%s'." % model_path)
+		return null
+
+	var model_root: Node3D = scene_res.instantiate() as Node3D
+	if model_root == null:
+		return null
+
+	model_root.name = MODEL_NODE_NAME
+	var local_bounds: AABB = _compute_combined_aabb(model_root)
+	var scale_factor: float = 1.0
+	if local_bounds.size.y > 0.01:
+		scale_factor = target_height / local_bounds.size.y
+	model_root.scale = Vector3.ONE * scale_factor
+	model_root.position = Vector3(0.0, -local_bounds.position.y * scale_factor, 0.0)
+	# Mixamo characters face +Z; rotate 180 deg around Y to face -Z forward.
+	model_root.rotation = Vector3(0.0, PI, 0.0)
+
+	visual_root.add_child(model_root)
+	apply_noir_materials(model_root, character_kind, outfit_variant)
+	return model_root
+
+
+static func apply_noir_materials(model_root: Node3D, character_kind: StringName, outfit_variant: int = 0) -> void:
+	if model_root == null or not is_instance_valid(model_root):
+		return
+
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(model_root, meshes)
+
+	for mi: MeshInstance3D in meshes:
+		if mi.mesh == null:
+			continue
+		var m_name: String = mi.name
+		for surf_idx: int in range(mi.mesh.get_surface_count()):
+			var base_mat: Material = mi.mesh.surface_get_material(surf_idx)
+			var override_mat: StandardMaterial3D = _build_graded_material(base_mat, m_name, character_kind, outfit_variant)
+			if override_mat != null:
+				mi.set_surface_override_material(surf_idx, override_mat)
+
+
+static func get_model_bounds_in_root(visual_root: Node3D) -> AABB:
+	if visual_root == null or not is_instance_valid(visual_root):
+		return AABB()
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(visual_root, meshes)
+	var combined: AABB = AABB()
+	var has_any: bool = false
+	for mi: MeshInstance3D in meshes:
+		if mi.mesh == null:
+			continue
+		var rel: Transform3D = _get_relative_transform(visual_root, mi)
+		var box: AABB = rel * mi.mesh.get_aabb()
+		if not has_any:
+			combined = box
+			has_any = true
+		else:
+			combined = combined.merge(box)
+	return combined
+
+
+static func _build_graded_material(
+	base_mat: Material,
+	mesh_name: String,
+	character_kind: StringName,
+	outfit_variant: int
+) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = null
+	if base_mat is StandardMaterial3D:
+		mat = (base_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+	elif base_mat is ORMMaterial3D:
+		var orm: ORMMaterial3D = base_mat as ORMMaterial3D
+		mat = StandardMaterial3D.new()
+		mat.albedo_texture = orm.albedo_texture
+		mat.normal_texture = orm.normal_texture
+	else:
+		mat = StandardMaterial3D.new()
+
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+
+	match character_kind:
+		&"victor":
+			if VICTOR_CLOTHING_MESHES.has(mesh_name):
+				mat.albedo_color = Color(0.56, 0.56, 0.60, 1.0)
+				mat.roughness = 0.82
+				mat.metallic = 0.05
+			elif mesh_name == "Ch33_Body":
+				mat.albedo_color = Color(0.92, 0.90, 0.88, 1.0)
+				mat.roughness = 0.72
+			else:
+				mat.albedo_color = Color(0.75, 0.75, 0.75, 1.0)
+				mat.roughness = 0.85
+		&"dan":
+			if mesh_name == "Ch08_Hoodie":
+				# Darken bright Mixamo hoodie to muted dark olive-slate so it won't glow in night warehouse.
+				mat.albedo_color = Color(0.32, 0.34, 0.29, 1.0)
+				mat.roughness = 0.84
+				mat.metallic = 0.0
+			elif DAN_DARK_CLOTHING_MESHES.has(mesh_name):
+				mat.albedo_color = Color(0.46, 0.46, 0.45, 1.0)
+				mat.roughness = 0.82
+				mat.metallic = 0.0
+			elif mesh_name == "Ch08_Body":
+				mat.albedo_color = Color(0.92, 0.90, 0.88, 1.0)
+				mat.roughness = 0.72
+			else:
+				mat.albedo_color = Color(0.72, 0.72, 0.72, 1.0)
+				mat.roughness = 0.85
+		&"guard":
+			var clamped_variant: int = posmod(outfit_variant, 3)
+			match clamped_variant:
+				1:
+					# Port navy blue
+					mat.albedo_color = Color(0.30, 0.38, 0.56, 1.0)
+				2:
+					# Dark olive
+					mat.albedo_color = Color(0.36, 0.42, 0.30, 1.0)
+				_:
+					# Charcoal black
+					mat.albedo_color = Color(0.34, 0.34, 0.36, 1.0)
+			mat.roughness = 0.80
+			mat.metallic = 0.05
+		_:
+			mat.albedo_color = Color(0.6, 0.6, 0.6, 1.0)
+			mat.roughness = 0.82
+
+	return mat
+
+
+static func _compute_combined_aabb(root_node: Node3D) -> AABB:
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(root_node, meshes)
+	var combined: AABB = AABB()
+	var has_any: bool = false
+	for mi: MeshInstance3D in meshes:
+		if mi.mesh == null:
+			continue
+		var rel: Transform3D = _get_relative_transform(root_node, mi)
+		var box: AABB = rel * mi.mesh.get_aabb()
+		if not has_any:
+			combined = box
+			has_any = true
+		else:
+			combined = combined.merge(box)
+	return combined
+
+
+static func _collect_meshes(node: Node, out_list: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D and not node.name.begins_with("ColdCalcColorProxy"):
+		out_list.append(node as MeshInstance3D)
+	for child: Node in node.get_children():
+		_collect_meshes(child, out_list)
+
+
+static func _get_relative_transform(ancestor: Node3D, descendant: Node3D) -> Transform3D:
+	var xform: Transform3D = Transform3D.IDENTITY
+	var cur: Node = descendant
+	while cur != null and cur != ancestor:
+		if cur is Node3D:
+			xform = (cur as Node3D).transform * xform
+		cur = cur.get_parent()
+	return xform
+

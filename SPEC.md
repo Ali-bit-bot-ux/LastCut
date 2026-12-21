@@ -231,6 +231,30 @@
   - `AUTO_BLUFF` (только Дэн): дойдя до точки, переходит в `WAITING_FOR_BLUFF` и ждёт ближайшего охранника в радиусе `7 м` (`PATROL`/`SUSPICIOUS`), автоматически применяет `BluffAbility`, переходит в `HOLD` (удерживая Блеф) и сообщает по рации («Я его занял, давай, двигай!»).
   - В любой момент во время миссии игрок может перебить план клавишей `G` (сброс на `FOLLOW`) или переключением персонажа (`Tab`).
 
+### Milestone 8 (Интеграция 3D-моделей персонажей Mixamo и анимаций)
+*(В истории проекта M6 — `PartnerAI`, M7 — `HeistPlanningOverlay`; интеграция Mixamo-моделей и анимаций оформлена как M8.)*
+- **FR-35: 3D-модели персонажей в `VisualRoot` (`CharacterModelSetup`)**
+  - Капсулы-заглушки заменены на инстансы реальных Mixamo-моделей из `res://assets/models/characters/`: `Victor.fbx` (Виктор, `mixamorig7_`), `Dan.fbx` (Дэн, `mixamorig7_`), `Security.fbx` (Охранники, `mixamorig_`).
+  - Автоматическое выравнивание масштаба (`~1.78–1.80 м`), ног ровно на `Y = 0.0` и разворот на `180°` по `Y` лицом вперёд по `-Z`.
+  - Для FPS-вида активного `PlayerCharacter` `VisualRoot.visible = false` (камера не попадает внутрь головы); для неактивного напарника и принудительного показа в 3D-катсценах (`set_force_show_body(true)`) `VisualRoot.visible = true`.
+
+- **FR-36: Нуарная цветокоррекция материалов персонажей (без изменения геометрии)**
+  - Переопределения применяются через независимые копии `StandardMaterial3D` (`set_surface_override_material`), без изменения исходных файлов и материалов мира (`res://resources/materials/`, `res://assets/textures/`).
+  - **Виктор:** одежда (`Ch33_Suit`, `Ch33_Pants`, `Ch33_Shirt`, `Ch33_Tie`, `Ch33_Belt`, `Ch33_Shoes`) затемнена и сделана матовой (`roughness ~0.78–0.85`).
+  - **Дэн:** светлое худи (`Ch08_Hoodie`) и одежда затемнены до приглушённого тёмно-серого/оливкового оттенка (`roughness ~0.82`), чтобы не светиться белым в ночном складе.
+  - **Охранники:** `@export var outfit_variant: int = 0` (`0` = угольно-чёрный, `1` = тёмно-синий портовый, `2` = тёмно-оливковый); трём охранникам в `chapter_1_pier4.tscn` назначены разные варианты (`0`, `1`, `2`).
+
+- **FR-37: Анимации `CharacterAnimator` с авто-ретаргетингом и плавным блендом**
+  - Клипы из `res://assets/models/animations/`: `idle` (`Idle.fbx`), `walk` (`Walking.fbx`), `crouch_walk` (`Crouch Walking.fbx`), `talk` (`Talking.fbx`), `pistol` (`Pistol Aim.fbx`) — `LOOP_LINEAR`; `die` (`Dying.fbx`) — `LOOP_NONE`.
+  - Автоматический ретаргетинг треков по каноническим именам костей Mixamo (поддержка `mixamorig7_` и `mixamorig_`) и фиксация XZ-дрейфа `Hips` на циклических клипах (устраняет root-motion сдвиг `1.29 м` в `Crouch Walking.fbx`).
+  - Плавный бленд `0.15–0.20 с` (`blend_time = 0.18`):
+    - `GuardAI`: `PATROL`/`SUSPICIOUS` -> `walk`/`idle`, `DISTRACTED` -> `talk`, `ALERT` -> `pistol`/`walk`, `NEUTRALIZED` -> `die`.
+    - `PlayerCharacter`: стоит -> `idle`, идёт -> `walk`, присел и идёт -> `crouch_walk`, активный «Блеф» -> `talk`, бой (`COMBAT_ASSIST`) -> `pistol`, `DOWNED` -> `die`.
+
+- **FR-38: Совместимость со скинингом в «Холодном расчёте» (`ColdCalculationAbility`)**
+  - Подсветка рекурсивно обходит все `MeshInstance3D` внутри `VisualRoot` новых 3D-моделей.
+  - Layer-20 прокси (`ColdCalcColorProxy`) для скининговых мешей копируют `skin` и привязывают `skeleton` к `Skeleton3D`, чтобы цветной силуэт сквозь стены синхронно анимировался, а при выключении / нейтрализации все оверлеи и прокси очищались полностью.
+
 ## Нефункциональные требования и ограничения
 - Движок: **Godot 4.7.2**, рендерер **Mobile** (`rendering_method = "mobile"`), ландшафтная ориентация под Android.
 - Весь код на **GDScript со строгой статической типизацией** (ошибки компиляции для нетипизированных объявлений и небезопасных обращений).

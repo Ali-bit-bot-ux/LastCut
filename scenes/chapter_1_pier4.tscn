@@ -484,14 +484,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 3.6, -11.2)
 
 [node name="GuardHangarWest" parent="." instance=ExtResource("12_guard")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 0, 4.5)
+outfit_variant = 0
 patrol_waypoint_paths = Array[NodePath]([NodePath("../PatrolWaypoints/WestA"), NodePath("../PatrolWaypoints/WestB")])
 
 [node name="GuardHangarEast" parent="." instance=ExtResource("12_guard")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0.5)
+outfit_variant = 1
 patrol_waypoint_paths = Array[NodePath]([NodePath("../PatrolWaypoints/EastA"), NodePath("../PatrolWaypoints/EastB")])
 
 [node name="GuardUpperOffice" parent="." instance=ExtResource("12_guard")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 3.6, -11.2)
+outfit_variant = 2
 patrol_waypoint_paths = Array[NodePath]([NodePath("../PatrolWaypoints/UpperA"), NodePath("../PatrolWaypoints/UpperB")])
 
 [node name="Interactables" type="Node3D" parent="."]

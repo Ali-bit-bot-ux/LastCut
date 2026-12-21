@@ -190,7 +190,7 @@ static func _compute_combined_aabb(root_node: Node3D) -> AABB:
 
 
 static func _collect_meshes(node: Node, out_list: Array[MeshInstance3D]) -> void:
-	if node is MeshInstance3D and node.name != "ColdCalcColorProxy":
+	if node is MeshInstance3D and not node.name.begins_with("ColdCalcColorProxy"):
 		out_list.append(node as MeshInstance3D)
 	for child: Node in node.get_children():
 		_collect_meshes(child, out_list)

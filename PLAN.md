@@ -98,4 +98,4 @@
 - [x] Шаг 51: Ветка `feature/milestone-8-mixamo-models`, диагностика FBX, обновление `SPEC.md`, `PLAN.md`, `AGENTS.md`, `PROGRESS.md` и `WATCHDOG_TIMEOUT_SEC = 180.0`
 - [x] Шаг 52: `CharacterModelSetup`, нуарная цветокоррекция, интеграция `Victor.fbx`/`Dan.fbx`/`Security.fbx` в `VisualRoot`, `outfit_variant` в `chapter_1_pier4.tscn` + TDD-тесты
 - [x] Шаг 53: `CharacterAnimator` с авто-ретаргетингом, блендингом состояний и скининговые прокси в `ColdCalculationAbility` + TDD-тесты
-- [ ] Шаг 54: Независимое ревью M8, правки, финальная проверка, merge в `main` и push в GitHub
+- [x] Шаг 54: Независимое ревью M8, правки, финальная проверка, merge в `main` и push в GitHub

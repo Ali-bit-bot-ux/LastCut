@@ -131,12 +131,20 @@ func test_noir_material_grading_and_guard_outfit_variants() -> void:
 	assert_true(d_mat.albedo_color.get_luminance() <= 0.55, "Dan hoodie must be darkened (lum <= 0.55), got %.3f." % d_mat.albedo_color.get_luminance())
 
 	# Guards outfit_variant 0/1/2 distinct independent materials
-	var gm0: StandardMaterial3D = (g0.get_visual_root().get_node_or_null("CharacterModel/Skeleton3D/Ch18") as MeshInstance3D).get_surface_override_material(0) as StandardMaterial3D
-	var gm1: StandardMaterial3D = (g1.get_visual_root().get_node_or_null("CharacterModel/Skeleton3D/Ch18") as MeshInstance3D).get_surface_override_material(0) as StandardMaterial3D
-	var gm2: StandardMaterial3D = (g2.get_visual_root().get_node_or_null("CharacterModel/Skeleton3D/Ch18") as MeshInstance3D).get_surface_override_material(0) as StandardMaterial3D
+	var g0_mesh: MeshInstance3D = g0.get_visual_root().get_node_or_null("CharacterModel/Skeleton3D/Ch18") as MeshInstance3D
+	var g1_mesh: MeshInstance3D = g1.get_visual_root().get_node_or_null("CharacterModel/Skeleton3D/Ch18") as MeshInstance3D
+	var g2_mesh: MeshInstance3D = g2.get_visual_root().get_node_or_null("CharacterModel/Skeleton3D/Ch18") as MeshInstance3D
+	assert_not_null(g0_mesh)
+	assert_not_null(g1_mesh)
+	assert_not_null(g2_mesh)
+	var gm0: StandardMaterial3D = g0_mesh.get_surface_override_material(0) as StandardMaterial3D
+	var gm1: StandardMaterial3D = g1_mesh.get_surface_override_material(0) as StandardMaterial3D
+	var gm2: StandardMaterial3D = g2_mesh.get_surface_override_material(0) as StandardMaterial3D
 	assert_not_null(gm0)
 	assert_not_null(gm1)
 	assert_not_null(gm2)
+	assert_eq(gm0.transparency, BaseMaterial3D.TRANSPARENCY_DISABLED)
+	assert_approx(gm0.albedo_color.a, 1.0, 0.001)
 	assert_ne(gm0.albedo_color, gm1.albedo_color)
 	assert_ne(gm1.albedo_color, gm2.albedo_color)
 	assert_ne(gm0.albedo_color, gm2.albedo_color)
@@ -176,6 +184,7 @@ func test_character_animator_loads_all_six_animations_with_correct_loops_and_bon
 		var label: String = str(pair[0])
 		var animator: CharacterAnimator = pair[1] as CharacterAnimator
 		assert_not_null(animator, "%s must have CharacterAnimator." % label)
+		assert_approx(animator.blend_time, 0.18, 0.001, "%s blend_time must be 0.18s." % label)
 		var skel: Skeleton3D = animator.get_skeleton()
 		assert_not_null(skel, "%s animator must bind Skeleton3D." % label)
 		for anim_name: StringName in expected_all:
@@ -269,10 +278,15 @@ func test_player_character_switches_animations_for_partner_states() -> void:
 	await wait_physics_frames(4)
 	assert_eq(animator.get_current_state(), CharacterAnimator.ANIM_PISTOL)
 
-	# Downed -> die
+	# Downed -> die (no fallback 75 deg tip-over), then neutralize threat & revive -> idle
 	dan.take_damage(500.0, null)
 	await wait_physics_frames(2)
 	assert_eq(animator.get_current_state(), CharacterAnimator.ANIM_DIE)
+	assert_approx(dan.get_visual_root().rotation.z, 0.0, 0.05, "Operative with die animation must not tip VisualRoot 75 deg.")
+	guard.neutralize_silently(null)
+	dan.revive()
+	await wait_physics_frames(1)
+	assert_eq(animator.get_current_state(), CharacterAnimator.ANIM_IDLE, "Revived operative must reset cleanly to idle.")
 
 
 func test_cold_calculation_highlights_all_skinned_meshes_with_skeleton_bound_proxies_and_clears() -> void:
@@ -297,19 +311,21 @@ func test_cold_calculation_highlights_all_skinned_meshes_with_skeleton_bound_pro
 
 	for dm: MeshInstance3D in dan_meshes:
 		assert_not_null(dm.material_overlay, "Dan mesh '%s' must receive ally overlay." % dm.name)
-		var proxy: MeshInstance3D = dm.get_node_or_null("ColdCalcColorProxy") as MeshInstance3D
-		assert_not_null(proxy, "Dan mesh '%s' must spawn ColdCalcColorProxy." % dm.name)
-		if dm.skin != null and proxy != null:
-			assert_not_null(proxy.skin, "Skinned proxy must copy skin.")
-			assert_true(proxy.get_node_or_null(proxy.skeleton) is Skeleton3D, "Skinned proxy must bind Skeleton3D.")
-
 	for gm: MeshInstance3D in guard_meshes:
 		assert_not_null(gm.material_overlay, "Guard mesh '%s' must receive guard overlay." % gm.name)
-		var proxy: MeshInstance3D = gm.get_node_or_null("ColdCalcColorProxy") as MeshInstance3D
-		assert_not_null(proxy)
-		if gm.skin != null and proxy != null:
-			assert_not_null(proxy.skin)
-			assert_true(proxy.get_node_or_null(proxy.skeleton) is Skeleton3D)
+
+	var dan_proxies: Array[MeshInstance3D] = []
+	var guard_proxies: Array[MeshInstance3D] = []
+	_collect_proxies(dan.get_visual_root(), dan_proxies)
+	_collect_proxies(guard.get_visual_root(), guard_proxies)
+	assert_eq(dan_proxies.size(), dan_meshes.size(), "Every Dan mesh must spawn one ColdCalcColorProxy.")
+	assert_eq(guard_proxies.size(), guard_meshes.size(), "Every Guard mesh must spawn one ColdCalcColorProxy.")
+	for p: MeshInstance3D in dan_proxies:
+		if p.skin != null:
+			assert_true(p.get_node_or_null(p.skeleton) is Skeleton3D, "Dan skinned proxy must bind Skeleton3D.")
+	for p: MeshInstance3D in guard_proxies:
+		if p.skin != null:
+			assert_true(p.get_node_or_null(p.skeleton) is Skeleton3D, "Guard skinned proxy must bind Skeleton3D.")
 
 	ability.deactivate(true)
 	await wait_process_frames(2)
@@ -318,4 +334,11 @@ func test_cold_calculation_highlights_all_skinned_meshes_with_skeleton_bound_pro
 		assert_eq(dm.material_overlay, null)
 	for gm: MeshInstance3D in guard_meshes:
 		assert_eq(gm.material_overlay, null)
+
+
+func _collect_proxies(node: Node, out: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D and node.name.begins_with("ColdCalcColorProxy"):
+		out.append(node as MeshInstance3D)
+	for c: Node in node.get_children():
+		_collect_proxies(c, out)
 

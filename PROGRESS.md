@@ -1,12 +1,12 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 8 в работе (ветка `feature/milestone-8-mixamo-models`)
+## Текущий статус: Milestone 8 завершён (ветка `feature/milestone-8-mixamo-models` -> `main`)
 
 ### Milestone 8 (Интеграция 3D-моделей персонажей Mixamo и анимаций)
 - [x] Шаг 51: Ветка `feature/milestone-8-mixamo-models`, диагностика FBX, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 180.0`
-- [x] Шаг 52: `CharacterModelSetup`, нуарная цветокоррекция, `Victor.fbx`/`Dan.fbx`/`Security.fbx` и `outfit_variant` в `chapter_1_pier4.tscn` (104/104 passed, 0 ошибок)
-- [x] Шаг 53: `CharacterAnimator` (авто-ретаргетинг, блендинг) и скининговые прокси в `ColdCalculationAbility` (108/108 passed, 0 ошибок)
-- [/] Шаг 54: Независимое ревью M8, правки, финальная проверка, merge в `main` и push в GitHub
+- [x] Шаг 52: `CharacterModelSetup`, нуарная цветокоррекция, `Victor.fbx`/`Dan.fbx`/`Security.fbx` и `outfit_variant` в `chapter_1_pier4.tscn` (104/104 passed, 0 failed)
+- [x] Шаг 53: `CharacterAnimator` (авто-ретаргетинг, блендинг) и скининговые прокси в `ColdCalculationAbility` (108/108 passed, 0 failed)
+- [x] Шаг 54: Независимое ревью M8 (`CHANGES_REQUESTED` -> исправлены кодовые замечания), финальная проверка (108/108 passed, 0 failed), merge в `main` и push в GitHub
 
 ### Milestone 7 завершён (ветка `feature/milestone-7-heist-planning` -> `main`)
 
@@ -111,6 +111,13 @@
 - Шаг 28 проверен: `--import`, `--script res://tests/run_tests.gd` (**63/63 passed**, 0 ошибок и 0 предупреждений) и `--quit-after 5` (exit 0).
   - Исправлен баг отложенного запекания `CSGCombiner3D` в `TestArena._setup_navigation()`: ожидание `process_frame` + `physics_frame`, до 6 попыток до `get_polygon_count() > 0`, флаг `is_navigation_ready()` и сигнал `navigation_baked()`. Это устраняет гонку инициализации NavMesh как в тестах, так и на медленных Android-устройствах.
   - Создана двухэтажная сцена `scenes/chapter_1_pier4.tscn` (`Chapter1Pier4`) со 100% PBR-материалами, пологими рампами `StairWest`/`StairEast`, 3 охранниками, ACES/туманом/тёплым светом/`NightRain` и 5 сюжетными триггерами `RadioDialogueManager`.
+- Шаг 54 (независимое ревью M8 + исправления):
+  - **MAJOR (`character_animator.gd`):** добавлены `tree_exiting -> unbind` (с отключением в `unbind()`), `_anim_player.active = false` вместо пустого `root_node = ""` (полностью устранено предупреждение `invalid root_node path`), проверка `is_inside_tree()` перед `get_path_to()` и полная MD5-сигнатура скелета в ключе кэша `_retargeted_libraries` (вместо префикса первой кости).
+  - **MINOR (`player_controller.gd`, `guard_ai.gd`, `cold_calculation_ability.gd`, `character_model_setup.gd`):** пауза `AnimationPlayer` при скрытии тела в FPS (`set_paused`), сброс в `ANIM_IDLE` (`blend = 0.0`) при `revive()`, приоритет `walk` над `talk` при перебивании «Блефа» в `FOLLOW`, ранний выход в `set_outfit_variant()`, соседние скининговые прокси `ColdCalcColorProxy` (`add_child(..., true)`, без двойного `transform`) и проверка `begins_with("ColdCalcColorProxy")`.
+  - **Тесты:** добавлены `assert_not_null` на `Ch18`, проверки `albedo_color.a == 1.0`, `TRANSPARENCY_DISABLED`, `blend_time == 0.18`, `DOWNED -> revive()` без завала `75°` и сброса в `idle`; в `test_guard_flashlight_and_indicator.gd` безопасный `unbind()` + `queue_free()`.
+  - **Важно для репозитория:** каталог `assets/models/` (~155 МБ бинарных FBX/PNG) пока не отслеживается в Git (`?? assets/models/`) — перед клонированием на другую машину/CI нужно настроить Git LFS.
+  - Финальная проверка: `--import` (exit 0), `run_tests.gd` (**108/108 passed, 0 failed**, без `ObjectDB`-утечек и без `invalid root_node path`; остаётся 1 безвредная строка Dummy-рендерера `material_get_instance_shader_parameters` в `test_guard_flashlight_and_indicator.gd`), `--quit-after 5` (exit 0).
+  - Защита Art Pass подтверждена: 0 изменений в `resources/materials/`, `assets/textures/`, `scenes/test_arena.tscn`, `scenes/electric_panel.tscn`; в `scenes/chapter_1_pier4.tscn` добавлены только 3 строки `outfit_variant`.
 - Шаг 50 (независимое ревью M7 + исправления):
   - **MAJOR (`chapter_1_pier4.gd`, `partner_ai.gd`):** устранён пост-фактум флаг `_suppress_next_generic_bluff_dialogue` — теперь `_on_dan_bluff_state_changed()` напрямую проверяет `PartnerAI.Order.AUTO_BLUFF` у неактивного Дэна, чтобы не дублировать общую реплику «Заговорил охранника» поверх «Я его занял, давай, двигай!»; при мгновенном `AUTO_BLUFF` на точке не эмитится лишняя реплика прибытия «Я на месте, жду сигнала».
   - **MINOR:** защита `if not _planning_active: return` в `_on_heist_plan_confirmed()`, закрытие карты/паузы в `open_planning_phase()`, синхронизация `_runtime_state`/`_order`/`order_changed` при отмене тактического плана и в `notify_disabled()`, убран `_sync_paper_rect()` из `PlanningMapCanvas._draw()`, валидация `target_point_id` в `configure_points()`, убран дублирующий `_hud.bind_character()` в `apply_heist_plan()`, добавлен `AudioManager.stop_all()` перед `quit()` в `run_tests.gd`.

@@ -59,6 +59,9 @@ static func strip_mixamo_prefix(bone_name: String) -> String:
 
 
 func bind_to_model(model_root: Node3D) -> bool:
+	if _model_root != null and is_instance_valid(_model_root) and _model_root.tree_exiting.is_connected(unbind):
+		_model_root.tree_exiting.disconnect(unbind)
+
 	_model_root = model_root
 	_skeleton = _find_skeleton(model_root) if model_root != null else null
 	_current_state = &""
@@ -77,10 +80,13 @@ func bind_to_model(model_root: Node3D) -> bool:
 	for lib_name: StringName in _anim_player.get_animation_library_list():
 		_anim_player.remove_animation_library(lib_name)
 
-	_anim_player.root_node = _anim_player.get_path_to(_model_root)
+	if not _model_root.tree_exiting.is_connected(unbind):
+		_model_root.tree_exiting.connect(unbind, CONNECT_ONE_SHOT)
+
+	if _anim_player.is_inside_tree() and _model_root.is_inside_tree():
+		_anim_player.root_node = _anim_player.get_path_to(_model_root)
 	var skel_rel_path: String = str(_model_root.get_path_to(_skeleton))
-	var bone_prefix: String = _detect_bone_prefix(_skeleton)
-	var cache_key: String = "%s|%s" % [skel_rel_path, bone_prefix]
+	var cache_key: String = "%s|%s" % [skel_rel_path, _compute_skeleton_signature(_skeleton)]
 
 	var lib: AnimationLibrary = _retargeted_libraries.get(cache_key) as AnimationLibrary
 	if lib == null:
@@ -88,17 +94,25 @@ func bind_to_model(model_root: Node3D) -> bool:
 		_retargeted_libraries[cache_key] = lib
 
 	_anim_player.add_animation_library(&"", lib)
+	_anim_player.active = true
 	play_state(ANIM_IDLE, 0.0)
 	return true
 
 
 func unbind() -> void:
+	if _model_root != null and is_instance_valid(_model_root) and _model_root.tree_exiting.is_connected(unbind):
+		_model_root.tree_exiting.disconnect(unbind)
 	_model_root = null
 	_skeleton = null
 	_current_state = &""
 	if _anim_player != null and is_instance_valid(_anim_player):
 		_anim_player.stop()
-		_anim_player.root_node = NodePath("")
+		_anim_player.active = false
+
+
+func set_paused(paused: bool) -> void:
+	if _anim_player != null and is_instance_valid(_anim_player):
+		_anim_player.active = not paused
 
 
 func play_state(anim_name: StringName, custom_blend: float = -1.0) -> void:
@@ -221,17 +235,13 @@ static func _build_retargeted_library(skel_rel_path: String, skeleton: Skeleton3
 	return lib
 
 
-static func _detect_bone_prefix(skeleton: Skeleton3D) -> String:
-	if skeleton.get_bone_count() <= 0:
-		return ""
-	var b0: String = skeleton.get_bone_name(0)
-	var sep_idx: int = b0.find("_")
-	if sep_idx != -1:
-		return b0.substr(0, sep_idx + 1)
-	var colon_idx: int = b0.find(":")
-	if colon_idx != -1:
-		return b0.substr(0, colon_idx + 1)
-	return ""
+static func _compute_skeleton_signature(skeleton: Skeleton3D) -> String:
+	var count: int = skeleton.get_bone_count()
+	var names: PackedStringArray = PackedStringArray()
+	names.resize(count)
+	for i: int in range(count):
+		names[i] = skeleton.get_bone_name(i)
+	return "%d:%s" % [count, "\n".join(names).md5_text()]
 
 
 static func _find_skeleton(node: Node) -> Skeleton3D:

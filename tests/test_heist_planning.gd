@@ -24,8 +24,10 @@ func _wait_for_navigation(chapter: Chapter1Pier4, max_frames: int = 50) -> void:
 		await wait_physics_frames(1)
 		if chapter.is_navigation_ready():
 			var nav_map: RID = chapter.get_navigation_region().get_navigation_map()
-			if NavigationServer3D.map_get_iteration_id(nav_map) > 0:
-				await wait_physics_frames(2)
+			var iter_before: int = NavigationServer3D.map_get_iteration_id(nav_map)
+			await wait_physics_frames(4)
+			var test_pt: Vector3 = NavigationServer3D.map_get_closest_point(nav_map, Vector3(3.5, 0.0, 6.8))
+			if NavigationServer3D.map_get_iteration_id(nav_map) > iter_before or test_pt.length_squared() > 0.01:
 				return
 	assert_true(chapter.is_navigation_ready(), "Chapter 1 NavMesh must finish baking.")
 	var final_map: RID = chapter.get_navigation_region().get_navigation_map()

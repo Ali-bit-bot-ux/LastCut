@@ -109,7 +109,10 @@ func _ready() -> void:
 
 
 func set_outfit_variant(variant: int) -> void:
-	outfit_variant = posmod(variant, 3)
+	var clamped: int = posmod(variant, 3)
+	if clamped == outfit_variant and is_inside_tree():
+		return
+	outfit_variant = clamped
 	if is_inside_tree() and _visual_root != null:
 		var model_root: Node3D = _visual_root.get_node_or_null(CharacterModelSetup.MODEL_NODE_NAME) as Node3D
 		if model_root != null:

@@ -499,7 +499,10 @@ func set_force_show_body(force_show: bool) -> void:
 
 func _update_visual_visibility() -> void:
 	if _visual_root != null:
-		_visual_root.visible = _force_show_body or (not _is_active) or is_downed() or is_dead()
+		var show_body: bool = _force_show_body or (not _is_active) or is_downed() or is_dead()
+		_visual_root.visible = show_body
+		if _char_animator != null and is_instance_valid(_char_animator):
+			_char_animator.set_paused(not show_body)
 
 
 func get_character_id() -> StringName:
@@ -706,14 +709,14 @@ func _update_character_animation() -> void:
 	if _partner_ai != null and _partner_ai.get_runtime_state() == PartnerAI.RuntimeState.COMBAT_ASSIST:
 		_char_animator.play_state(CharacterAnimator.ANIM_PISTOL)
 		return
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
 	var bluff_active: bool = (
 		(_partner_ai != null and _partner_ai.is_bluff_hold_active())
 		or (_ability is BluffAbility and (_ability as BluffAbility).is_active)
 	)
-	if bluff_active:
+	if bluff_active and horiz_speed <= 0.25:
 		_char_animator.play_state(CharacterAnimator.ANIM_TALK)
 		return
-	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
 	if horiz_speed > 0.25:
 		_char_animator.play_state(CharacterAnimator.ANIM_CROUCH_WALK if _is_crouching else CharacterAnimator.ANIM_WALK)
 	else:
@@ -780,6 +783,8 @@ func _on_health_revived(_current_hp: float) -> void:
 		_visual_root.rotation = _base_visual_rot
 		_visual_root.position = _base_visual_pos
 		_update_visual_visibility()
+	if _char_animator != null and is_instance_valid(_char_animator) and _char_animator.is_bound_valid():
+		_char_animator.play_state(CharacterAnimator.ANIM_IDLE, 0.0)
 	_update_character_animation()
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.visible = _is_active

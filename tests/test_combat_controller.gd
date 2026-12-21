@@ -183,6 +183,7 @@ func test_melee_frontal_damage_vs_silent_backstab_one_hit() -> void:
 	var quiet_bystander: GuardAI = _spawn_guard(Vector3(25.0, 0.0, 0.0))
 	victor.global_position = Vector3(20.0, 0.0, 1.5) # behind guard's back (+Z)
 	victor.rotation.y = 0.0 # look -Z toward guard's back
+	await wait_seconds(0.05)
 	await wait_physics_frames(2)
 	assert_true(victor.try_melee_attack(), "Victor silent backstab must succeed.")
 	assert_true(stealth_guard.is_neutralized(), "Silent backstab must KO non-ALERT guard in 1 hit even for Victor.")

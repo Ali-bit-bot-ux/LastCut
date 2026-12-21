@@ -62,6 +62,7 @@ var _is_crouching: bool = false
 var _crouch_tween: Tween = null
 var _was_on_floor: bool = true
 var _last_air_vy: float = 0.0
+var _char_animator: CharacterAnimator = null
 
 
 func _ready() -> void:
@@ -127,6 +128,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 
 	move_and_slide()
+	_update_character_animation()
 
 	var on_floor_now: bool = is_on_floor()
 	if on_floor_now and not _was_on_floor and _last_air_vy < -3.0:
@@ -676,14 +678,60 @@ func _get_combined_move_input() -> Vector2:
 	return combined
 
 
+func get_character_animator() -> CharacterAnimator:
+	return _char_animator
+
+
+func _ensure_character_animator() -> CharacterAnimator:
+	if _char_animator == null or not is_instance_valid(_char_animator):
+		_char_animator = get_node_or_null("CharacterAnimator") as CharacterAnimator
+	if _char_animator == null:
+		_char_animator = CharacterAnimator.new()
+		_char_animator.name = "CharacterAnimator"
+		add_child(_char_animator)
+	return _char_animator
+
+
+func _update_character_animation() -> void:
+	if _char_animator == null or not is_instance_valid(_char_animator):
+		return
+	if not _char_animator.is_bound_valid():
+		_char_animator.unbind()
+		return
+	if _visual_root != null and not _visual_root.visible and not is_downed() and not is_dead():
+		return
+	if is_downed() or is_dead():
+		_char_animator.play_state(CharacterAnimator.ANIM_DIE)
+		return
+	if _partner_ai != null and _partner_ai.get_runtime_state() == PartnerAI.RuntimeState.COMBAT_ASSIST:
+		_char_animator.play_state(CharacterAnimator.ANIM_PISTOL)
+		return
+	var bluff_active: bool = (
+		(_partner_ai != null and _partner_ai.is_bluff_hold_active())
+		or (_ability is BluffAbility and (_ability as BluffAbility).is_active)
+	)
+	if bluff_active:
+		_char_animator.play_state(CharacterAnimator.ANIM_TALK)
+		return
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	if horiz_speed > 0.25:
+		_char_animator.play_state(CharacterAnimator.ANIM_CROUCH_WALK if _is_crouching else CharacterAnimator.ANIM_WALK)
+	else:
+		_char_animator.play_state(CharacterAnimator.ANIM_IDLE)
+
+
 func _install_character_model(target_profile: CharacterProfile) -> void:
 	if _visual_root == null or target_profile == null:
 		return
+	if _char_animator != null and is_instance_valid(_char_animator):
+		_char_animator.unbind()
 	var is_dan: bool = target_profile.character_id == &"dan" or target_profile.ability_type == AbilityTypes.Type.BLUFF
 	var model_path: String = CharacterModelSetup.DAN_MODEL_PATH if is_dan else CharacterModelSetup.VICTOR_MODEL_PATH
 	var target_h: float = CharacterModelSetup.DAN_HEIGHT if is_dan else CharacterModelSetup.VICTOR_HEIGHT
 	var char_kind: StringName = &"dan" if is_dan else &"victor"
-	CharacterModelSetup.install_model(_visual_root, model_path, target_h, char_kind, 0)
+	var model_root: Node3D = CharacterModelSetup.install_model(_visual_root, model_path, target_h, char_kind, 0)
+	if model_root != null:
+		_ensure_character_animator().bind_to_model(model_root)
 
 
 func _reset_camera_feel() -> void:
@@ -720,8 +768,10 @@ func _on_health_downed(_bleedout_seconds: float) -> void:
 	velocity.z = 0.0
 	if _visual_root != null:
 		_visual_root.visible = true
-		_visual_root.rotation = Vector3(_base_visual_rot.x, _base_visual_rot.y, deg_to_rad(75.0))
-		_visual_root.position = Vector3(_base_visual_pos.x, _base_visual_pos.y - 0.45, _base_visual_pos.z)
+		if _char_animator == null or not _char_animator.has_animation(CharacterAnimator.ANIM_DIE):
+			_visual_root.rotation = Vector3(_base_visual_rot.x, _base_visual_rot.y, deg_to_rad(75.0))
+			_visual_root.position = Vector3(_base_visual_pos.x, _base_visual_pos.y - 0.45, _base_visual_pos.z)
+	_update_character_animation()
 	downed_entered.emit(self)
 
 
@@ -730,6 +780,7 @@ func _on_health_revived(_current_hp: float) -> void:
 		_visual_root.rotation = _base_visual_rot
 		_visual_root.position = _base_visual_pos
 		_update_visual_visibility()
+	_update_character_animation()
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.visible = _is_active
 	revived_completed.emit(self)

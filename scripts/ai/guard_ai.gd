@@ -72,6 +72,7 @@ var _suspicion_fill_material: StandardMaterial3D = null
 var _current_nav_target: Vector3 = Vector3.INF
 var _last_nav_map_iteration: int = -1
 var _silent_neutralize_pending: bool = false
+var _char_animator: CharacterAnimator = null
 
 
 func _ready() -> void:
@@ -87,13 +88,19 @@ func _ready() -> void:
 		_health_component.depleted.connect(_on_health_depleted)
 
 	if _visual_root != null and _visual_root.get_node_or_null(CharacterModelSetup.MODEL_NODE_NAME) == null:
-		CharacterModelSetup.install_model(
+		var model_root: Node3D = CharacterModelSetup.install_model(
 			_visual_root,
 			CharacterModelSetup.GUARD_MODEL_PATH,
 			CharacterModelSetup.GUARD_HEIGHT,
 			&"guard",
 			outfit_variant
 		)
+		if model_root != null:
+			_ensure_character_animator().bind_to_model(model_root)
+	elif _visual_root != null:
+		var existing_model: Node3D = _visual_root.get_node_or_null(CharacterModelSetup.MODEL_NODE_NAME) as Node3D
+		if existing_model != null:
+			_ensure_character_animator().bind_to_model(existing_model)
 
 	if _patrol_points.is_empty():
 		_load_waypoints_from_paths()
@@ -112,6 +119,7 @@ func set_outfit_variant(variant: int) -> void:
 func _physics_process(delta: float) -> void:
 	if _state == State.NEUTRALIZED:
 		velocity = Vector3.ZERO
+		_update_character_animation()
 		return
 
 	if not is_on_floor():
@@ -130,6 +138,39 @@ func _physics_process(delta: float) -> void:
 			_process_alert(delta)
 
 	move_and_slide()
+	_update_character_animation()
+
+
+func get_character_animator() -> CharacterAnimator:
+	return _char_animator
+
+
+func _ensure_character_animator() -> CharacterAnimator:
+	if _char_animator == null or not is_instance_valid(_char_animator):
+		_char_animator = get_node_or_null("CharacterAnimator") as CharacterAnimator
+	if _char_animator == null:
+		_char_animator = CharacterAnimator.new()
+		_char_animator.name = "CharacterAnimator"
+		add_child(_char_animator)
+	return _char_animator
+
+
+func _update_character_animation() -> void:
+	if _char_animator == null or not is_instance_valid(_char_animator):
+		return
+	if not _char_animator.is_bound_valid():
+		_char_animator.unbind()
+		return
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	match _state:
+		State.NEUTRALIZED:
+			_char_animator.play_state(CharacterAnimator.ANIM_DIE)
+		State.ALERT:
+			_char_animator.play_state(CharacterAnimator.ANIM_WALK if horiz_speed > 0.35 else CharacterAnimator.ANIM_PISTOL)
+		State.DISTRACTED:
+			_char_animator.play_state(CharacterAnimator.ANIM_TALK)
+		_:
+			_char_animator.play_state(CharacterAnimator.ANIM_WALK if horiz_speed > 0.25 else CharacterAnimator.ANIM_IDLE)
 
 
 func set_patrol_points(points: Array[Vector3]) -> void:
@@ -545,10 +586,11 @@ func _on_health_depleted() -> void:
 		_flashlight.visible = false
 	if _state_indicator != null:
 		_state_indicator.visible = false
-	if _visual_root != null:
+	if _visual_root != null and (_char_animator == null or not _char_animator.has_animation(CharacterAnimator.ANIM_DIE)):
 		_visual_root.rotation.x = deg_to_rad(85.0)
 		_visual_root.position.y = 0.25
 	_set_state(State.NEUTRALIZED)
+	_update_character_animation()
 	_emit_suspicion_if_changed()
 	neutralized.emit(self, was_silent)
 

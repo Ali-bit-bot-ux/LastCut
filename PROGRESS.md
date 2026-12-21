@@ -5,8 +5,8 @@
 ### Milestone 8 (Интеграция 3D-моделей персонажей Mixamo и анимаций)
 - [x] Шаг 51: Ветка `feature/milestone-8-mixamo-models`, диагностика FBX, обновление `SPEC.md`/`PLAN.md`/`AGENTS.md`/`PROGRESS.md`, `WATCHDOG_TIMEOUT_SEC = 180.0`
 - [x] Шаг 52: `CharacterModelSetup`, нуарная цветокоррекция, `Victor.fbx`/`Dan.fbx`/`Security.fbx` и `outfit_variant` в `chapter_1_pier4.tscn` (104/104 passed, 0 ошибок)
-- [/] Шаг 53: `CharacterAnimator` (авто-ретаргетинг, блендинг) и скининговые прокси в `ColdCalculationAbility`
-- [ ] Шаг 54: Независимое ревью M8, правки, финальная проверка, merge в `main` и push в GitHub
+- [x] Шаг 53: `CharacterAnimator` (авто-ретаргетинг, блендинг) и скининговые прокси в `ColdCalculationAbility` (108/108 passed, 0 ошибок)
+- [/] Шаг 54: Независимое ревью M8, правки, финальная проверка, merge в `main` и push в GitHub
 
 ### Milestone 7 завершён (ветка `feature/milestone-7-heist-planning` -> `main`)
 

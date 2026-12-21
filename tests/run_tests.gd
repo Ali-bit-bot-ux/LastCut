@@ -102,6 +102,7 @@ func _execute_suite() -> void:
 	var audio: AudioManager = AudioManager.get_existing(self)
 	if audio != null:
 		audio.stop_all()
+	CharacterAnimator.clear_cache()
 
 	_completed = true
 	quit(0 if failed_count == 0 else 1)

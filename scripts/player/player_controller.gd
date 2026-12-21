@@ -249,6 +249,7 @@ func set_active(active: bool) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		_reset_camera_feel()
+	_update_character_animation()
 
 
 func get_health() -> HealthComponent:
@@ -712,15 +713,16 @@ func _update_character_animation() -> void:
 		_char_animator.set_weapon_visible(true)
 		_char_animator.play_state(CharacterAnimator.ANIM_PISTOL)
 		return
-	_char_animator.set_weapon_visible(false)
 	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
 	var bluff_active: bool = (
 		(_partner_ai != null and _partner_ai.is_bluff_hold_active())
 		or (_ability is BluffAbility and (_ability as BluffAbility).is_active)
 	)
 	if bluff_active and horiz_speed <= 0.25:
+		_char_animator.set_weapon_visible(false)
 		_char_animator.play_state(CharacterAnimator.ANIM_TALK)
 		return
+	_char_animator.set_weapon_visible(true)
 	if horiz_speed > 0.25:
 		_char_animator.play_state(CharacterAnimator.ANIM_CROUCH_WALK if _is_crouching else CharacterAnimator.ANIM_WALK)
 	else:

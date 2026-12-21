@@ -14,6 +14,9 @@
   - `project.godot`: явно задан `window/handheld/orientation=0` (`Landscape`), подтверждены `mobile` / `canvas_items` / `expand`.
   - `scenes/hud.tscn`: устранено перекрытие `InteractionPromptLabel` и `MeleeButton`, кнопки верхней панели доведены до `48 px` по высоте, увеличен зазор `MovementButtons` над `TouchJoystick` (`18 px`, `separation = 10`).
   - Новый тестовый набор `tests/test_hand_weapons_and_android_readiness.gd` (TDD Red -> Green, проверка на `1280×720` и `1600×720`).
+- [x] Быстрые визуальные фиксы (ПК-HUD и пистолет напарника):
+  - `GameHUD.set_touch_hud_enabled()`: при выключенном тач-HUD скрываются `MovementButtons`, `CombatButtons`, `ActionButtons` (все 9 нижних кнопок действий) вместе с джойстиком и зоной обзора; на Android / при включённом тач-HUD все элементы видны.
+  - `PlayerCharacter`: 3D-пистолет в правой руке неактивных Виктора и Дэна виден в покое, при ходьбе, приседе и `COMBAT_ASSIST`, и скрывается только при «Блефе» (`talk`), в `DOWNED` и при скрытом FPS-теле (обновление сразу в `set_active()`).
 
 ### Milestone 7 завершён (ветка `feature/milestone-7-heist-planning` -> `main`)
 

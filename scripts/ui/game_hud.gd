@@ -49,12 +49,15 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _close_map_button: Button = get_node_or_null("RootControl/MapOverlayPanel/Margin/VBox/Header/CloseMapButton") as Button
 @onready var _touch_joystick: TouchJoystick = $RootControl/TouchJoystick as TouchJoystick
 @onready var _touch_look_area: TouchLookArea = $RootControl/TouchLookArea as TouchLookArea
+@onready var _action_buttons: Control = get_node_or_null("RootControl/ActionButtons") as Control
 @onready var _interact_button: Button = $RootControl/ActionButtons/InteractButton as Button
 @onready var _switch_button: Button = $RootControl/ActionButtons/SwitchCharacterButton as Button
 @onready var _ability_button: Button = $RootControl/ActionButtons/AbilityButton as Button
+@onready var _combat_buttons: Control = get_node_or_null("RootControl/CombatButtons") as Control
 @onready var _fire_button: Button = get_node_or_null("RootControl/CombatButtons/FireButton") as Button
 @onready var _reload_button: Button = get_node_or_null("RootControl/CombatButtons/ReloadButton") as Button
 @onready var _melee_button: Button = get_node_or_null("RootControl/CombatButtons/MeleeButton") as Button
+@onready var _movement_buttons: Control = get_node_or_null("RootControl/MovementButtons") as Control
 @onready var _partner_order_button: Button = get_node_or_null("RootControl/MovementButtons/PartnerOrderButton") as Button
 @onready var _jump_button: Button = get_node_or_null("RootControl/MovementButtons/JumpButton") as Button
 @onready var _crouch_button: Button = get_node_or_null("RootControl/MovementButtons/CrouchButton") as Button
@@ -266,6 +269,12 @@ func set_touch_hud_enabled(enabled: bool) -> void:
 		_touch_look_area.visible = enabled
 		if not enabled:
 			_touch_look_area.reset()
+	if _movement_buttons != null:
+		_movement_buttons.visible = enabled
+	if _combat_buttons != null:
+		_combat_buttons.visible = enabled
+	if _action_buttons != null:
+		_action_buttons.visible = enabled
 	if _toggle_touch_button != null:
 		_toggle_touch_button.text = _format_hotkey_label("F1", "Тач-HUD: %s" % ("ВКЛ" if enabled else "ВЫКЛ"))
 	touch_hud_toggled.emit(enabled)

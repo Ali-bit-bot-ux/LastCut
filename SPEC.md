@@ -260,10 +260,11 @@
   - `CharacterModelSetup._collect_meshes()` пропускает `BoneAttachment3D`, чтобы покраска вариантов формы и вычисление габаритов тела не затрагивали оружие в руке.
   - Контекстная видимость:
     - `GuardAI`: виден только в `ALERT` (скрыт в `PATROL`, `SUSPICIOUS`, `DISTRACTED`, `NEUTRALIZED`).
-    - Неактивные Виктор и Дэн: виден только в `COMBAT_ASSIST`, скрыт во время «Блефа» (`talk`), движения, простоя, `DOWNED` и при скрытом теле от первого лица.
+    - Неактивные Виктор и Дэн: виден в покое, при ходьбе, приседе и в `COMBAT_ASSIST`; скрыт во время «Блефа» (`talk`), в `DOWNED` и при скрытом теле от первого лица.
 
 - **FR-40: Готовность к первому тесту на Android (Landscape и тач-HUD)**
   - В `project.godot` зафиксированы `renderer/rendering_method="mobile"`, `window/stretch/mode="canvas_items"`, `window/stretch/aspect="expand"` и `window/handheld/orientation=0` (`Landscape`).
+  - При выключенном тач-HUD (`F1` / ПК по умолчанию) полностью скрываются `TouchJoystick`, `TouchLookArea` и все 9 нижних сенсорных кнопок (`MovementButtons`, `CombatButtons`, `ActionButtons`), оставляя чистый верхний HUD, прицел, субтитры рации и контекстную подсказку взаимодействия. При включённом тач-HUD (или на Android) показываются все сенсорные элементы.
   - В `scenes/hud.tscn` устранено перекрытие `InteractionPromptLabel` с `MeleeButton` (выравнивание по `RadioPanel`, `x: [310, 750]`), верхние сенсорные кнопки (`MapButton`, `PauseButton`, `ToggleTouchHudButton`) увеличены до `48 px` по высоте, увеличен отступ между `MovementButtons` и `TouchJoystick` (`18 px`, `separation = 10`). Проверено отсутствие взаимных пересечений и выход за границы экрана на `1280×720` и `1600×720`.
 
 ## Нефункциональные требования и ограничения

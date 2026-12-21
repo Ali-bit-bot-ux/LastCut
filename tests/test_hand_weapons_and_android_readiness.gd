@@ -73,7 +73,10 @@ func test_right_hand_bone_attachment_and_pistol_variants_for_all_characters() ->
 		assert_not_null(pistol, "%s must mount HandPistol under BoneAttachment3D." % label)
 		assert_eq(pistol.name, CharacterAnimator.HAND_WEAPON_NAME)
 		assert_eq(pistol.get_parent(), attach)
-		assert_false(pistol.visible, "%s HandPistol must start hidden in IDLE." % label)
+		if label == "Guard":
+			assert_false(pistol.visible, "Guard HandPistol must start hidden in PATROL/IDLE.")
+		else:
+			assert_true(pistol.visible, "Inactive %s HandPistol must start visible." % label)
 		assert_eq(anim.has_hand_suppressor(), expect_suppressor, "%s suppressor flag mismatch." % label)
 
 		var sup_node: Node = pistol.get_node_or_null("SuppressorMesh")
@@ -139,6 +142,17 @@ func test_guard_and_partner_contextual_weapon_visibility() -> void:
 	var g_anim: CharacterAnimator = guard.get_character_animator()
 	var d_anim: CharacterAnimator = dan.get_character_animator()
 
+	# Inactive Dan shows pistol while idle, walking and crouching
+	assert_true(d_anim.is_weapon_visible(), "Inactive Dan pistol must be visible while idle.")
+	dan.velocity = Vector3(0.0, 0.0, -2.0)
+	dan.set_crouching(true, true)
+	dan._update_character_animation()
+	assert_eq(d_anim.get_current_state(), CharacterAnimator.ANIM_CROUCH_WALK)
+	assert_true(d_anim.is_weapon_visible(), "Inactive Dan pistol must be visible while crouch-walking.")
+	dan.set_crouching(false, true)
+	dan.velocity = Vector3.ZERO
+	dan._update_character_animation()
+
 	# Guard visibility across states
 	assert_false(g_anim.is_weapon_visible(), "Guard pistol must be hidden in PATROL.")
 	guard.apply_distraction(dan, 6.0)
@@ -166,12 +180,19 @@ func test_guard_and_partner_contextual_weapon_visibility() -> void:
 	await wait_physics_frames(2)
 	assert_false(g_anim.is_weapon_visible(), "Neutralized guard pistol must be hidden.")
 
-	# Switch to Dan so Victor becomes inactive partner and test Victor COMBAT_ASSIST -> visible / DOWNED -> hidden
+	# Switch to Dan so Victor becomes inactive partner and test Victor idle/crouch/COMBAT_ASSIST -> visible / DOWNED -> hidden
 	dan.revive()
 	dan.set_active(true)
 	victor.set_active(false)
 	var v_anim: CharacterAnimator = victor.get_character_animator()
-	assert_false(v_anim.is_weapon_visible(), "Inactive Victor pistol must start hidden.")
+	assert_true(v_anim.is_weapon_visible(), "Inactive Victor pistol must be visible immediately after switching away.")
+	victor.velocity = Vector3(0.0, 0.0, -2.0)
+	victor.set_crouching(true, true)
+	victor._update_character_animation()
+	assert_eq(v_anim.get_current_state(), CharacterAnimator.ANIM_CROUCH_WALK)
+	assert_true(v_anim.is_weapon_visible(), "Inactive Victor pistol must be visible while crouch-walking.")
+	victor.set_crouching(false, true)
+	victor.velocity = Vector3.ZERO
 
 	var guard2: GuardAI = _spawn_guard(2)
 	guard2.position = Vector3(0.0, 0.0, -5.0)
@@ -224,6 +245,35 @@ func test_android_landscape_project_settings_and_touch_hud_non_overlapping_layou
 		var hud: GameHUD = (load(HUD_SCENE_PATH) as PackedScene).instantiate() as GameHUD
 		_fixture_root.add_child(hud)
 		hud.set_hide_pc_hotkeys(true)
+		hud.set_touch_hud_enabled(false)
+		await wait_process_frames(1)
+		assert_false(hud.get_virtual_joystick().is_visible_in_tree(), "TouchJoystick must be hidden when touch-HUD is off.")
+		assert_false(hud.get_touch_look_area().is_visible_in_tree(), "TouchLookArea must be hidden when touch-HUD is off.")
+		for hidden_path: String in [
+			"RootControl/MovementButtons/PartnerOrderButton",
+			"RootControl/MovementButtons/JumpButton",
+			"RootControl/MovementButtons/CrouchButton",
+			"RootControl/CombatButtons/FireButton",
+			"RootControl/CombatButtons/ReloadButton",
+			"RootControl/CombatButtons/MeleeButton",
+			"RootControl/ActionButtons/InteractButton",
+			"RootControl/ActionButtons/AbilityButton",
+			"RootControl/ActionButtons/SwitchCharacterButton",
+		]:
+			var hc: Control = hud.get_node_or_null(hidden_path) as Control
+			assert_not_null(hc)
+			assert_false(hc.is_visible_in_tree(), "'%s' must be hidden when touch-HUD is off." % hidden_path.get_file())
+		for keep_path: String in [
+			"RootControl/TopLeftPanel",
+			"RootControl/CrosshairLabel",
+			"RootControl/MapButton",
+			"RootControl/PauseButton",
+			"RootControl/ToggleTouchHudButton",
+		]:
+			var kc: Control = hud.get_node_or_null(keep_path) as Control
+			assert_not_null(kc)
+			assert_true(kc.is_visible_in_tree(), "'%s' must stay visible when touch-HUD is off." % keep_path.get_file())
+
 		hud.set_touch_hud_enabled(true)
 		await wait_process_frames(2)
 

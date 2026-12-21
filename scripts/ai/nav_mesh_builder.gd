@@ -6,9 +6,7 @@ static func bake_region_from_colliders(region: NavigationRegion3D, geometry_root
 	if region == null or geometry_root == null:
 		return
 
-	var nav_mesh: NavigationMesh = region.navigation_mesh
-	if nav_mesh == null:
-		nav_mesh = NavigationMesh.new()
+	var nav_mesh: NavigationMesh = NavigationMesh.new()
 	nav_mesh.agent_radius = agent_radius
 	nav_mesh.agent_height = 1.75
 	nav_mesh.agent_max_climb = 0.25
@@ -22,6 +20,13 @@ static func bake_region_from_colliders(region: NavigationRegion3D, geometry_root
 	_append_node_colliders(geometry_root, source_data)
 	NavigationServer3D.bake_from_source_geometry_data(nav_mesh, source_data)
 	region.navigation_mesh = nav_mesh
+	if region.is_inside_tree():
+		var reg_rid: RID = region.get_rid()
+		if reg_rid.is_valid():
+			NavigationServer3D.region_set_navigation_mesh(reg_rid, nav_mesh)
+		var nav_map: RID = region.get_navigation_map()
+		if nav_map.is_valid():
+			NavigationServer3D.map_force_update(nav_map)
 
 
 static func _append_node_colliders(node: Node, source_data: NavigationMeshSourceGeometryData3D) -> void:

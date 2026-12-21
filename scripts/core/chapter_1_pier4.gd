@@ -117,8 +117,8 @@ func _on_heist_plan_confirmed(plan: HeistPlanData) -> void:
 	apply_heist_plan(plan)
 	if not _is_headless and (_hud == null or not _hud.is_touch_hud_enabled()):
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-	if not _navigation_ready:
-		_setup_navigation.call_deferred()
+	_navigation_ready = false
+	_setup_navigation.call_deferred()
 	_trigger_mission_start_dialogue()
 
 

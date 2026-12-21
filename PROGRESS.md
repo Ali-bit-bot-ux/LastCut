@@ -7,6 +7,7 @@
 - [x] Шаг 52: `CharacterModelSetup`, нуарная цветокоррекция, `Victor.fbx`/`Dan.fbx`/`Security.fbx` и `outfit_variant` в `chapter_1_pier4.tscn` (104/104 passed, 0 failed)
 - [x] Шаг 53: `CharacterAnimator` (авто-ретаргетинг, блендинг) и скининговые прокси в `ColdCalculationAbility` (108/108 passed, 0 failed)
 - [x] Шаг 54: Независимое ревью M8 (`CHANGES_REQUESTED` -> исправлены кодовые замечания), финальная проверка (108/108 passed, 0 failed), merge в `main` и push в GitHub
+- [x] Фикс материалов охранников (`CharacterModelSetup`): читаемые множители `outfit_variant` (`0`: `(0.85, 0.85, 0.90)`, `1`: `(0.60, 0.75, 1.0)`, `2`: `(0.78, 0.85, 0.68)`), `roughness = 0.60`, контурный свет (`rim_enabled = true`, `rim = 0.3`, `rim_tint = 0.4`), защита кожи/лица (`Color.WHITE` для мультимешевых/мультиматериальных моделей при сохранении различий вариантов для одноатласного `Security.fbx`).
 
 ### Milestone 7 завершён (ветка `feature/milestone-7-heist-planning` -> `main`)
 

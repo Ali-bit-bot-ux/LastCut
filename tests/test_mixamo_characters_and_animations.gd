@@ -148,8 +148,16 @@ func test_noir_material_grading_and_guard_outfit_variants() -> void:
 	assert_ne(gm0.albedo_color, gm1.albedo_color)
 	assert_ne(gm1.albedo_color, gm2.albedo_color)
 	assert_ne(gm0.albedo_color, gm2.albedo_color)
-	assert_gt(gm1.albedo_color.b, gm1.albedo_color.r, "Variant 1 (port navy) must lean blue.")
+	assert_true(gm0.albedo_color.is_equal_approx(Color(0.85, 0.85, 0.90, 1.0)), "Variant 0 (graphite) expected (0.85, 0.85, 0.90), got %s." % str(gm0.albedo_color))
+	assert_true(gm1.albedo_color.is_equal_approx(Color(0.60, 0.75, 1.0, 1.0)), "Variant 1 (port blue) expected (0.60, 0.75, 1.0), got %s." % str(gm1.albedo_color))
+	assert_true(gm2.albedo_color.is_equal_approx(Color(0.78, 0.85, 0.68, 1.0)), "Variant 2 (olive/khaki) expected (0.78, 0.85, 0.68), got %s." % str(gm2.albedo_color))
+	assert_gt(gm1.albedo_color.b, gm1.albedo_color.r, "Variant 1 (port blue) must lean blue.")
 	assert_gt(gm2.albedo_color.g, gm2.albedo_color.b, "Variant 2 (dark olive) must lean olive.")
+	for gm: StandardMaterial3D in [gm0, gm1, gm2]:
+		assert_true(gm.roughness >= 0.55 and gm.roughness <= 0.65, "Guard uniform roughness must be in [0.55, 0.65], got %.3f." % gm.roughness)
+		assert_true(gm.rim_enabled, "Guard materials must enable rim lighting.")
+		assert_approx(gm.rim, 0.3, 0.01, "Guard rim strength must be ~0.3.")
+		assert_approx(gm.rim_tint, 0.4, 0.01, "Guard rim tint must be ~0.4.")
 
 	# Chapter 1 assigns distinct outfit variants to its 3 guards
 	var chapter: Chapter1Pier4 = (load(CHAPTER_1_SCENE_PATH) as PackedScene).instantiate() as Chapter1Pier4
@@ -159,6 +167,68 @@ func test_noir_material_grading_and_guard_outfit_variants() -> void:
 	assert_eq(guards.size(), 3)
 	var variants: Array[int] = [guards[0].outfit_variant, guards[1].outfit_variant, guards[2].outfit_variant]
 	assert_true(variants.has(0) and variants.has(1) and variants.has(2), "Chapter 1 guards must use outfit variants 0, 1 and 2.")
+
+
+func test_guard_multi_mesh_preserves_skin_and_face_white_with_rim() -> void:
+	var root: Node3D = Node3D.new()
+	_fixture_root.add_child(root)
+
+	var skin_specs: Array[Array] = [
+		["Head_Mesh", "head_mat"],
+		["Skin_Hands", "hands_mat"],
+		["Character_Face", "face_mat"],
+		["Body_Base", "skin_mat"],
+		["Eye_L", "eye_mat"],
+		["Hair_Cap", "hair_mat"],
+	]
+	var cloth_specs: Array[Array] = [
+		["Uniform_Jacket", "jacket_mat"],
+		["Tactical_Pants", "pants_mat"],
+	]
+
+	var skin_meshes: Array[MeshInstance3D] = []
+	for spec: Array in skin_specs:
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.name = str(spec[0])
+		var box: BoxMesh = BoxMesh.new()
+		var base_mat: StandardMaterial3D = StandardMaterial3D.new()
+		base_mat.resource_name = str(spec[1])
+		box.material = base_mat
+		mi.mesh = box
+		root.add_child(mi)
+		skin_meshes.append(mi)
+
+	var cloth_meshes: Array[MeshInstance3D] = []
+	for spec: Array in cloth_specs:
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.name = str(spec[0])
+		var box: BoxMesh = BoxMesh.new()
+		var base_mat: StandardMaterial3D = StandardMaterial3D.new()
+		base_mat.resource_name = str(spec[1])
+		box.material = base_mat
+		mi.mesh = box
+		root.add_child(mi)
+		cloth_meshes.append(mi)
+
+	CharacterModelSetup.apply_noir_materials(root, &"guard", 1)
+
+	for sm: MeshInstance3D in skin_meshes:
+		var mat: StandardMaterial3D = sm.get_surface_override_material(0) as StandardMaterial3D
+		assert_not_null(mat, "Skin/face mesh '%s' must have material override." % sm.name)
+		assert_true(mat.albedo_color.is_equal_approx(Color.WHITE), "Skin/face mesh '%s' must stay Color.WHITE, got %s." % [sm.name, str(mat.albedo_color)])
+		assert_true(mat.rim_enabled, "Skin/face mesh '%s' must enable rim lighting." % sm.name)
+		assert_approx(mat.rim, 0.3, 0.01)
+		assert_approx(mat.rim_tint, 0.4, 0.01)
+
+	var expected_blue: Color = Color(0.60, 0.75, 1.0, 1.0)
+	for cm: MeshInstance3D in cloth_meshes:
+		var mat: StandardMaterial3D = cm.get_surface_override_material(0) as StandardMaterial3D
+		assert_not_null(mat, "Clothing mesh '%s' must have material override." % cm.name)
+		assert_true(mat.albedo_color.is_equal_approx(expected_blue), "Clothing mesh '%s' must get Variant 1 tint, got %s." % [cm.name, str(mat.albedo_color)])
+		assert_true(mat.roughness >= 0.55 and mat.roughness <= 0.65, "Clothing mesh '%s' roughness must be in [0.55, 0.65], got %.3f." % [cm.name, mat.roughness])
+		assert_true(mat.rim_enabled, "Clothing mesh '%s' must enable rim lighting." % cm.name)
+		assert_approx(mat.rim, 0.3, 0.01)
+		assert_approx(mat.rim_tint, 0.4, 0.01)
 
 
 func test_character_animator_loads_all_six_animations_with_correct_loops_and_bone_tracks() -> void:

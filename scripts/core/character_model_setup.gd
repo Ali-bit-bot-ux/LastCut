@@ -25,6 +25,20 @@ const DAN_DARK_CLOTHING_MESHES: Array[String] = [
 	"Ch08_Sneakers",
 ]
 
+const SKIN_FACE_KEYWORDS: Array[String] = [
+	"body",
+	"skin",
+	"head",
+	"face",
+	"eye",
+	"hair",
+]
+
+const GUARD_RIM_STRENGTH: float = 0.3
+const GUARD_RIM_TINT: float = 0.4
+const GUARD_UNIFORM_ROUGHNESS: float = 0.60
+const GUARD_SKIN_ROUGHNESS: float = 0.65
+
 
 static func install_model(
 	visual_root: Node3D,
@@ -72,13 +86,34 @@ static func apply_noir_materials(model_root: Node3D, character_kind: StringName,
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 
+	var has_separate_clothing: bool = false
+	if character_kind == &"guard":
+		for mi_check: MeshInstance3D in meshes:
+			if mi_check.mesh == null:
+				continue
+			var check_mesh_name: String = mi_check.name
+			for surf_i: int in range(mi_check.mesh.get_surface_count()):
+				var check_mat: Material = mi_check.mesh.surface_get_material(surf_i)
+				var check_mat_name: String = check_mat.resource_name if check_mat != null else ""
+				if not _is_skin_or_face_surface(check_mesh_name, check_mat_name):
+					has_separate_clothing = true
+					break
+			if has_separate_clothing:
+				break
+
 	for mi: MeshInstance3D in meshes:
 		if mi.mesh == null:
 			continue
 		var m_name: String = mi.name
 		for surf_idx: int in range(mi.mesh.get_surface_count()):
 			var base_mat: Material = mi.mesh.surface_get_material(surf_idx)
-			var override_mat: StandardMaterial3D = _build_graded_material(base_mat, m_name, character_kind, outfit_variant)
+			var override_mat: StandardMaterial3D = _build_graded_material(
+				base_mat,
+				m_name,
+				character_kind,
+				outfit_variant,
+				has_separate_clothing
+			)
 			if override_mat != null:
 				mi.set_surface_override_material(surf_idx, override_mat)
 
@@ -103,11 +138,21 @@ static func get_model_bounds_in_root(visual_root: Node3D) -> AABB:
 	return combined
 
 
+static func _is_skin_or_face_surface(mesh_name: String, mat_name: String) -> bool:
+	var lower_mesh: String = mesh_name.to_lower()
+	var lower_mat: String = mat_name.to_lower()
+	for kw: String in SKIN_FACE_KEYWORDS:
+		if lower_mesh.contains(kw) or lower_mat.contains(kw):
+			return true
+	return false
+
+
 static func _build_graded_material(
 	base_mat: Material,
 	mesh_name: String,
 	character_kind: StringName,
-	outfit_variant: int
+	outfit_variant: int,
+	has_separate_clothing: bool = false
 ) -> StandardMaterial3D:
 	var mat: StandardMaterial3D = null
 	if base_mat is StandardMaterial3D:
@@ -151,19 +196,28 @@ static func _build_graded_material(
 				mat.albedo_color = Color(0.72, 0.72, 0.72, 1.0)
 				mat.roughness = 0.85
 		&"guard":
-			var clamped_variant: int = posmod(outfit_variant, 3)
-			match clamped_variant:
-				1:
-					# Port navy blue
-					mat.albedo_color = Color(0.30, 0.38, 0.56, 1.0)
-				2:
-					# Dark olive
-					mat.albedo_color = Color(0.36, 0.42, 0.30, 1.0)
-				_:
-					# Charcoal black
-					mat.albedo_color = Color(0.34, 0.34, 0.36, 1.0)
-			mat.roughness = 0.80
-			mat.metallic = 0.05
+			mat.rim_enabled = true
+			mat.rim = GUARD_RIM_STRENGTH
+			mat.rim_tint = GUARD_RIM_TINT
+			var base_mat_name: String = base_mat.resource_name if base_mat != null else ""
+			if has_separate_clothing and _is_skin_or_face_surface(mesh_name, base_mat_name):
+				mat.albedo_color = Color.WHITE
+				mat.roughness = GUARD_SKIN_ROUGHNESS
+				mat.metallic = 0.0
+			else:
+				var clamped_variant: int = posmod(outfit_variant, 3)
+				match clamped_variant:
+					1:
+						# Port blue
+						mat.albedo_color = Color(0.60, 0.75, 1.0, 1.0)
+					2:
+						# Olive / khaki
+						mat.albedo_color = Color(0.78, 0.85, 0.68, 1.0)
+					_:
+						# Graphite
+						mat.albedo_color = Color(0.85, 0.85, 0.90, 1.0)
+				mat.roughness = GUARD_UNIFORM_ROUGHNESS
+				mat.metallic = 0.08
 		_:
 			mat.albedo_color = Color(0.6, 0.6, 0.6, 1.0)
 			mat.roughness = 0.82

@@ -243,7 +243,74 @@ static func _compute_combined_aabb(root_node: Node3D) -> AABB:
 	return combined
 
 
+static func build_hand_pistol(has_suppressor: bool) -> Node3D:
+	var pistol: Node3D = Node3D.new()
+	pistol.name = "HandPistol"
+
+	var dark_metal: StandardMaterial3D = StandardMaterial3D.new()
+	dark_metal.albedo_color = Color(0.11, 0.12, 0.14, 1.0)
+	dark_metal.metallic = 0.72
+	dark_metal.roughness = 0.34
+
+	var grip_mat: StandardMaterial3D = StandardMaterial3D.new()
+	grip_mat.albedo_color = Color(0.07, 0.07, 0.08, 1.0)
+	grip_mat.roughness = 0.85
+
+	var frame_mat: StandardMaterial3D = StandardMaterial3D.new()
+	frame_mat.albedo_color = Color(0.17, 0.19, 0.21, 1.0) if has_suppressor else Color(0.22, 0.20, 0.19, 1.0)
+	frame_mat.metallic = 0.58
+	frame_mat.roughness = 0.42
+
+	var frame_size: Vector3 = Vector3(0.036, 0.038, 0.165) if has_suppressor else Vector3(0.044, 0.046, 0.18)
+	_add_pistol_box(pistol, "FrameMesh", frame_size, Vector3(0.0, 0.0, -0.035), frame_mat)
+
+	var grip_size: Vector3 = Vector3(0.032, 0.095, 0.046) if has_suppressor else Vector3(0.038, 0.105, 0.054)
+	var grip: MeshInstance3D = _add_pistol_box(pistol, "GripMesh", grip_size, Vector3(0.0, -0.055, 0.03), grip_mat)
+	grip.rotation.x = deg_to_rad(14.0)
+
+	var slide_size: Vector3 = Vector3(0.038, 0.032, 0.16) if has_suppressor else Vector3(0.046, 0.038, 0.175)
+	_add_pistol_box(pistol, "SlideMesh", slide_size, Vector3(0.0, 0.028, -0.035), dark_metal)
+
+	var sight_mat: StandardMaterial3D = StandardMaterial3D.new()
+	sight_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sight_mat.albedo_color = Color(0.75, 0.88, 0.92, 0.9) if has_suppressor else Color(1.0, 0.72, 0.35, 0.9)
+	_add_pistol_box(pistol, "FrontSightMesh", Vector3(0.007, 0.009, 0.011), Vector3(0.0, 0.048, -0.105), sight_mat)
+
+	if has_suppressor:
+		var sup_mesh: CylinderMesh = CylinderMesh.new()
+		sup_mesh.top_radius = 0.017
+		sup_mesh.bottom_radius = 0.017
+		sup_mesh.height = 0.16
+		var sup: MeshInstance3D = MeshInstance3D.new()
+		sup.name = "SuppressorMesh"
+		sup.mesh = sup_mesh
+		sup.material_override = dark_metal
+		sup.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sup.position = Vector3(0.0, 0.026, -0.19)
+		sup.rotation.x = PI * 0.5
+		pistol.add_child(sup)
+	else:
+		_add_pistol_box(pistol, "BarrelShroudMesh", Vector3(0.042, 0.034, 0.075), Vector3(0.0, 0.020, -0.145), dark_metal)
+
+	return pistol
+
+
+static func _add_pistol_box(parent: Node3D, node_name: String, box_size: Vector3, local_pos: Vector3, mat: Material) -> MeshInstance3D:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = box_size
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = box
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = local_pos
+	parent.add_child(mi)
+	return mi
+
+
 static func _collect_meshes(node: Node, out_list: Array[MeshInstance3D]) -> void:
+	if node is BoneAttachment3D:
+		return
 	if node is MeshInstance3D and not node.name.begins_with("ColdCalcColorProxy"):
 		out_list.append(node as MeshInstance3D)
 	for child: Node in node.get_children():

@@ -255,6 +255,17 @@
   - Подсветка рекурсивно обходит все `MeshInstance3D` внутри `VisualRoot` новых 3D-моделей.
   - Layer-20 прокси (`ColdCalcColorProxy`) для скининговых мешей копируют `skin` и привязывают `skeleton` к `Skeleton3D`, чтобы цветной силуэт сквозь стены синхронно анимировался, а при выключении / нейтрализации все оверлеи и прокси очищались полностью.
 
+- **FR-39: 3D-пистолеты в правой руке (`BoneAttachment3D`)**
+  - В `CharacterAnimator` при привязке к `Skeleton3D` находится кость правой кисти (`RightHand`, поддержка `mixamorig7_` и `mixamorig_`) и создаётся `BoneAttachment3D` (`RightHandAttachment`) с 3D-моделью пистолета (`HandPistol`, для Виктора — с глушителем `SuppressorMesh`, для Дэна и охранников — стандартный).
+  - `CharacterModelSetup._collect_meshes()` пропускает `BoneAttachment3D`, чтобы покраска вариантов формы и вычисление габаритов тела не затрагивали оружие в руке.
+  - Контекстная видимость:
+    - `GuardAI`: виден только в `ALERT` (скрыт в `PATROL`, `SUSPICIOUS`, `DISTRACTED`, `NEUTRALIZED`).
+    - Неактивные Виктор и Дэн: виден только в `COMBAT_ASSIST`, скрыт во время «Блефа» (`talk`), движения, простоя, `DOWNED` и при скрытом теле от первого лица.
+
+- **FR-40: Готовность к первому тесту на Android (Landscape и тач-HUD)**
+  - В `project.godot` зафиксированы `renderer/rendering_method="mobile"`, `window/stretch/mode="canvas_items"`, `window/stretch/aspect="expand"` и `window/handheld/orientation=0` (`Landscape`).
+  - В `scenes/hud.tscn` устранено перекрытие `InteractionPromptLabel` с `MeleeButton` (выравнивание по `RadioPanel`, `x: [310, 750]`), верхние сенсорные кнопки (`MapButton`, `PauseButton`, `ToggleTouchHudButton`) увеличены до `48 px` по высоте, увеличен отступ между `MovementButtons` и `TouchJoystick` (`18 px`, `separation = 10`). Проверено отсутствие взаимных пересечений и выход за границы экрана на `1280×720` и `1600×720`.
+
 ## Нефункциональные требования и ограничения
 - Движок: **Godot 4.7.2**, рендерер **Mobile** (`rendering_method = "mobile"`), ландшафтная ориентация под Android.
 - Весь код на **GDScript со строгой статической типизацией** (ошибки компиляции для нетипизированных объявлений и небезопасных обращений).

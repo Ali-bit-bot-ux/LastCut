@@ -96,11 +96,13 @@ func _ready() -> void:
 			outfit_variant
 		)
 		if model_root != null:
-			_ensure_character_animator().bind_to_model(model_root)
+			_ensure_character_animator().bind_to_model(model_root, false)
+			_update_character_animation()
 	elif _visual_root != null:
 		var existing_model: Node3D = _visual_root.get_node_or_null(CharacterModelSetup.MODEL_NODE_NAME) as Node3D
 		if existing_model != null:
-			_ensure_character_animator().bind_to_model(existing_model)
+			_ensure_character_animator().bind_to_model(existing_model, false)
+			_update_character_animation()
 
 	if _patrol_points.is_empty():
 		_load_waypoints_from_paths()
@@ -165,6 +167,7 @@ func _update_character_animation() -> void:
 		_char_animator.unbind()
 		return
 	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	_char_animator.set_weapon_visible(_state == State.ALERT)
 	match _state:
 		State.NEUTRALIZED:
 			_char_animator.play_state(CharacterAnimator.ANIM_DIE)
@@ -666,6 +669,7 @@ func _set_state(new_state: State) -> void:
 	var previous: State = _state
 	_state = new_state
 	_apply_indicator_visuals()
+	_update_character_animation()
 	state_changed.emit(new_state, previous)
 
 

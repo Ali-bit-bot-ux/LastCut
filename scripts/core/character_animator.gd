@@ -25,6 +25,15 @@ const LOOPING_ANIMS: Array[StringName] = [
 	&"pistol",
 ]
 
+const HAND_ATTACHMENT_NAME: String = "RightHandAttachment"
+const HAND_WEAPON_NAME: String = "HandPistol"
+const HAND_PISTOL_LOCAL_POS: Vector3 = Vector3(0.055, 0.095, 0.028)
+const HAND_PISTOL_LOCAL_BASIS: Basis = Basis(
+	Vector3(0.0, 0.0, -1.0),
+	Vector3(1.0, 0.0, 0.0),
+	Vector3(0.0, -1.0, 0.0)
+)
+
 @export var blend_time: float = 0.18
 
 static var _raw_animations: Dictionary = {}
@@ -34,6 +43,9 @@ var _anim_player: AnimationPlayer = null
 var _model_root: Node3D = null
 var _skeleton: Skeleton3D = null
 var _current_state: StringName = &""
+var _hand_attachment: BoneAttachment3D = null
+var _hand_weapon: Node3D = null
+var _has_hand_suppressor: bool = false
 
 
 static func clear_cache() -> void:
@@ -58,7 +70,7 @@ static func strip_mixamo_prefix(bone_name: String) -> String:
 	return bone_name
 
 
-func bind_to_model(model_root: Node3D) -> bool:
+func bind_to_model(model_root: Node3D, has_suppressor: bool = false) -> bool:
 	if _model_root != null and is_instance_valid(_model_root) and _model_root.tree_exiting.is_connected(unbind):
 		_model_root.tree_exiting.disconnect(unbind)
 
@@ -69,6 +81,8 @@ func bind_to_model(model_root: Node3D) -> bool:
 	if _model_root == null or not is_instance_valid(_model_root) or _skeleton == null:
 		unbind()
 		return false
+
+	_setup_hand_weapon(_skeleton, has_suppressor)
 
 	_ensure_raw_animations_loaded()
 	if _anim_player == null or not is_instance_valid(_anim_player):
@@ -105,9 +119,83 @@ func unbind() -> void:
 	_model_root = null
 	_skeleton = null
 	_current_state = &""
+	_hand_attachment = null
+	_hand_weapon = null
+	_has_hand_suppressor = false
 	if _anim_player != null and is_instance_valid(_anim_player):
 		_anim_player.stop()
 		_anim_player.active = false
+
+
+func set_weapon_visible(visible_state: bool) -> void:
+	if _hand_weapon != null and is_instance_valid(_hand_weapon):
+		_hand_weapon.visible = visible_state
+
+
+func is_weapon_visible() -> bool:
+	return _hand_weapon != null and is_instance_valid(_hand_weapon) and _hand_weapon.visible
+
+
+func get_hand_attachment() -> BoneAttachment3D:
+	return _hand_attachment
+
+
+func get_hand_weapon() -> Node3D:
+	return _hand_weapon
+
+
+func has_hand_suppressor() -> bool:
+	return _has_hand_suppressor
+
+
+func _setup_hand_weapon(skeleton: Skeleton3D, has_suppressor: bool) -> void:
+	_hand_attachment = null
+	_hand_weapon = null
+	_has_hand_suppressor = has_suppressor
+	if skeleton == null or not is_instance_valid(skeleton):
+		return
+
+	var stale: Node = skeleton.get_node_or_null(HAND_ATTACHMENT_NAME)
+	if stale != null:
+		skeleton.remove_child(stale)
+		stale.free()
+
+	var bone_name: String = _find_right_hand_bone_name(skeleton)
+	if bone_name.is_empty():
+		return
+
+	var attach: BoneAttachment3D = BoneAttachment3D.new()
+	attach.name = HAND_ATTACHMENT_NAME
+	attach.bone_name = bone_name
+	skeleton.add_child(attach)
+
+	var pistol: Node3D = CharacterModelSetup.build_hand_pistol(has_suppressor)
+	pistol.name = HAND_WEAPON_NAME
+	pistol.position = HAND_PISTOL_LOCAL_POS
+	pistol.basis = HAND_PISTOL_LOCAL_BASIS
+	pistol.visible = false
+	attach.add_child(pistol)
+
+	_hand_attachment = attach
+	_hand_weapon = pistol
+
+
+static func _find_right_hand_bone_name(skeleton: Skeleton3D) -> String:
+	var fallback: String = ""
+	for i: int in range(skeleton.get_bone_count()):
+		var bn: String = skeleton.get_bone_name(i)
+		if strip_mixamo_prefix(bn) == "RightHand":
+			return bn
+		if fallback.is_empty() and bn.contains("RightHand"):
+			if (
+				not bn.contains("Thumb")
+				and not bn.contains("Index")
+				and not bn.contains("Middle")
+				and not bn.contains("Ring")
+				and not bn.contains("Pinky")
+			):
+				fallback = bn
+	return fallback
 
 
 func set_paused(paused: bool) -> void:

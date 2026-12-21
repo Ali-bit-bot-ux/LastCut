@@ -702,13 +702,17 @@ func _update_character_animation() -> void:
 		_char_animator.unbind()
 		return
 	if _visual_root != null and not _visual_root.visible and not is_downed() and not is_dead():
+		_char_animator.set_weapon_visible(false)
 		return
 	if is_downed() or is_dead():
+		_char_animator.set_weapon_visible(false)
 		_char_animator.play_state(CharacterAnimator.ANIM_DIE)
 		return
 	if _partner_ai != null and _partner_ai.get_runtime_state() == PartnerAI.RuntimeState.COMBAT_ASSIST:
+		_char_animator.set_weapon_visible(true)
 		_char_animator.play_state(CharacterAnimator.ANIM_PISTOL)
 		return
+	_char_animator.set_weapon_visible(false)
 	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
 	var bluff_active: bool = (
 		(_partner_ai != null and _partner_ai.is_bluff_hold_active())
@@ -734,7 +738,8 @@ func _install_character_model(target_profile: CharacterProfile) -> void:
 	var char_kind: StringName = &"dan" if is_dan else &"victor"
 	var model_root: Node3D = CharacterModelSetup.install_model(_visual_root, model_path, target_h, char_kind, 0)
 	if model_root != null:
-		_ensure_character_animator().bind_to_model(model_root)
+		_ensure_character_animator().bind_to_model(model_root, not is_dan)
+		_update_character_animation()
 
 
 func _reset_camera_feel() -> void:

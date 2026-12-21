@@ -8,6 +8,12 @@
 - [x] Шаг 53: `CharacterAnimator` (авто-ретаргетинг, блендинг) и скининговые прокси в `ColdCalculationAbility` (108/108 passed, 0 failed)
 - [x] Шаг 54: Независимое ревью M8 (`CHANGES_REQUESTED` -> исправлены кодовые замечания), финальная проверка (108/108 passed, 0 failed), merge в `main` и push в GitHub
 - [x] Фикс материалов охранников (`CharacterModelSetup`): читаемые множители `outfit_variant` (`0`: `(0.85, 0.85, 0.90)`, `1`: `(0.60, 0.75, 1.0)`, `2`: `(0.78, 0.85, 0.68)`), `roughness = 0.60`, контурный свет (`rim_enabled = true`, `rim = 0.3`, `rim_tint = 0.4`), защита кожи/лица (`Color.WHITE` для мультимешевых/мультиматериальных моделей при сохранении различий вариантов для одноатласного `Security.fbx`).
+- [x] Финальный штрих недели (3D-пистолеты в руке + Android Landscape HUD):
+  - `CharacterModelSetup.build_hand_pistol()` и пропуск `BoneAttachment3D` в `_collect_meshes()`.
+  - `CharacterAnimator`: `BoneAttachment3D` (`RightHandAttachment`) на кости `RightHand` + `HandPistol` (с глушителем у Виктора, стандартный у Дэна и охранников), контекстная видимость (`GuardAI`: только `ALERT`; неактивные Виктор/Дэн: только `COMBAT_ASSIST`, скрыт при `talk`/Блефе и `DOWNED`).
+  - `project.godot`: явно задан `window/handheld/orientation=0` (`Landscape`), подтверждены `mobile` / `canvas_items` / `expand`.
+  - `scenes/hud.tscn`: устранено перекрытие `InteractionPromptLabel` и `MeleeButton`, кнопки верхней панели доведены до `48 px` по высоте, увеличен зазор `MovementButtons` над `TouchJoystick` (`18 px`, `separation = 10`).
+  - Новый тестовый набор `tests/test_hand_weapons_and_android_readiness.gd` (TDD Red -> Green, проверка на `1280×720` и `1600×720`).
 
 ### Milestone 7 завершён (ветка `feature/milestone-7-heist-planning` -> `main`)
 

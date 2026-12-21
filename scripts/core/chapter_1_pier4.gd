@@ -15,7 +15,7 @@ func _ready() -> void:
 	_connect_bluff_dialogue_trigger()
 	var audio: AudioManager = AudioManager.get_instance(get_tree())
 	if audio != null:
-		audio.start_rain_ambience(-16.0)
+		audio.start_rain_ambience(-14.0)
 	if _is_headless and skip_planning_in_headless:
 		_trigger_mission_start_dialogue()
 	else:

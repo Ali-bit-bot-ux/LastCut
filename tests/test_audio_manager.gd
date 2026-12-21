@@ -67,7 +67,8 @@ func test_autoload_configured_and_all_procedural_wav_streams_valid() -> void:
 		AudioManager.SFX_DOOR_BREACH,
 	]
 	for sid: StringName in ids:
-		var stream: AudioStream = _audio.get_stream(sid)
+		assert_not_null(_audio.get_stream(sid), "Stream '%s' (file or fallback) must exist." % str(sid))
+		var stream: AudioStream = _audio.get_procedural_stream(sid)
 		assert_not_null(stream, "Procedural stream '%s' must exist." % str(sid))
 		assert_true(stream is AudioStreamWAV, "Procedural stream '%s' must be AudioStreamWAV." % str(sid))
 		if stream is AudioStreamWAV:
@@ -81,7 +82,13 @@ func test_autoload_configured_and_all_procedural_wav_streams_valid() -> void:
 	_audio.set_custom_stream(AudioManager.SFX_RADIO_CLICK, custom_wav)
 	assert_eq(_audio.get_stream(AudioManager.SFX_RADIO_CLICK), custom_wav, "Custom stream must override procedural slot.")
 	_audio.set_custom_stream(AudioManager.SFX_RADIO_CLICK, null)
-	assert_ne(_audio.get_stream(AudioManager.SFX_RADIO_CLICK), custom_wav, "Clearing override must restore procedural WAV.")
+	assert_ne(_audio.get_stream(AudioManager.SFX_RADIO_CLICK), custom_wav, "Clearing override must restore default stream.")
+
+	# Real audio files from res://assets/audio/ are wired in, with procedural fallback kept
+	for fid: StringName in [AudioManager.SFX_RAIN_LOOP, AudioManager.SFX_GUNSHOT, AudioManager.SFX_GUNSHOT_SILENCED, AudioManager.SFX_RELOAD, AudioManager.SFX_MELEE_HIT, AudioManager.SFX_RADIO_CLICK]:
+		assert_true(_audio.has_file_stream(fid), "Real audio file must be loaded for '%s'." % str(fid))
+		assert_true(_audio.get_stream(fid) is AudioStreamMP3, "'%s' must use the MP3 file." % str(fid))
+	assert_true((_audio.get_stream(AudioManager.SFX_RAIN_LOOP) as AudioStreamMP3).loop, "Rain MP3 must loop.")
 
 
 func test_gameplay_hooks_and_chapter1_rain_ambience() -> void:

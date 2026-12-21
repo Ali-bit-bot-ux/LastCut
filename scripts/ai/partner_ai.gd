@@ -510,7 +510,8 @@ func _perform_assist_fire(target: GuardAI, spread_deg: float) -> void:
 
 	var audio: AudioManager = AudioManager.get_instance(_owner_char.get_tree())
 	if audio != null:
-		audio.play_sfx(AudioManager.SFX_GUNSHOT, -8.0, 1.03 if not _is_dan_operative() else 0.95)
+		var partner_shot_id: StringName = AudioManager.SFX_GUNSHOT if _is_dan_operative() else AudioManager.SFX_GUNSHOT_SILENCED
+		audio.play_sfx(partner_shot_id, -8.0, 1.03 if not _is_dan_operative() else 0.95)
 	assist_fired.emit(target, did_hit, applied_damage)
 
 

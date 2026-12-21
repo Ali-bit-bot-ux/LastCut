@@ -189,7 +189,8 @@ func try_fire() -> bool:
 
 	var fire_audio: AudioManager = AudioManager.get_instance(_owner_char.get_tree())
 	if fire_audio != null:
-		fire_audio.play_sfx(AudioManager.SFX_GUNSHOT, -4.0)
+		var shot_id: StringName = AudioManager.SFX_GUNSHOT_SILENCED if _owner_char.get_character_id() == &"victor" else AudioManager.SFX_GUNSHOT
+		fire_audio.play_sfx(shot_id, -4.0)
 	NoiseSystem.emit_noise(_owner_char.get_tree(), origin, gunshot_noise_radius, _owner_char)
 	weapon_fired.emit(hit_target, hit_pos, spread_deg)
 	return true

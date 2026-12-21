@@ -9,6 +9,17 @@ const SFX_FOOTSTEP_VICTOR: StringName = &"footstep_victor"
 const SFX_FOOTSTEP_DAN: StringName = &"footstep_dan"
 const SFX_RADIO_CLICK: StringName = &"radio_click"
 const SFX_GUNSHOT: StringName = &"gunshot"
+const SFX_GUNSHOT_SILENCED: StringName = &"gunshot_silenced"
+
+const AUDIO_DIR: String = "res://assets/audio/"
+const FILE_SLOTS: Dictionary = {
+	&"rain_loop": "rain_loop.mp3",
+	&"gunshot_silenced": "shot_silenced.mp3",
+	&"gunshot": "shot_loud.mp3",
+	&"reload": "reload.mp3",
+	&"melee_hit": "melee_hit.mp3",
+	&"radio_click": "radio_click.mp3",
+}
 const SFX_RELOAD: StringName = &"reload"
 const SFX_MELEE_HIT: StringName = &"melee_hit"
 const SFX_CAMERA_SWITCH: StringName = &"camera_switch"
@@ -22,6 +33,8 @@ signal sfx_played(sound_id: StringName, volume_db: float)
 @export var custom_streams: Dictionary = {}
 
 var _procedural_streams: Dictionary = {}
+var _file_streams: Dictionary = {}
+var _player_tokens: Array[int] = []
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _next_player_idx: int = 0
 var _rain_player: AudioStreamPlayer = null
@@ -68,6 +81,7 @@ func _exit_tree() -> void:
 			p.stop()
 			p.stream = null
 	_procedural_streams.clear()
+	_file_streams.clear()
 
 
 func _ensure_initialized() -> void:
@@ -75,8 +89,10 @@ func _ensure_initialized() -> void:
 		return
 	_initialized = true
 	_generate_all_procedural_streams()
+	_load_file_streams()
 
 	for i: int in range(SFX_POOL_SIZE):
+		_player_tokens.append(0)
 		var player: AudioStreamPlayer = AudioStreamPlayer.new()
 		player.name = "SfxPlayer_%d" % i
 		add_child(player)
@@ -100,8 +116,66 @@ func get_stream(sound_id: StringName) -> AudioStream:
 		var custom_var: Variant = custom_streams.get(sound_id)
 		if custom_var is AudioStream:
 			return custom_var as AudioStream
+	var file_var: Variant = _file_streams.get(sound_id)
+	if file_var is AudioStream:
+		return file_var as AudioStream
+	return get_procedural_stream(sound_id)
+
+
+func get_procedural_stream(sound_id: StringName) -> AudioStream:
+	_ensure_initialized()
 	var proc_var: Variant = _procedural_streams.get(sound_id)
 	return proc_var as AudioStream if proc_var is AudioStream else null
+
+
+func has_file_stream(sound_id: StringName) -> bool:
+	_ensure_initialized()
+	return _file_streams.has(sound_id)
+
+
+func _load_file_streams() -> void:
+	_file_streams.clear()
+	for key_var: Variant in FILE_SLOTS.keys():
+		var sound_id: StringName = key_var as StringName
+		var path: String = AUDIO_DIR + str(FILE_SLOTS[key_var])
+		if not ResourceLoader.exists(path):
+			continue
+		var stream: AudioStream = load(path) as AudioStream
+		if stream == null:
+			continue
+		if sound_id == SFX_RAIN_LOOP and stream is AudioStreamMP3:
+			(stream as AudioStreamMP3).loop = true
+		_file_streams[sound_id] = stream
+
+
+func _file_trim_db(sound_id: StringName) -> float:
+	match sound_id:
+		SFX_GUNSHOT_SILENCED:
+			return -8.0
+		SFX_GUNSHOT:
+			return -3.0
+		SFX_RELOAD:
+			return -8.0
+		SFX_MELEE_HIT:
+			return -5.0
+		SFX_RADIO_CLICK:
+			return -6.0
+	return 0.0
+
+
+func _max_play_sec(sound_id: StringName) -> float:
+	match sound_id:
+		SFX_RADIO_CLICK:
+			return 0.4
+		SFX_GUNSHOT_SILENCED:
+			return 0.6
+		SFX_GUNSHOT:
+			return 1.2
+		SFX_MELEE_HIT:
+			return 0.9
+		SFX_RELOAD:
+			return 1.1
+	return 0.0
 
 
 func has_sound(sound_id: StringName) -> bool:
@@ -139,12 +213,22 @@ func play_sfx(sound_id: StringName, volume_db: float = 0.0, pitch_scale: float =
 	if _muted or _sfx_players.is_empty():
 		return true
 
-	var player: AudioStreamPlayer = _sfx_players[_next_player_idx % _sfx_players.size()]
+	var idx: int = _next_player_idx % _sfx_players.size()
+	var player: AudioStreamPlayer = _sfx_players[idx]
 	_next_player_idx = (_next_player_idx + 1) % _sfx_players.size()
+	var is_file: bool = _file_streams.has(sound_id) and not custom_streams.has(sound_id)
 	player.stream = stream
-	player.volume_db = volume_db
+	player.volume_db = volume_db + (_file_trim_db(sound_id) if is_file else 0.0)
 	player.pitch_scale = maxf(pitch_scale, 0.25)
 	player.play()
+	_player_tokens[idx] += 1
+	var max_sec: float = _max_play_sec(sound_id) if is_file else 0.0
+	if max_sec > 0.0 and is_inside_tree():
+		var token: int = _player_tokens[idx]
+		get_tree().create_timer(max_sec).timeout.connect(func() -> void:
+			if is_instance_valid(player) and _player_tokens[idx] == token:
+				player.stop()
+		)
 	return true
 
 
@@ -185,6 +269,7 @@ func _generate_all_procedural_streams() -> void:
 	_procedural_streams[SFX_FOOTSTEP_DAN] = _gen_footstep(0.13, 86.0, 0.62, 31)
 	_procedural_streams[SFX_RADIO_CLICK] = _gen_radio_click(0.06)
 	_procedural_streams[SFX_GUNSHOT] = _gen_gunshot(0.18)
+	_procedural_streams[SFX_GUNSHOT_SILENCED] = _gen_gunshot(0.12)
 	_procedural_streams[SFX_RELOAD] = _gen_reload(0.26)
 	_procedural_streams[SFX_MELEE_HIT] = _gen_melee_hit(0.15)
 	_procedural_streams[SFX_CAMERA_SWITCH] = _gen_camera_switch(0.18)

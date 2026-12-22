@@ -1,6 +1,6 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 8 / кампания и Глава 2 «Мотель "Север"» завершён (ветка `feature/milestone-8-campaign-chapter2`, не слита в `main`)
+## Текущий статус: Milestone 8 / кампания и Глава 2 «Мотель "Север"» завершён (ветка `feature/milestone-8-campaign-chapter2` -> `main`)
 
 ### Milestone 8 / кампания (StoryState, сохранение прогресса, Глава 2 «Мотель "Север"»)
 - [x] Шаг 61: Ветка, `SPEC.md` (FR-45..FR-52), `PLAN.md`

@@ -129,7 +129,7 @@ func _ready() -> void:
 	_setup_navigation.call_deferred()
 	var settings: GameSettings = GameSettings.get_instance(get_tree())
 	if settings != null:
-		settings.changed.connect(_apply_graphics)
+		settings.graphics_changed.connect(_apply_graphics)
 		_apply_graphics()
 
 

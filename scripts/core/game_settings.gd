@@ -3,6 +3,8 @@ extends Node
 ## Player preferences: volumes, look sensitivity and the graphics preset. Autoloaded as "SettingsService".
 
 signal changed()
+## Separate from `changed`: re-applying a preset walks the whole location.
+signal graphics_changed()
 
 enum Graphics {
 	HIGH = 0,
@@ -66,6 +68,20 @@ func _ready() -> void:
 	_load()
 
 
+## Android: Back closes panels, pauses and skips scenes exactly like Escape. Settings are never lost
+## when the system closes the game with a panel still open.
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			for is_pressed: bool in [true, false]:
+				var event: InputEventAction = InputEventAction.new()
+				event.action = InputActions.RELEASE_MOUSE
+				event.pressed = is_pressed
+				Input.parse_input_event(event)
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST:
+			save()
+
+
 func use_settings_path(path: String) -> void:
 	_path = path
 	_load()
@@ -83,6 +99,7 @@ func set_volume(bus: StringName, volume: float) -> void:
 
 func set_graphics(preset: Graphics) -> void:
 	graphics = preset
+	graphics_changed.emit()
 	changed.emit()
 
 
@@ -129,6 +146,7 @@ func _set_defaults() -> void:
 func _apply_all() -> void:
 	for bus: StringName in BUSES:
 		_apply_volume(bus)
+	graphics_changed.emit()
 	changed.emit()
 
 

@@ -53,7 +53,16 @@ func test_upgrades_cost_money_once_and_survive_a_restart() -> void:
 	# A poorer replay never takes the equipment back and never makes a debt.
 	story.record_chapter_result(1, false, false, 0, 10000)
 	assert_true(story.has_upgrade(UpgradeCatalog.HEAVY_VEST))
-	assert_eq(story.get_balance(), 0)
+	assert_eq(story.get_balance(), left)
+	assert_eq(story.total_cash, 10000, "The campaign numbers follow the last run.")
+	story.record_chapter_result(2, true, true, 0, 60000)
+	assert_eq(story.get_balance(), left + 60000, "There is no hidden debt to pay off first.")
+	story.load_progress()
+	assert_eq(story.get_balance(), left + 60000)
+	# The same chapter over and over pays only for a better haul.
+	for _i: int in range(3):
+		story.record_chapter_result(2, true, true, 0, 60000)
+	assert_eq(story.get_balance(), left + 60000)
 
 
 func test_greed_pays_for_the_full_set() -> void:
@@ -128,6 +137,10 @@ func test_heavy_steps_turn_guards_and_quiet_shoes_help() -> void:
 	var dan: PlayerCharacter = operative(chapter, &"dan")
 	var guard: GuardAI = chapter.get_guards()[1]
 	guard.perception_enabled = true
+	# In the open: walls muffle steps.
+	guard.global_position = Vector3(3.2, 0.05, 9.8)
+	guard.rotation.y = 0.0
+	await wait_physics_frames(2)
 	var back: Vector3 = guard.global_basis.z
 	var radius: float = chapter.get_step_noise_radius(dan.get_effective_noise_level())
 	dan.global_position = guard.global_position + back * (radius * 0.85)
@@ -144,6 +157,36 @@ func test_heavy_steps_turn_guards_and_quiet_shoes_help() -> void:
 	assert_lt(chapter.get_step_noise_radius(dan.get_effective_noise_level()), radius * 0.8)
 	chapter._on_operative_footstep(dan, dan.get_effective_noise_level())
 	assert_eq(guard.get_state(), GuardAI.State.PATROL, "Quiet shoes.")
+
+
+func test_android_back_acts_like_escape_and_settings_survive_a_kill() -> void:
+	assert_false(ProjectSettings.get_setting("application/config/quit_on_go_back") as bool, "Back must not close the game.")
+	var menu: MainMenu = _spawn_menu()
+	menu.get_settings_panel().open()
+	_settings().mouse_sensitivity = 2.2
+	_settings().notification(NOTIFICATION_APPLICATION_PAUSED)
+	assert_true(FileAccess.file_exists(_settings_path), "Saved although the panel is still open.")
+	_settings().notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait_process_frames(3)
+	assert_false(menu.get_settings_panel().visible)
+	menu.queue_free()
+
+	var chapter: Chapter3Auction = await spawn_chapter(CHAPTER_3_PATH) as Chapter3Auction
+	_settings().notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait_process_frames(3)
+	assert_true(chapter.get_hud().is_pause_menu_visible(), "Back pauses the mission.")
+	_settings().notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait_process_frames(3)
+	assert_false(chapter.get_hud().is_pause_menu_visible(), "And returns to it.")
+
+
+func test_volume_slider_does_not_rebuild_the_graphics() -> void:
+	var calls: Array[int] = []
+	_settings().graphics_changed.connect(func() -> void: calls.append(1))
+	_settings().set_volume(GameSettings.BUS_SFX, 0.7)
+	assert_eq(calls.size(), 0)
+	_settings().set_graphics(GameSettings.Graphics.BALANCED)
+	assert_eq(calls.size(), 1)
 
 
 func test_menu_shop_sells_and_shows_the_balance() -> void:

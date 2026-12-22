@@ -10,6 +10,8 @@ const KEY_SILENT: String = "silent"
 const KEY_BONUS: String = "bonus"
 const KEY_LETHAL: String = "lethal"
 const KEY_CASH: String = "cash"
+## Best haul of a chapter over all runs: a poorer replay must not take money back.
+const KEY_BEST_CASH: String = "best_cash"
 
 var unlocked_chapters: Array[int] = [1]
 ## Chapters finished without an alarm.
@@ -61,11 +63,13 @@ func record_chapter_result(chapter: int, is_silent: bool, bonus_secured: bool, l
 	if chapter < 1 or chapter > ChapterCatalog.CHAPTER_COUNT:
 		push_warning("StoryState: unknown chapter %d." % chapter)
 		return
+	var previous: Dictionary = _chapter_results.get(str(chapter), {}) as Dictionary
 	_chapter_results[str(chapter)] = {
 		KEY_SILENT: int(is_silent),
 		KEY_BONUS: int(bonus_secured),
 		KEY_LETHAL: maxi(lethal, 0),
 		KEY_CASH: maxi(cash, 0),
+		KEY_BEST_CASH: maxi(cash, _to_count(previous.get(KEY_BEST_CASH))),
 	}
 	_recalculate_totals()
 	_unlock_chapter(chapter + 1)
@@ -78,12 +82,17 @@ func decide_trust(is_trusted: bool) -> void:
 	save_progress()
 
 
-## Money that is still there to spend. A poorer replay of a chapter never turns it into a debt.
+## Everything the campaign has ever paid: the best run of every chapter.
+func get_earned_cash() -> int:
+	return _sum_results(KEY_BEST_CASH)
+
+
+## Money that is still there to spend. Replays can only add to it.
 func get_balance() -> int:
 	var spent: int = 0
 	for id: StringName in owned_upgrades:
 		spent += UpgradeCatalog.get_price(id)
-	return maxi(total_cash - spent, 0)
+	return maxi(get_earned_cash() - spent, 0)
 
 
 func has_upgrade(id: StringName) -> bool:
@@ -195,6 +204,8 @@ func _load_results(raw: Variant) -> void:
 				KEY_BONUS: mini(_to_count(result.get(KEY_BONUS)), 1),
 				KEY_LETHAL: _to_count(result.get(KEY_LETHAL)),
 				KEY_CASH: _to_count(result.get(KEY_CASH)),
+				# Saves made before the shop existed know only the last run.
+				KEY_BEST_CASH: maxi(_to_count(result.get(KEY_BEST_CASH)), _to_count(result.get(KEY_CASH))),
 			}
 
 

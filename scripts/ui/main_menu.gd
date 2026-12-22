@@ -52,6 +52,12 @@ func _ready() -> void:
 	_refresh_campaign()
 
 
+## Open panels take Back for themselves; without one it leaves the game, as on every Android screen.
+func _unhandled_input(event: InputEvent) -> void:
+	if OS.has_feature("mobile") and event.is_action_pressed(InputActions.RELEASE_MOUSE):
+		_on_quit_pressed()
+
+
 func get_title_text() -> String:
 	return _title_label.text if _title_label != null else ""
 
@@ -138,7 +144,7 @@ func _is_chapter_available(chapter: int) -> bool:
 
 func _refresh_campaign() -> void:
 	var story: StoryState = StoryState.get_instance(get_tree())
-	_cash_label.text = "Собрано: $%d   •   На руках: $%d" % ([story.total_cash, story.get_balance()] if story != null else [0, 0])
+	_cash_label.text = "Собрано: $%d   •   На руках: $%d" % ([story.get_earned_cash(), story.get_balance()] if story != null else [0, 0])
 	for chapter: int in _chapter_buttons:
 		var button: Button = _chapter_buttons[chapter] as Button
 		var is_available: bool = _is_chapter_available(chapter)

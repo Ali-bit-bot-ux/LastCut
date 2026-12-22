@@ -129,6 +129,22 @@ func test_noise_system_draws_attention_only_nearby() -> void:
 	assert_eq(above.get_state(), GuardAI.State.PATROL, "A floor slab muffles quiet noises.")
 
 
+func test_walls_muffle_quiet_noise() -> void:
+	var guard: GuardAI = _spawn(GUARD_SCENE_PATH, Vector3(4.0, 0.0, 0.0)) as GuardAI
+	var wall: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(0.2, 3.0, 6.0)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = Vector3(2.0, 1.5, 0.0)
+	_fixture_root.add_child(wall)
+	await wait_physics_frames(2)
+	assert_eq(NoiseSystem.draw_attention(get_tree(), Vector3.ZERO, 6.0, 0.4), 0, "Four meters away behind a wall.")
+	assert_eq(guard.get_state(), GuardAI.State.PATROL)
+	assert_eq(NoiseSystem.draw_attention(get_tree(), Vector3.ZERO, 6.0, 0.4, true), 1, "A kicked door is part of the wall.")
+
+
 func test_cutscene_actor_poses_and_walks() -> void:
 	var dan: CutsceneActor = CutsceneActor.create(
 		CutsceneActor.Kind.DAN, Vector3(1.0, 0.0, 0.0), Vector3(1.0, 0.0, 5.0), CharacterAnimator.ANIM_TALK

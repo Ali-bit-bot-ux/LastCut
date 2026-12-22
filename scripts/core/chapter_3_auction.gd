@@ -257,7 +257,7 @@ func _on_jammed_door_opened(character: PlayerCharacter) -> void:
 	super._on_jammed_door_opened(character)
 	_service_gate.open()
 	_hud.show_feedback("Служебная лестница и щиток зала открыты", 2.4)
-	NoiseSystem.draw_attention(get_tree(), _jammed_door.global_position, DOOR_KICK_NOISE_RADIUS, DOOR_KICK_SUSPICION)
+	NoiseSystem.draw_attention(get_tree(), _jammed_door.global_position, DOOR_KICK_NOISE_RADIUS, DOOR_KICK_SUSPICION, true)
 	_say_once(&"service_door", [
 		_line(RadioDialogueManager.SPEAKER_DAN, "Дверь сама упала, честное слово. Тут лестница наверх и щиток зала — это по твоей части.", 4.4),
 	])

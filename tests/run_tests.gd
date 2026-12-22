@@ -43,6 +43,7 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_chapter3_auction.gd",
 	"res://tests/test_chapter4_archive.gd",
 	"res://tests/test_chapter5_penthouse.gd",
+	"res://tests/test_equipment_and_settings.gd",
 ]
 
 const WATCHDOG_TIMEOUT_SEC: float = 300.0
@@ -73,6 +74,7 @@ func _execute_suite() -> void:
 	# Tests finish chapters; the player's own save must stay untouched.
 	var story: StoryState = StoryState.get_instance(self)
 	story.use_save_path("user://test_savegame_%d.json" % OS.get_process_id())
+	GameSettings.get_instance(self).use_settings_path("user://test_settings_%d.cfg" % OS.get_process_id())
 
 	var suites: Array[String] = _select_suites()
 	if suites.is_empty():

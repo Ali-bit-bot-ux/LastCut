@@ -17,6 +17,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+SettingsService="*res://scripts/core/game_settings.gd"
 AudioService="*res://scripts/audio/audio_manager.gd"
 StoryStateService="*res://scripts/core/story_state.gd"
 

@@ -84,6 +84,13 @@ func apply_loadout_modifiers(reserve_multiplier: float, noise_radius_override: f
 	emit_ammo_state()
 
 
+## Also fills the magazine: it is meant for the start of a mission.
+func set_magazine_capacity(capacity: int) -> void:
+	mag_capacity = maxi(capacity, 1)
+	_mag_ammo = mag_capacity
+	emit_ammo_state()
+
+
 func cancel_reload() -> void:
 	if not _is_reloading:
 		return

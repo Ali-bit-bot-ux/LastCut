@@ -77,6 +77,10 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _pause_panel: PanelContainer = get_node_or_null("RootControl/PausePanel") as PanelContainer
 @onready var _resume_button: Button = get_node_or_null("RootControl/PausePanel/Margin/VBox/ResumeButton") as Button
 @onready var _pause_restart_button: Button = get_node_or_null("RootControl/PausePanel/Margin/VBox/PauseRestartButton") as Button
+@onready var _pause_settings_button: Button = get_node_or_null("RootControl/PausePanel/Margin/VBox/PauseSettingsButton") as Button
+@onready var _equipment_button: Button = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EquipmentButton") as Button
+@onready var _equipment_panel: EquipmentPanel = get_node_or_null("RootControl/EquipmentPanel") as EquipmentPanel
+@onready var _settings_panel: SettingsPanel = get_node_or_null("RootControl/SettingsPanel") as SettingsPanel
 @onready var _pause_main_menu_button: Button = get_node_or_null("RootControl/PausePanel/Margin/VBox/PauseMainMenuButton") as Button
 
 var _touch_hud_enabled: bool = false
@@ -161,6 +165,12 @@ func _ready() -> void:
 	if _pause_restart_button != null:
 		_touch_look_area.register_excluded_control(_pause_restart_button)
 		_pause_restart_button.pressed.connect(_on_restart_button_pressed)
+	if _pause_settings_button != null and _settings_panel != null:
+		_touch_look_area.register_excluded_control(_pause_settings_button)
+		_pause_settings_button.pressed.connect(_settings_panel.open)
+	if _equipment_button != null and _equipment_panel != null:
+		_touch_look_area.register_excluded_control(_equipment_button)
+		_equipment_button.pressed.connect(_equipment_panel.open)
 	if _pause_main_menu_button != null:
 		_touch_look_area.register_excluded_control(_pause_main_menu_button)
 		_pause_main_menu_button.pressed.connect(_on_main_menu_button_pressed)
@@ -638,6 +648,22 @@ func get_pause_restart_button() -> Button:
 	return _pause_restart_button
 
 
+func get_pause_settings_button() -> Button:
+	return _pause_settings_button
+
+
+func get_settings_panel() -> SettingsPanel:
+	return _settings_panel
+
+
+func get_equipment_button() -> Button:
+	return _equipment_button
+
+
+func get_equipment_panel() -> EquipmentPanel:
+	return _equipment_panel
+
+
 func get_pause_main_menu_button() -> Button:
 	return _pause_main_menu_button
 
@@ -648,6 +674,8 @@ func set_pause_menu_visible(visible_state: bool, keep_locked: bool = false) -> v
 		set_tactical_map_visible(false)
 	if _pause_panel != null:
 		_pause_panel.visible = visible_state
+	if not visible_state and _settings_panel != null:
+		_settings_panel.close()
 	if _pause_button != null:
 		_pause_button.disabled = visible_state or _mission_end_visible
 	if _map_button != null:
@@ -804,6 +832,8 @@ func show_mission_complete(
 		bonus_text,
 		total,
 	]
+	if _equipment_button != null:
+		_equipment_button.visible = campaign_cash >= 0
 	if campaign_cash >= 0:
 		_mission_summary_text += "\nВсего в кампании: $%d" % campaign_cash
 	if _map_visible:

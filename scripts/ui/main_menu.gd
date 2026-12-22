@@ -22,6 +22,10 @@ signal quit_selected()
 @onready var _cash_label: Label = $CenterBox/VBox/CashLabel as Label
 @onready var _chapter_list: VBoxContainer = $CenterBox/VBox/ChapterList as VBoxContainer
 @onready var _debug_unlock_button: Button = $CenterBox/VBox/DebugUnlockButton as Button
+@onready var _equipment_button: Button = $CenterBox/VBox/BottomRow/EquipmentButton as Button
+@onready var _settings_button: Button = $CenterBox/VBox/BottomRow/SettingsButton as Button
+@onready var _equipment_panel: EquipmentPanel = $EquipmentPanel as EquipmentPanel
+@onready var _settings_panel: SettingsPanel = $SettingsPanel as SettingsPanel
 @onready var _test_arena_button: Button = $CenterBox/VBox/BottomRow/TestArenaButton as Button
 @onready var _quit_button: Button = $CenterBox/VBox/BottomRow/QuitButton as Button
 
@@ -38,6 +42,11 @@ func _ready() -> void:
 	_build_chapter_buttons()
 	_debug_unlock_button.pressed.connect(_on_debug_unlock_pressed)
 	_debug_unlock_button.visible = OS.is_debug_build()
+	_equipment_button.pressed.connect(_equipment_panel.open)
+	_equipment_panel.purchased.connect(func(_id: StringName) -> void: _refresh_campaign())
+	_settings_button.pressed.connect(_settings_panel.open)
+	# A developer tool, not a part of the released game.
+	_test_arena_button.visible = OS.is_debug_build()
 	_test_arena_button.pressed.connect(_on_test_arena_pressed)
 	_quit_button.pressed.connect(_on_quit_pressed)
 	_refresh_campaign()
@@ -66,6 +75,22 @@ func get_debug_unlock_button() -> Button:
 
 func get_cash_text() -> String:
 	return _cash_label.text
+
+
+func get_equipment_button() -> Button:
+	return _equipment_button
+
+
+func get_equipment_panel() -> EquipmentPanel:
+	return _equipment_panel
+
+
+func get_settings_button() -> Button:
+	return _settings_button
+
+
+func get_settings_panel() -> SettingsPanel:
+	return _settings_panel
 
 
 func get_test_arena_button() -> Button:
@@ -113,7 +138,7 @@ func _is_chapter_available(chapter: int) -> bool:
 
 func _refresh_campaign() -> void:
 	var story: StoryState = StoryState.get_instance(get_tree())
-	_cash_label.text = "Собрано: $%d" % (story.total_cash if story != null else 0)
+	_cash_label.text = "Собрано: $%d   •   На руках: $%d" % ([story.total_cash, story.get_balance()] if story != null else [0, 0])
 	for chapter: int in _chapter_buttons:
 		var button: Button = _chapter_buttons[chapter] as Button
 		var is_available: bool = _is_chapter_available(chapter)

@@ -9,6 +9,9 @@ const NAV_WAYPOINT_TOLERANCE: float = 0.3
 const CLOSE_UP_WALL_MARGIN: float = 0.35
 const GUARD_SCENE_PATH: String = "res://scenes/guard.tscn"
 const PARTNER_DOWN_AT_EXIT: String = "Напарник ранен — без него не уйти"
+## Radius of steps in meters for a noise level of 1: Dan is heard at 4.5 m walking and at 1.6 m crouching.
+const STEP_NOISE_RADIUS: float = 6.0
+const STEP_SUSPICION: float = 0.35
 
 @export var skip_planning_in_headless: bool = true
 @export var skip_cutscenes_in_headless: bool = true
@@ -24,6 +27,7 @@ var _stage: Array[CutsceneActor] = []
 func _ready() -> void:
 	super._ready()
 	_wire_location(self)
+	_apply_upgrades()
 	_hud.set_map_title(ChapterCatalog.get_title(get_chapter_number()))
 	_cutscenes = CutsceneManager.new()
 	_cutscenes.name = "CutsceneManager"
@@ -63,6 +67,35 @@ func _on_extraction_triggered(character: PlayerCharacter) -> void:
 ## Chapters whose finale shows both heroes do not let one leave the other wounded.
 func _leaves_together() -> bool:
 	return false
+
+
+func _apply_upgrades() -> void:
+	var story: StoryState = StoryState.get_instance(get_tree())
+	LoadoutUpgrades.apply_hacking(story, self)
+	for op: PlayerCharacter in [_operative_one, _operative_two]:
+		LoadoutUpgrades.apply_magazine(story, op)
+		LoadoutUpgrades.apply_vest(story, op, 0.0)
+
+
+## The plan resets the health of Dan, so the vest is put on again over it.
+func apply_heist_plan(plan: HeistPlanData) -> void:
+	super.apply_heist_plan(plan)
+	if plan == null:
+		return
+	var story: StoryState = StoryState.get_instance(get_tree())
+	LoadoutUpgrades.apply_vest(story, _operative_one, 0.0)
+	LoadoutUpgrades.apply_vest(story, _operative_two, _operative_two.get_health().get_max_health() - _operative_two.profile.max_health)
+
+
+func get_step_noise_radius(noise_level: float) -> float:
+	return noise_level * STEP_NOISE_RADIUS * LoadoutUpgrades.get_step_noise_multiplier(StoryState.get_instance(get_tree()))
+
+
+## Steps never raise the alarm, they only make a guard look back.
+func _on_operative_footstep(character: PlayerCharacter, noise_level: float) -> void:
+	super._on_operative_footstep(character, noise_level)
+	if character != null and not _mission_ended:
+		NoiseSystem.draw_attention(get_tree(), character.global_position, get_step_noise_radius(noise_level), STEP_SUSPICION)
 
 
 func _exit_tree() -> void:

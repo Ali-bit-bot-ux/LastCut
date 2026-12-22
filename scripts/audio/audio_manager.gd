@@ -88,6 +88,7 @@ func _ensure_initialized() -> void:
 	if _initialized:
 		return
 	_initialized = true
+	GameSettings.ensure_buses()
 	_generate_all_procedural_streams()
 	_load_file_streams()
 
@@ -95,12 +96,22 @@ func _ensure_initialized() -> void:
 		_player_tokens.append(0)
 		var player: AudioStreamPlayer = AudioStreamPlayer.new()
 		player.name = "SfxPlayer_%d" % i
+		player.bus = GameSettings.BUS_SFX
 		add_child(player)
 		_sfx_players.append(player)
 
 	_rain_player = AudioStreamPlayer.new()
 	_rain_player.name = "RainAmbiencePlayer"
+	_rain_player.bus = GameSettings.BUS_AMBIENT
 	add_child(_rain_player)
+
+
+func get_sfx_bus() -> StringName:
+	return _sfx_players[0].bus if not _sfx_players.is_empty() else &""
+
+
+func get_ambient_bus() -> StringName:
+	return _rain_player.bus if _rain_player != null else &""
 
 
 func set_custom_stream(sound_id: StringName, stream: AudioStream) -> void:

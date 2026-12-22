@@ -379,6 +379,7 @@ func _play_ending() -> void:
 	_ending_stage = (load(EndingCatalog.get_stage_path(_ending)) as PackedScene).instantiate() as EndingStage
 	_ending_stage.position = EndingStage.STAGE_OFFSET
 	add_child(_ending_stage)
+	_apply_graphics()
 	# Whoever the player led to the helicopter gets away.
 	var is_victor: bool = _switcher.get_active_character() == _operative_one
 	_ending_stage.setup(CutsceneActor.Kind.VICTOR if is_victor else CutsceneActor.Kind.DAN)

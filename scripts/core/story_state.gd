@@ -23,6 +23,8 @@ var lethal_count: int = 0
 var total_cash: int = 0
 ## Finales the player has reached, in the order of EndingCatalog.ALL.
 var endings_seen: Array[StringName] = []
+## Equipment bought between chapters, see UpgradeCatalog.
+var owned_upgrades: Array[StringName] = []
 
 var save_path: String = DEFAULT_SAVE_PATH
 ## Last result of every finished chapter, keyed by the chapter number as a string (JSON keys).
@@ -76,6 +78,30 @@ func decide_trust(is_trusted: bool) -> void:
 	save_progress()
 
 
+## Money that is still there to spend. A poorer replay of a chapter never turns it into a debt.
+func get_balance() -> int:
+	var spent: int = 0
+	for id: StringName in owned_upgrades:
+		spent += UpgradeCatalog.get_price(id)
+	return maxi(total_cash - spent, 0)
+
+
+func has_upgrade(id: StringName) -> bool:
+	return owned_upgrades.has(id)
+
+
+func can_buy_upgrade(id: StringName) -> bool:
+	return UpgradeCatalog.is_known(id) and not has_upgrade(id) and get_balance() >= UpgradeCatalog.get_price(id)
+
+
+func buy_upgrade(id: StringName) -> bool:
+	if not can_buy_upgrade(id):
+		return false
+	owned_upgrades.append(id)
+	save_progress()
+	return true
+
+
 func record_ending(ending: StringName) -> void:
 	if not EndingCatalog.ALL.has(ending):
 		push_warning("StoryState: unknown ending '%s'." % ending)
@@ -98,6 +124,7 @@ func save_progress() -> bool:
 		"lethal_count": lethal_count,
 		"total_cash": total_cash,
 		"endings_seen": endings_seen,
+		"owned_upgrades": owned_upgrades,
 		"chapter_results": _chapter_results,
 	})
 
@@ -115,6 +142,12 @@ func load_progress() -> void:
 	if endings is Array:
 		for ending: Variant in endings as Array:
 			_add_ending(StringName(str(ending)))
+	var upgrades: Variant = data.get("owned_upgrades")
+	if upgrades is Array:
+		for upgrade: Variant in upgrades as Array:
+			var id: StringName = StringName(str(upgrade))
+			if UpgradeCatalog.is_known(id) and not has_upgrade(id):
+				owned_upgrades.append(id)
 	_load_results(data.get("chapter_results"))
 	_recalculate_totals()
 
@@ -132,6 +165,7 @@ func _set_defaults() -> void:
 	lethal_count = 0
 	total_cash = 0
 	endings_seen = []
+	owned_upgrades = []
 	_chapter_results = {}
 
 

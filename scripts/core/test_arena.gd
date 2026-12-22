@@ -127,6 +127,19 @@ func _ready() -> void:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 	_setup_navigation.call_deferred()
+	var settings: GameSettings = GameSettings.get_instance(get_tree())
+	if settings != null:
+		settings.changed.connect(_apply_graphics)
+		_apply_graphics()
+
+
+func _apply_graphics() -> void:
+	if is_inside_tree():
+		GraphicsPreset.apply(self, GameSettings.get_instance(get_tree()).graphics)
+
+
+func scale_mouse_delta(delta: Vector2) -> Vector2:
+	return delta * GameSettings.get_instance(get_tree()).mouse_sensitivity
 
 
 func _process(_delta: float) -> void:
@@ -232,7 +245,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var motion: InputEventMouseMotion = event as InputEventMouseMotion
 		var active_char: PlayerCharacter = _switcher.get_active_character()
 		if active_char != null:
-			active_char.apply_look_delta(motion.relative)
+			active_char.apply_look_delta(scale_mouse_delta(motion.relative))
 
 
 func get_hud() -> GameHUD:
@@ -662,7 +675,7 @@ func _on_look_delta_received(delta: Vector2) -> void:
 		return
 	var active_char: PlayerCharacter = _switcher.get_active_character()
 	if active_char != null:
-		active_char.apply_look_delta(delta)
+		active_char.apply_look_delta(delta * GameSettings.get_instance(get_tree()).touch_sensitivity)
 
 
 func _on_touch_hud_toggled(enabled: bool) -> void:

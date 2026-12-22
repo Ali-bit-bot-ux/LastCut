@@ -26,6 +26,7 @@ signal next_chapter_requested(scene_path: String)
 @onready var _extraction_zone: ExtractionZone = get_node_or_null("ExtractionZone") as ExtractionZone
 
 var _guards: Array[GuardAI] = []
+var _security_cameras: Array[SecurityCamera] = []
 var _is_headless: bool = false
 var _navigation_ready: bool = false
 var _nav_bake_generation: int = 0
@@ -79,8 +80,10 @@ func _ready() -> void:
 	_switcher.switch_started.connect(_on_switch_started)
 	_switcher.switch_completed.connect(_on_switch_completed)
 
-	if _security_camera is SecurityCamera:
-		(_security_camera as SecurityCamera).camera_alerted.connect(_on_camera_alerted)
+	_security_cameras.clear()
+	_collect_cameras_recursive(self, _security_cameras)
+	for camera: SecurityCamera in _security_cameras:
+		camera.camera_alerted.connect(_on_camera_alerted)
 	_wire_interactable_feedback(_electric_panel)
 	_wire_interactable_feedback(_jammed_door)
 	_wire_interactable_feedback(_target_case)
@@ -98,8 +101,7 @@ func _ready() -> void:
 	_guards.clear()
 	_collect_guards_recursive(self, _guards)
 	for guard: GuardAI in _guards:
-		guard.alert_triggered.connect(_on_guard_alert_triggered)
-		guard.neutralized.connect(_on_guard_neutralized)
+		_connect_guard(guard)
 
 	for op: PlayerCharacter in [_operative_one, _operative_two]:
 		if op != null:
@@ -273,6 +275,10 @@ func get_security_camera() -> SecurityCameraProp:
 	return _security_camera
 
 
+func get_security_cameras() -> Array[SecurityCamera]:
+	return _security_cameras
+
+
 func get_jammed_door() -> JammedDoorInteractable:
 	return _jammed_door
 
@@ -339,8 +345,8 @@ func _refresh_alert_status() -> void:
 			break
 		elif st == GuardAI.State.SUSPICIOUS:
 			highest = maxi(highest, 1)
-	if _security_camera is SecurityCamera:
-		match (_security_camera as SecurityCamera).get_state():
+	for camera: SecurityCamera in _security_cameras:
+		match camera.get_state():
 			SecurityCamera.State.ALERT:
 				highest = 2
 			SecurityCamera.State.SUSPICIOUS:
@@ -622,6 +628,18 @@ func _set_paused(paused: bool) -> void:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		else:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _connect_guard(guard: GuardAI) -> void:
+	guard.alert_triggered.connect(_on_guard_alert_triggered)
+	guard.neutralized.connect(_on_guard_neutralized)
+
+
+func _collect_cameras_recursive(node: Node, out_list: Array[SecurityCamera]) -> void:
+	if node is SecurityCamera:
+		out_list.append(node as SecurityCamera)
+	for child: Node in node.get_children():
+		_collect_cameras_recursive(child, out_list)
 
 
 func _collect_guards_recursive(node: Node, out_list: Array[GuardAI]) -> void:

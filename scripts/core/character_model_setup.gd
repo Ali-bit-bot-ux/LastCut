@@ -218,6 +218,14 @@ static func _build_graded_material(
 						mat.albedo_color = Color(0.85, 0.85, 0.90, 1.0)
 				mat.roughness = GUARD_UNIFORM_ROUGHNESS
 				mat.metallic = 0.08
+		&"broker":
+			# Always staged against the light: a tailored silhouette, never a readable face.
+			mat.albedo_color = Color(0.13, 0.13, 0.15, 1.0) if VICTOR_CLOTHING_MESHES.has(mesh_name) else Color(0.34, 0.31, 0.29, 1.0)
+			mat.roughness = 0.7
+			mat.metallic = 0.0
+			mat.rim_enabled = true
+			mat.rim = 0.55
+			mat.rim_tint = 0.2
 		_:
 			mat.albedo_color = Color(0.6, 0.6, 0.6, 1.0)
 			mat.roughness = 0.82

@@ -3,6 +3,10 @@ extends TestArena
 ## What every campaign chapter shares: planning phase, cutscenes, rain, common radio reactions.
 
 const PLANNING_OVERLAY_SCENE_PATH: String = "res://scenes/heist_planning_overlay.tscn"
+const NAV_HEIGHT_OFFSET: float = 0.5
+const NAV_WAYPOINT_TOLERANCE: float = 0.3
+## A cutscene close-up keeps this distance from a wall.
+const CLOSE_UP_WALL_MARGIN: float = 0.35
 
 @export var skip_planning_in_headless: bool = true
 @export var skip_cutscenes_in_headless: bool = true
@@ -11,10 +15,13 @@ var _bluff_connected: bool = false
 var _planning_overlay: HeistPlanningOverlay = null
 var _planning_active: bool = false
 var _cutscenes: CutsceneManager = null
+var _objective_text: String = ""
+var _stage: Array[CutsceneActor] = []
 
 
 func _ready() -> void:
 	super._ready()
+	_wire_location(self)
 	_hud.set_map_title(ChapterCatalog.get_title(get_chapter_number()))
 	_cutscenes = CutsceneManager.new()
 	_cutscenes.name = "CutsceneManager"
@@ -46,6 +53,78 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func get_tactical_points() -> Array[Dictionary]:
 	return []
+
+
+func get_objective_text() -> String:
+	return _objective_text
+
+
+func _set_objective(text: String) -> void:
+	_objective_text = text
+	_hud.set_objective_text(text)
+
+
+## Stair feet and door jambs are narrow. With the default 0.9 m tolerance agents turn too early and push
+## into the corner forever; it is that large only because navmesh points float 0.5 m above the floor.
+## CharacterBody3D also has to slide along a corner it touches instead of stopping dead.
+func _tune_movement(node: Node) -> void:
+	if node is NavigationAgent3D:
+		var agent: NavigationAgent3D = node as NavigationAgent3D
+		agent.path_height_offset = NAV_HEIGHT_OFFSET
+		agent.path_desired_distance = NAV_WAYPOINT_TOLERANCE
+	elif node is CharacterBody3D:
+		(node as CharacterBody3D).floor_block_on_wall = false
+	for child: Node in node.get_children():
+		_tune_movement(child)
+
+
+## TestArena knows one panel and one door by name; chapters may have any number of them.
+func _wire_location(node: Node) -> void:
+	if node is Interactable:
+		var item: Interactable = node as Interactable
+		if not item.interaction_denied.is_connected(_on_interaction_denied):
+			item.interaction_denied.connect(_on_interaction_denied)
+	if node is StoryNote:
+		(node as StoryNote).interacted.connect(_on_note_read.bind(node as StoryNote))
+	if node is TimedInteractable:
+		(node as TimedInteractable).hack_cancelled.connect(_on_hack_cancelled)
+	if node is ElectricPanelInteractable:
+		var panel: ElectricPanelInteractable = node as ElectricPanelInteractable
+		panel.interacted.connect(_on_panel_cut.bind(panel))
+	elif node is SecurityDoorInteractable:
+		var door: SecurityDoorInteractable = node as SecurityDoorInteractable
+		door.door_toggled.connect(_on_security_door_toggled.bind(door))
+	elif node is JammedDoorInteractable:
+		var jammed: JammedDoorInteractable = node as JammedDoorInteractable
+		if not jammed.interacted.is_connected(_on_jammed_door_opened):
+			jammed.interacted.connect(_on_jammed_door_opened)
+	for child: Node in node.get_children():
+		_wire_location(child)
+
+
+## What the heroes say about an optional document (see StoryNote).
+func get_note_lines(_note_id: StringName) -> Array[Dictionary]:
+	return []
+
+
+func _on_note_read(_character: PlayerCharacter, note: StoryNote) -> void:
+	_hud.show_feedback("Прочитано: %s" % note.title, 2.0)
+	_say_once(note.note_id, get_note_lines(note.note_id))
+
+
+func _on_hack_cancelled() -> void:
+	_hud.show_feedback("Взлом прерван", 1.8)
+
+
+func _on_panel_cut(_character: PlayerCharacter, _panel: ElectricPanelInteractable) -> void:
+	pass
+
+
+## Doors change the walkable area, so the navmesh is baked again.
+func _on_security_door_toggled(_is_open: bool, _door: SecurityDoorInteractable) -> void:
+	_nav_bake_generation += 1
+	_navigation_ready = false
+	_setup_navigation.call_deferred()
 
 
 ## Called once the plan is confirmed (or skipped).
@@ -144,6 +223,8 @@ func _play_cutscene(shots: Array[CutsceneShot], on_finished: Callable, keep_view
 		func(_was_skipped: bool) -> void:
 			if _radio_manager != null:
 				_radio_manager.clear()
+			if not keep_view:
+				_clear_stage()
 			on_finished.call(),
 		CONNECT_ONE_SHOT
 	)
@@ -153,6 +234,8 @@ func _play_cutscene(shots: Array[CutsceneShot], on_finished: Callable, keep_view
 func _set_gameplay_suspended(suspended: bool) -> void:
 	if _hud != null:
 		_hud.visible = not suspended
+	if _extraction_zone != null:
+		_extraction_zone.visible = not suspended
 	for guard: GuardAI in _guards:
 		if is_instance_valid(guard):
 			guard.perception_enabled = not suspended
@@ -161,6 +244,80 @@ func _set_gameplay_suspended(suspended: bool) -> void:
 			if suspended:
 				op.deactivate_ability(true)
 			op.set_active(not suspended and op == _switcher.get_active_character())
+			# A wounded partner must not bleed out while the player watches a cutscene.
+			op.get_health().set_process(not suspended)
+
+
+## Puts a puppet on the stage. A puppet of a hero replaces the hero until the cutscene ends.
+func _stage_actor(
+	kind: CutsceneActor.Kind, at: Vector3, look_at_point: Vector3,
+	pose: StringName = CharacterAnimator.ANIM_IDLE, armed: bool = false
+) -> CutsceneActor:
+	var actor: CutsceneActor = CutsceneActor.create(kind, at, look_at_point, pose, armed)
+	add_child(actor)
+	_stage.append(actor)
+	if kind == CutsceneActor.Kind.VICTOR:
+		_operative_one.visible = false
+	elif kind == CutsceneActor.Kind.DAN:
+		_operative_two.visible = false
+	return actor
+
+
+## Puppet exactly where the character stands, for a pose the gameplay animation cannot hold.
+func _stage_double(op: PlayerCharacter, pose: StringName) -> CutsceneActor:
+	var kind: CutsceneActor.Kind = CutsceneActor.Kind.VICTOR if op == _operative_one else CutsceneActor.Kind.DAN
+	var at: Vector3 = to_local(op.global_position)
+	var actor_pose: StringName = CharacterAnimator.ANIM_DIE if op.is_downed() else pose
+	return _stage_actor(kind, at, at - op.global_basis.z, actor_pose)
+
+
+func _clear_stage() -> void:
+	for actor: CutsceneActor in _stage:
+		if is_instance_valid(actor):
+			actor.queue_free()
+	_stage.clear()
+	for op: PlayerCharacter in [_operative_one, _operative_two]:
+		if op != null:
+			op.visible = true
+
+
+func get_stage_actors() -> Array[CutsceneActor]:
+	return _stage
+
+
+## Camera in front of a character's face at eye level, pulled closer when a wall is in the way.
+func _close_up(character: Node3D, distance: float, side: float, height: float = 1.55) -> Transform3D:
+	var face_point: Vector3 = character.global_position + Vector3(0.0, height, 0.0)
+	var forward: Vector3 = -character.global_basis.z
+	var direction: Vector3 = (forward + character.global_basis.x * side).normalized()
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		face_point, face_point + direction * (distance + CLOSE_UP_WALL_MARGIN), 0xFFFFFFFF, _get_character_rids()
+	)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	var reach: float = distance
+	if not hit.is_empty():
+		reach = maxf(face_point.distance_to(hit["position"] as Vector3) - CLOSE_UP_WALL_MARGIN, 0.5)
+	return CutsceneShot.look(face_point + direction * reach, face_point)
+
+
+func _get_character_rids() -> Array[RID]:
+	var rids: Array[RID] = []
+	for guard: GuardAI in _guards:
+		if is_instance_valid(guard):
+			rids.append(guard.get_rid())
+	for op: PlayerCharacter in [_operative_one, _operative_two]:
+		if op != null:
+			rids.append(op.get_rid())
+	return rids
+
+
+func _get_hero_view() -> Transform3D:
+	return _switcher.get_active_character().get_camera_global_transform()
+
+
+func _on_outro_finished() -> void:
+	_hud.visible = true
+	_show_mission_summary()
 
 
 func _say_once(event_id: StringName, lines: Array[Dictionary]) -> void:

@@ -1,6 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="Shader" path="res://resources/props/noir_menu.gdshader" id="2_noir"]
+
+[sub_resource type="ShaderMaterial" id="Mat_background"]
+shader = ExtResource("2_noir")
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -12,12 +16,14 @@ grow_vertical = 2
 script = ExtResource("1_menu")
 
 [node name="Background" type="ColorRect" parent="."]
+material = SubResource("Mat_background")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 color = Color(0.0392157, 0.0509804, 0.0784314, 1)
 
 [node name="CenterBox" type="CenterContainer" parent="."]
@@ -29,14 +35,14 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="CenterBox"]
-custom_minimum_size = Vector2(360, 0)
+custom_minimum_size = Vector2(620, 0)
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="TitleLabel" type="Label" parent="CenterBox/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
-theme_override_font_sizes/font_size = 56
+theme_override_font_sizes/font_size = 54
 text = "LASTCUT"
 horizontal_alignment = 1
 
@@ -44,7 +50,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.68, 0.28, 0.92)
 theme_override_font_sizes/font_size = 16
-text = "НОЧНОЙ КОНТРАКТ • ПРИЧАЛ №4"
+text = "ПОСЛЕДНЕЕ ЧИСТОЕ ДЕЛО"
 horizontal_alignment = 1
 
 [node name="CashLabel" type="Label" parent="CenterBox/VBox"]
@@ -59,30 +65,26 @@ custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 color = Color(0.88, 0.62, 0.22, 0.75)
 
-[node name="Chapter1Button" type="Button" parent="CenterBox/VBox"]
-custom_minimum_size = Vector2(0, 56)
+[node name="ChapterList" type="VBoxContainer" parent="CenterBox/VBox"]
 layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 18
-text = "Глава 1: Причал №4"
+theme_override_constants/separation = 8
 
-[node name="Chapter2Button" type="Button" parent="CenterBox/VBox"]
-custom_minimum_size = Vector2(0, 56)
+[node name="BottomRow" type="HBoxContainer" parent="CenterBox/VBox"]
 layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 18
-text = "Глава 2: Мотель \"Север\""
+theme_override_constants/separation = 8
 
-[node name="TestArenaButton" type="Button" parent="CenterBox/VBox"]
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 16
-text = "Тестовая арена"
-
-[node name="QuitButton" type="Button" parent="CenterBox/VBox"]
+[node name="TestArenaButton" type="Button" parent="CenterBox/VBox/BottomRow"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Тестовая арена"
+
+[node name="QuitButton" type="Button" parent="CenterBox/VBox/BottomRow"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
 text = "Выход"
@@ -95,4 +97,3 @@ theme_override_colors/font_color = Color(0.6, 0.64, 0.7, 0.8)
 theme_override_font_sizes/font_size = 12
 flat = true
 text = "[debug] Открыть все главы"
-

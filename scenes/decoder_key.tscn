@@ -1,0 +1,55 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/decoder_key.gd" id="1_key"]
+[ext_resource type="Material" path="res://resources/props/mat_rack.tres" id="2_rack"]
+[ext_resource type="Material" path="res://resources/props/mat_led_cyan.tres" id="3_led"]
+[ext_resource type="Material" path="res://resources/props/mat_gold.tres" id="4_gold"]
+
+[sub_resource type="BoxShape3D" id="Shape_key"]
+size = Vector3(0.6, 1.2, 0.5)
+
+[sub_resource type="BoxMesh" id="Mesh_stand"]
+size = Vector3(0.56, 0.95, 0.46)
+
+[sub_resource type="BoxMesh" id="Mesh_cradle"]
+size = Vector3(0.34, 0.08, 0.28)
+
+[sub_resource type="BoxMesh" id="Mesh_key"]
+size = Vector3(0.09, 0.2, 0.035)
+
+[sub_resource type="BoxMesh" id="Mesh_strip"]
+size = Vector3(0.4, 0.02, 0.48)
+
+[node name="DecoderKey" type="StaticBody3D" groups=["clue", "interactable"]]
+script = ExtResource("1_key")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("Shape_key")
+
+[node name="Stand" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.475, 0)
+material_override = ExtResource("2_rack")
+mesh = SubResource("Mesh_stand")
+
+[node name="Strip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
+material_override = ExtResource("3_led")
+cast_shadow = 0
+mesh = SubResource("Mesh_strip")
+
+[node name="Cradle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.99, 0)
+material_override = ExtResource("2_rack")
+mesh = SubResource("Mesh_cradle")
+
+[node name="CaseMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, 0)
+material_override = ExtResource("4_gold")
+mesh = SubResource("Mesh_key")
+
+[node name="Band" type="MeshInstance3D" parent="CaseMesh"]
+transform = Transform3D(0.24, 0, 0, 0, 0.9, 0, 0, 0, 0.085, 0, 0.04, 0)
+material_override = ExtResource("3_led")
+cast_shadow = 0
+mesh = SubResource("Mesh_strip")

@@ -39,6 +39,8 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_motel_interactables.gd",
 	"res://tests/test_chapter2_motel.gd",
 	"res://tests/test_chapter2_location.gd",
+	"res://tests/test_chapter_systems.gd",
+	"res://tests/test_chapter3_auction.gd",
 ]
 
 const WATCHDOG_TIMEOUT_SEC: float = 300.0
@@ -46,6 +48,8 @@ const SHARD_ARG_PREFIX: String = "--shard="
 const SUITE_ARG_PREFIX: String = "--suite="
 
 var _completed: bool = false
+var _shard_index: int = 0
+var _shard_count: int = 1
 
 
 func _initialize() -> void:
@@ -74,6 +78,7 @@ func _execute_suite() -> void:
 		_completed = true
 		quit(1)
 		return
+	var test_index: int = 0
 	for suite_path: String in suites:
 		var script_res: Resource = load(suite_path)
 		if script_res == null or not (script_res is GDScript):
@@ -98,6 +103,9 @@ func _execute_suite() -> void:
 
 		var test_methods: Array[String] = _collect_test_methods(suite)
 		for method_name: String in test_methods:
+			test_index += 1
+			if (test_index - 1) % _shard_count != _shard_index:
+				continue
 			suite.reset_failures()
 			suite.before_each()
 			await suite.call(method_name)
@@ -131,26 +139,24 @@ func _execute_suite() -> void:
 	quit(0 if failed_count == 0 else 1)
 
 
-# User args (after "--"): --shard=i/n runs every n-th suite, --suite=text filters by file name.
+# User args (after "--"): --shard=i/n runs every n-th test, --suite=text filters by file name.
 func _select_suites() -> Array[String]:
-	var shard_index: int = 0
-	var shard_count: int = 1
 	var name_filter: String = ""
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with(SHARD_ARG_PREFIX):
 			var parts: PackedStringArray = arg.trim_prefix(SHARD_ARG_PREFIX).split("/")
-			shard_index = parts[0].to_int() - 1
-			shard_count = parts[1].to_int() if parts.size() == 2 else 0
-			if shard_index < 0 or shard_index >= shard_count:
+			_shard_index = parts[0].to_int() - 1
+			_shard_count = parts[1].to_int() if parts.size() == 2 else 0
+			if _shard_index < 0 or _shard_index >= _shard_count:
 				push_error("Invalid shard argument '%s', expected --shard=i/n with 1 <= i <= n." % arg)
 				return []
 		elif arg.begins_with(SUITE_ARG_PREFIX):
 			name_filter = arg.trim_prefix(SUITE_ARG_PREFIX)
 
 	var selected: Array[String] = []
-	for i: int in range(TEST_SUITES.size()):
-		if i % shard_count == shard_index and (name_filter.is_empty() or TEST_SUITES[i].contains(name_filter)):
-			selected.append(TEST_SUITES[i])
+	for suite_path: String in TEST_SUITES:
+		if name_filter.is_empty() or suite_path.contains(name_filter):
+			selected.append(suite_path)
 	return selected
 
 

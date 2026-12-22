@@ -5,7 +5,10 @@ const MAIN_MENU_SCENE_PATH: String = "res://scenes/main_menu.tscn"
 const CHAPTER_1_SCENE_PATH: String = "res://scenes/chapter_1_pier4.tscn"
 const CHAPTER_2_SCENE_PATH: String = "res://scenes/chapter_2_motel_north.tscn"
 const TEST_ARENA_SCENE_PATH: String = "res://scenes/test_arena.tscn"
+const CHAPTER_BUTTON_HEIGHT: float = 52.0
+const CHAPTER_FONT_SIZE: int = 18
 
+signal chapter_selected(chapter: int)
 signal chapter_1_selected()
 signal chapter_2_selected()
 signal test_arena_selected()
@@ -16,12 +19,13 @@ signal quit_selected()
 @export var debug_unlock_chapters: bool = false
 
 @onready var _title_label: Label = $CenterBox/VBox/TitleLabel as Label
-@onready var _chapter_1_button: Button = $CenterBox/VBox/Chapter1Button as Button
-@onready var _chapter_2_button: Button = $CenterBox/VBox/Chapter2Button as Button
 @onready var _cash_label: Label = $CenterBox/VBox/CashLabel as Label
+@onready var _chapter_list: VBoxContainer = $CenterBox/VBox/ChapterList as VBoxContainer
 @onready var _debug_unlock_button: Button = $CenterBox/VBox/DebugUnlockButton as Button
-@onready var _test_arena_button: Button = $CenterBox/VBox/TestArenaButton as Button
-@onready var _quit_button: Button = $CenterBox/VBox/QuitButton as Button
+@onready var _test_arena_button: Button = $CenterBox/VBox/BottomRow/TestArenaButton as Button
+@onready var _quit_button: Button = $CenterBox/VBox/BottomRow/QuitButton as Button
+
+var _chapter_buttons: Dictionary = {}
 
 
 func _ready() -> void:
@@ -31,8 +35,7 @@ func _ready() -> void:
 	if get_tree() != null:
 		get_tree().paused = false
 
-	_chapter_1_button.pressed.connect(_on_chapter_1_pressed)
-	_chapter_2_button.pressed.connect(_on_chapter_2_pressed)
+	_build_chapter_buttons()
 	_debug_unlock_button.pressed.connect(_on_debug_unlock_pressed)
 	_debug_unlock_button.visible = OS.is_debug_build()
 	_test_arena_button.pressed.connect(_on_test_arena_pressed)
@@ -44,12 +47,17 @@ func get_title_text() -> String:
 	return _title_label.text if _title_label != null else ""
 
 
+## Null for a chapter that has no scene.
+func get_chapter_button(chapter: int) -> Button:
+	return _chapter_buttons.get(chapter) as Button
+
+
 func get_chapter_1_button() -> Button:
-	return _chapter_1_button
+	return get_chapter_button(1)
 
 
 func get_chapter_2_button() -> Button:
-	return _chapter_2_button
+	return get_chapter_button(2)
 
 
 func get_debug_unlock_button() -> Button:
@@ -68,18 +76,29 @@ func get_quit_button() -> Button:
 	return _quit_button
 
 
-func _on_chapter_1_pressed() -> void:
-	chapter_1_selected.emit()
-	if auto_change_scene and get_tree() != null:
-		get_tree().change_scene_to_file(CHAPTER_1_SCENE_PATH)
+func _build_chapter_buttons() -> void:
+	for chapter: int in range(1, ChapterCatalog.CHAPTER_COUNT + 1):
+		if not ChapterCatalog.is_playable(chapter):
+			continue
+		var button: Button = Button.new()
+		button.name = "Chapter%dButton" % chapter
+		button.custom_minimum_size = Vector2(0.0, CHAPTER_BUTTON_HEIGHT)
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size", CHAPTER_FONT_SIZE)
+		button.pressed.connect(_on_chapter_pressed.bind(chapter))
+		_chapter_list.add_child(button)
+		_chapter_buttons[chapter] = button
 
 
-func _on_chapter_2_pressed() -> void:
-	if not _is_chapter_available(2):
+func _on_chapter_pressed(chapter: int) -> void:
+	if not _is_chapter_available(chapter):
 		return
-	chapter_2_selected.emit()
-	if auto_change_scene and get_tree() != null:
-		get_tree().change_scene_to_file(CHAPTER_2_SCENE_PATH)
+	chapter_selected.emit(chapter)
+	if chapter == 1:
+		chapter_1_selected.emit()
+	elif chapter == 2:
+		chapter_2_selected.emit()
+	_change_scene(ChapterCatalog.get_scene_path(chapter))
 
 
 func _on_debug_unlock_pressed() -> void:
@@ -95,20 +114,25 @@ func _is_chapter_available(chapter: int) -> bool:
 func _refresh_campaign() -> void:
 	var story: StoryState = StoryState.get_instance(get_tree())
 	_cash_label.text = "Собрано: $%d" % (story.total_cash if story != null else 0)
-	var is_available: bool = _is_chapter_available(2)
-	_chapter_2_button.disabled = not is_available
-	var title: String = "Глава 2: %s" % ChapterCatalog.get_title(2)
-	_chapter_2_button.text = title if is_available else "%s (пройдите Главу 1)" % title
+	for chapter: int in _chapter_buttons:
+		var button: Button = _chapter_buttons[chapter] as Button
+		var is_available: bool = _is_chapter_available(chapter)
+		var title: String = "Глава %d: %s" % [chapter, ChapterCatalog.get_title(chapter)]
+		button.disabled = not is_available
+		button.text = title if is_available else "%s (пройдите Главу %d)" % [title, chapter - 1]
 
 
 func _on_test_arena_pressed() -> void:
 	test_arena_selected.emit()
+	_change_scene(TEST_ARENA_SCENE_PATH)
+
+
+func _change_scene(scene_path: String) -> void:
 	if auto_change_scene and get_tree() != null:
-		get_tree().change_scene_to_file(TEST_ARENA_SCENE_PATH)
+		get_tree().change_scene_to_file(scene_path)
 
 
 func _on_quit_pressed() -> void:
 	quit_selected.emit()
 	if auto_change_scene and get_tree() != null:
 		get_tree().quit()
-

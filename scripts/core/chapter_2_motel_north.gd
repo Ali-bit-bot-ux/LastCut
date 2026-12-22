@@ -4,16 +4,12 @@ extends StoryChapter
 
 const TITLE_CARD: String = "ГЛАВА 2 — МОТЕЛЬ \"СЕВЕР\""
 const PHONE_DROP_OFFSET: float = 0.9
-const NAV_HEIGHT_OFFSET: float = 0.5
-const NAV_WAYPOINT_TOLERANCE: float = 0.3
 const OBJECTIVE_COMMANDER: String = "Цель: Вырубить Командира (красный берет и метка)"
 const OBJECTIVE_PHONE: String = "Цель: Забрать телефон Командира"
 const OBJECTIVE_ESCAPE: String = "Цель: Прорваться к машине в углу двора"
 
 @onready var _commander: CommanderGuard = $Guards/Commander as CommanderGuard
 @onready var _phone: CommanderPhone = $Interactables/CommanderPhone as CommanderPhone
-
-var _objective_text: String = ""
 
 
 func _ready() -> void:
@@ -24,20 +20,6 @@ func _ready() -> void:
 	super._ready()
 	_tune_movement(self)
 	_set_objective(OBJECTIVE_COMMANDER)
-
-
-## The stair feet are narrow. With the default 0.9 m tolerance agents turn too early and push into the
-## corner forever; it is that large only because navmesh points float 0.5 m above the floor.
-## CharacterBody3D also has to slide along a corner it touches instead of stopping dead.
-func _tune_movement(node: Node) -> void:
-	if node is NavigationAgent3D:
-		var agent: NavigationAgent3D = node as NavigationAgent3D
-		agent.path_height_offset = NAV_HEIGHT_OFFSET
-		agent.path_desired_distance = NAV_WAYPOINT_TOLERANCE
-	elif node is CharacterBody3D:
-		(node as CharacterBody3D).floor_block_on_wall = false
-	for child: Node in node.get_children():
-		_tune_movement(child)
 
 
 func get_chapter_number() -> int:
@@ -55,10 +37,6 @@ func get_commander() -> CommanderGuard:
 
 func get_commander_phone() -> CommanderPhone:
 	return _phone
-
-
-func get_objective_text() -> String:
-	return _objective_text
 
 
 func get_tactical_map_bounds() -> Array[Vector2]:
@@ -184,16 +162,6 @@ func _build_outro_shots() -> Array[CutsceneShot]:
 	]
 
 
-func _on_outro_finished() -> void:
-	_hud.visible = true
-	_show_mission_summary()
-
-
-func _set_objective(text: String) -> void:
-	_objective_text = text
-	_hud.set_objective_text(text)
-
-
 func _on_commander_neutralized(_guard: GuardAI, _silent: bool) -> void:
 	_phone.drop_at(find_phone_spot(_commander.global_position))
 	_set_objective(OBJECTIVE_PHONE)
@@ -218,13 +186,7 @@ func find_phone_spot(body_position: Vector3) -> Vector3:
 
 
 func _raycast_scenery(from: Vector3, to: Vector3) -> Dictionary:
-	var exclude: Array[RID] = []
-	for guard: GuardAI in _guards:
-		if is_instance_valid(guard):
-			exclude.append(guard.get_rid())
-	for op: PlayerCharacter in [_operative_one, _operative_two]:
-		exclude.append(op.get_rid())
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, 0xFFFFFFFF, exclude)
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, 0xFFFFFFFF, _get_character_rids())
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 

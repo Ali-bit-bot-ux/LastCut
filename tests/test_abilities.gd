@@ -96,6 +96,10 @@ func test_cold_calculation_toggle_saturation_and_see_through_overlay() -> void:
 	assert_not_null(mesh_b.material_overlay, "Clue B must receive material_overlay.")
 
 	await wait_seconds(0.22)
+	# One long frame on a busy machine can use up the timer before the tween has moved.
+	var deadline_ms: int = Time.get_ticks_msec() + 1000
+	while _world_env.environment.adjustment_saturation > 0.07 and Time.get_ticks_msec() < deadline_ms:
+		await wait_process_frames(1)
 	assert_approx(_world_env.environment.adjustment_saturation, 0.05, 0.02, "Saturation must tween to 0.05.")
 
 	# Toggle OFF

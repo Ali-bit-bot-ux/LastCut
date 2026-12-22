@@ -1,6 +1,13 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 8 / кампания и Глава 2 «Мотель "Север"» завершён (ветка `feature/milestone-8-campaign-chapter2` -> `main`)
+## Текущий статус: Milestone 9 / релиз 1.0 в работе (ветка `feature/release-1.0-campaign`)
+
+### Milestone 9 / релиз 1.0
+- [x] Шаг 69: `TimedInteractable`, `SecurityDoorInteractable`, тихий шум, `CutsceneActor`, `StoryNote`, несколько камер на локацию
+- [x] Шаг 70 (Фаза A): Глава 3 «Закрытый лот» — особняк, 2 щитка и 3 камеры, серверная, «Чёрный сокол», 3 катсцены; список глав в меню из `ChapterCatalog`
+  - `run_tests.gd`: `--shard=i/n` делит тесты по одному, а не наборами, — части получаются равными.
+  - `project.godot`: возвращена строка `window/handheld/orientation=0`. Редактор Godot удалял её как значение по умолчанию, и `test_android_landscape_project_settings…` падал.
+
 
 ### Milestone 8 / кампания (StoryState, сохранение прогресса, Глава 2 «Мотель "Север"»)
 - [x] Шаг 61: Ветка, `SPEC.md` (FR-45..FR-52), `PLAN.md`

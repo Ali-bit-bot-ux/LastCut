@@ -67,6 +67,7 @@ var _distraction_source: Node3D = null
 var _distraction_time_left: float = 0.0
 var _alert_target: Node3D = null
 var _last_heard_position: Vector3 = Vector3.INF
+var _investigated_point: Vector3 = Vector3.INF
 var _fire_cooldown_timer: float = 0.25
 var _last_displayed_second: int = -1
 var _indicator_materials: Dictionary = {}
@@ -256,6 +257,20 @@ func hear_noise(noise_origin: Vector3, instigator: Node3D = null) -> void:
 		alert_triggered.emit(_alert_target)
 
 
+## Turns towards a quiet noise with the given share of suspicion. Never raises the alarm by itself.
+func investigate_noise(noise_origin: Vector3, suspicion: float = 0.35) -> bool:
+	if not perception_enabled or (_state != State.PATROL and _state != State.SUSPICIOUS):
+		return false
+	_investigated_point = noise_origin
+	_suspicion_timer = maxf(_suspicion_timer, suspicion_to_alert_time * clampf(suspicion, 0.05, 0.9))
+	velocity.x = 0.0
+	velocity.z = 0.0
+	_set_state(State.SUSPICIOUS)
+	_update_indicator_label()
+	_emit_suspicion_if_changed()
+	return true
+
+
 func get_state() -> State:
 	return _state
 
@@ -380,6 +395,7 @@ func _process_suspicious(delta: float) -> void:
 	var seen_op: PlayerCharacter = _find_visible_operative(vision_range, vision_half_angle_deg, null)
 	if seen_op != null:
 		_alert_target = seen_op
+		_investigated_point = Vector3.INF
 		_face_position(seen_op.global_position, delta)
 		_suspicion_timer = minf(_suspicion_timer + delta, suspicion_to_alert_time)
 		if _suspicion_timer >= suspicion_to_alert_time:
@@ -390,10 +406,13 @@ func _process_suspicious(delta: float) -> void:
 			_update_indicator_label()
 			_emit_suspicion_if_changed()
 	else:
+		if _investigated_point != Vector3.INF:
+			_face_position(_investigated_point, delta)
 		_suspicion_timer -= delta * (suspicion_to_alert_time / maxf(suspicion_decay_time, 0.05))
 		if _suspicion_timer <= 0.0:
 			_suspicion_timer = 0.0
 			_alert_target = null
+			_investigated_point = Vector3.INF
 			_set_state(State.PATROL)
 			_emit_suspicion_if_changed()
 		else:

@@ -1,5 +1,6 @@
 class_name ElectricPanelInteractable
-extends Interactable
+extends TimedInteractable
+## Instant by default; a location may set `hack_duration`.
 
 @export var linked_nodes: Array[NodePath] = []
 
@@ -12,6 +13,7 @@ var _runtime_linked_nodes: Array[Node] = []
 func _init() -> void:
 	title = "Электрический щиток"
 	action_prompt = "Обесточить"
+	progress_label = "Взлом щитка"
 	required_character_id = &"victor"
 	required_character_hint = "Требуется Виктор"
 	interact_distance = 2.6

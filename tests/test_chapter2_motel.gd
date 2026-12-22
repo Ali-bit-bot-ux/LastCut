@@ -147,7 +147,7 @@ func test_full_chapter_scenario() -> void:
 	assert_eq(story.stealth_rating, 1)
 	assert_eq(story.lethal_count, 0)
 	assert_true(story.is_chapter_unlocked(3))
-	assert_false(hud.get_next_chapter_button().visible, "Chapter 3 has no scene yet.")
+	assert_true(hud.get_next_chapter_button().visible, "The campaign goes on to chapter 3.")
 
 
 func test_story_lines_follow_the_script() -> void:

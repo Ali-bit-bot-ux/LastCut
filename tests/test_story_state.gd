@@ -187,3 +187,22 @@ func test_main_menu_locks_chapter_2_and_shows_cash() -> void:
 	assert_false(menu2.get_chapter_2_button().disabled)
 	assert_true(menu2.get_chapter_2_button().text.contains("Мотель \"Север\""))
 	assert_true(menu2.get_cash_text().contains("$100000"))
+
+
+func test_main_menu_lists_every_playable_chapter() -> void:
+	var state: StoryState = StoryState.get_instance(get_tree())
+	state.reset_campaign()
+	state.record_chapter_result(1, true, false, 0, 100000)
+	state.record_chapter_result(2, true, false, 0, 0)
+	var menu: MainMenu = _spawn_menu()
+	var selected: Array[int] = []
+	menu.chapter_selected.connect(func(chapter: int) -> void: selected.append(chapter))
+	for chapter: int in range(1, ChapterCatalog.CHAPTER_COUNT + 1):
+		var button: Button = menu.get_chapter_button(chapter)
+		if not ChapterCatalog.is_playable(chapter):
+			assert_eq(button, null)
+			continue
+		assert_true(button.text.contains(ChapterCatalog.get_title(chapter)))
+		assert_eq(button.disabled, chapter > 3, "Chapter %d." % chapter)
+		button.pressed.emit()
+	assert_eq(selected, [1, 2, 3] as Array[int])

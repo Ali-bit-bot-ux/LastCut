@@ -1,0 +1,78 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/security_door.gd" id="1_door"]
+[ext_resource type="Material" path="res://resources/materials/mat_metal.tres" id="2_metal"]
+
+[sub_resource type="BoxShape3D" id="Shape_blocker"]
+size = Vector3(2, 2.5, 0.24)
+
+[sub_resource type="BoxMesh" id="Mesh_leaf"]
+size = Vector3(1, 2.5, 0.12)
+
+[sub_resource type="BoxMesh" id="Mesh_rib"]
+size = Vector3(0.8, 0.08, 0.17)
+
+[sub_resource type="BoxMesh" id="Mesh_frame_top"]
+size = Vector3(2.2, 0.14, 0.42)
+
+[sub_resource type="BoxMesh" id="Mesh_lamp"]
+size = Vector3(1.4, 0.06, 0.46)
+
+[sub_resource type="BoxMesh" id="Mesh_keypad"]
+size = Vector3(0.16, 0.24, 0.52)
+
+[node name="SecurityDoor" type="StaticBody3D" groups=["clue", "interactable"]]
+script = ExtResource("1_door")
+
+[node name="BlockerCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+shape = SubResource("Shape_blocker")
+
+[node name="LeftLeaf" type="Node3D" parent="."]
+
+[node name="Panel" type="MeshInstance3D" parent="LeftLeaf"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.25, 0)
+material_override = ExtResource("2_metal")
+mesh = SubResource("Mesh_leaf")
+
+[node name="RibLow" type="MeshInstance3D" parent="LeftLeaf"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.8, 0)
+material_override = ExtResource("2_metal")
+mesh = SubResource("Mesh_rib")
+
+[node name="RibHigh" type="MeshInstance3D" parent="LeftLeaf"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.7, 0)
+material_override = ExtResource("2_metal")
+mesh = SubResource("Mesh_rib")
+
+[node name="RightLeaf" type="Node3D" parent="."]
+
+[node name="Panel" type="MeshInstance3D" parent="RightLeaf"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.25, 0)
+material_override = ExtResource("2_metal")
+mesh = SubResource("Mesh_leaf")
+
+[node name="RibLow" type="MeshInstance3D" parent="RightLeaf"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.8, 0)
+material_override = ExtResource("2_metal")
+mesh = SubResource("Mesh_rib")
+
+[node name="RibHigh" type="MeshInstance3D" parent="RightLeaf"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.7, 0)
+material_override = ExtResource("2_metal")
+mesh = SubResource("Mesh_rib")
+
+[node name="Lintel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.57, 0)
+material_override = ExtResource("2_metal")
+mesh = SubResource("Mesh_frame_top")
+
+[node name="StatusLamp" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_lamp")
+
+[node name="Keypad" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 1.35, 0)
+material_override = ExtResource("2_metal")
+mesh = SubResource("Mesh_keypad")

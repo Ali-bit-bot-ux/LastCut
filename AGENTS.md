@@ -19,6 +19,7 @@
 - `res://scripts/combat/` — здоровье/ранение (`HealthComponent`), боевка (`CombatController`) и шум (`NoiseSystem`)
 - `res://scripts/audio/` — процедурная аудио-система `AudioManager` (autoload, `AudioStreamWAV` + слоты `.ogg`/`.wav`)
 - `res://scripts/ui/` — виртуальный джойстик (`TouchJoystick`), сенсорный обзор (`TouchLookArea`), HUD (`GameHUD`), тактическая карта (`TacticalMapOverlay`), планирование (`HeistPlanningOverlay`, `PlanningMapCanvas`), шейдер виньетки (`damage_vignette.gdshader`)
+- `res://scenes/props/`, `res://scripts/props/`, `res://resources/props/` — модульные 3D-пропсы, их скрипты (`MeshKit` и др.) и материалы/шейдеры
 - `res://resources/` — ресурсы профилей персонажей (`.tres`) и `res://resources/materials/` (5 настроенных PBR-материалов `mat_*.tres` с Triplanar UV1)
 - `res://assets/models/` — 3D-модели персонажей Mixamo (`characters/`: `Victor.fbx`, `Dan.fbx`, `Security.fbx`) и анимации (`animations/`: `Idle.fbx`, `Walking.fbx`, `Crouch Walking.fbx`, `Talking.fbx`, `Pistol Aim.fbx`, `Dying.fbx`)
 - `res://assets/textures/` — PBR-текстуры окружения (`concrete/`, `asphalt/`, `brick/`, `metal/`), строго по 3 карты на материал (`Color`, `Roughness`, `NormalGL`)
@@ -32,6 +33,9 @@ $GODOT = "D:\User\Загрузки\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-st
 
 # 2. Запуск автотестов (headless)
 & $GODOT --headless --path . --script res://tests/run_tests.gd
+
+# 2a. То же быстрее: части независимы, их можно запускать параллельно (i = 1..4)
+& $GODOT --headless --path . --script res://tests/run_tests.gd -- --shard=1/4
 
 # 3. Smoke-проверка загрузки и работы главной сцены
 & $GODOT --headless --path . --quit-after 5

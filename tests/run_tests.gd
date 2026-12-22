@@ -30,9 +30,15 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_heist_planning.gd",
 	"res://tests/test_mixamo_characters_and_animations.gd",
 	"res://tests/test_hand_weapons_and_android_readiness.gd",
+	"res://tests/test_props_library.gd",
+	"res://tests/test_security_camera.gd",
+	"res://tests/test_lean.gd",
+	"res://tests/test_pier4_redesign.gd",
 ]
 
-const WATCHDOG_TIMEOUT_SEC: float = 180.0
+const WATCHDOG_TIMEOUT_SEC: float = 300.0
+const SHARD_ARG_PREFIX: String = "--shard="
+const SUITE_ARG_PREFIX: String = "--suite="
 
 var _completed: bool = false
 
@@ -53,7 +59,13 @@ func _execute_suite() -> void:
 	var passed_count: int = 0
 	var failed_count: int = 0
 
-	for suite_path: String in TEST_SUITES:
+	var suites: Array[String] = _select_suites()
+	if suites.is_empty():
+		push_error("No test suites match the arguments %s." % str(OS.get_cmdline_user_args()))
+		_completed = true
+		quit(1)
+		return
+	for suite_path: String in suites:
 		var script_res: Resource = load(suite_path)
 		if script_res == null or not (script_res is GDScript):
 			printerr("[FAIL] %s — failed to load test script." % suite_path)
@@ -107,6 +119,29 @@ func _execute_suite() -> void:
 
 	_completed = true
 	quit(0 if failed_count == 0 else 1)
+
+
+# User args (after "--"): --shard=i/n runs every n-th suite, --suite=text filters by file name.
+func _select_suites() -> Array[String]:
+	var shard_index: int = 0
+	var shard_count: int = 1
+	var name_filter: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with(SHARD_ARG_PREFIX):
+			var parts: PackedStringArray = arg.trim_prefix(SHARD_ARG_PREFIX).split("/")
+			shard_index = parts[0].to_int() - 1
+			shard_count = parts[1].to_int() if parts.size() == 2 else 0
+			if shard_index < 0 or shard_index >= shard_count:
+				push_error("Invalid shard argument '%s', expected --shard=i/n with 1 <= i <= n." % arg)
+				return []
+		elif arg.begins_with(SUITE_ARG_PREFIX):
+			name_filter = arg.trim_prefix(SUITE_ARG_PREFIX)
+
+	var selected: Array[String] = []
+	for i: int in range(TEST_SUITES.size()):
+		if i % shard_count == shard_index and (name_filter.is_empty() or TEST_SUITES[i].contains(name_filter)):
+			selected.append(TEST_SUITES[i])
+	return selected
 
 
 func _collect_test_methods(suite: TestCase) -> Array[String]:

@@ -99,3 +99,12 @@
 - [x] Шаг 52: `CharacterModelSetup`, нуарная цветокоррекция, интеграция `Victor.fbx`/`Dan.fbx`/`Security.fbx` в `VisualRoot`, `outfit_variant` в `chapter_1_pier4.tscn` + TDD-тесты
 - [x] Шаг 53: `CharacterAnimator` с авто-ретаргетингом, блендингом состояний и скининговые прокси в `ColdCalculationAbility` + TDD-тесты
 - [x] Шаг 54: Независимое ревью M8, правки, финальная проверка, merge в `main` и push в GitHub
+
+### Milestone 7 / редизайн (Архитектура «Причала №4», 3D-пропсы, видеонаблюдение и Lean)
+- Архитектура: `MeshKit` (`res://scripts/props/mesh_kit.gd`) собирает низкополигональные меши в одну поверхность на материал; пропсы — `@tool`-скрипты в `res://scripts/props/` со сценами в `res://scenes/props/`. Новые материалы и шейдеры лежат отдельно в `res://resources/props/`, 5 базовых PBR-материалов не меняются. `SecurityCamera` наследует `SecurityCameraProp`, поэтому `test_arena.tscn` и `ElectricPanel` совместимы. Lean двигает `HeadPivot`, ограничение — `LeanShapeCast` в `player_character.tscn`. Раннер тестов поддерживает `-- --shard=i/n`.
+- [x] Шаг 55: Ветка `feature/milestone-7-pier4-redesign`, `SPEC.md`/`PLAN.md`, шардинг `run_tests.gd`
+- [x] Шаг 56: Библиотека пропсов + TDD-тесты
+- [x] Шаг 57: `SecurityCamera` (обзор, тревога, отключение от щитка) + TDD-тесты
+- [x] Шаг 58: Lean в `PlayerCharacter`, `InputActions`, `GameHUD` + TDD-тесты
+- [x] Шаг 59: Перестройка `chapter_1_pier4.tscn`, NavMesh на оба этажа + TDD-тесты
+- [x] Шаг 60: Независимое ревью, финальная проверка, `PROGRESS.md`

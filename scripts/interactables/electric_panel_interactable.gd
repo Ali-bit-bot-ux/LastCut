@@ -42,6 +42,8 @@ func _on_interact(_character: PlayerCharacter) -> void:
 func _disable_target(node: Node) -> void:
 	if node is SecurityCameraProp:
 		(node as SecurityCameraProp).set_powered(false)
+	elif node is IndustrialLamp:
+		(node as IndustrialLamp).set_powered(false)
 	elif node is Light3D:
 		(node as Light3D).visible = false
 	elif node is MeshInstance3D:

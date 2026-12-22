@@ -319,6 +319,37 @@ layout_mode = 2
 focus_mode = 0
 text = "[V] Ближний бой"
 
+[node name="LeanButtons" type="HBoxContainer" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -500.0
+offset_top = -318.0
+offset_right = -296.0
+offset_bottom = -264.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="LeanLeftButton" type="Button" parent="RootControl/LeanButtons"]
+custom_minimum_size = Vector2(98, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "[Z] ◄ Наклон"
+
+[node name="LeanRightButton" type="Button" parent="RootControl/LeanButtons"]
+custom_minimum_size = Vector2(98, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "[X] Наклон ►"
+
 [node name="ActionButtons" type="VBoxContainer" parent="RootControl"]
 layout_mode = 1
 anchors_preset = 3
@@ -431,7 +462,7 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 0.72)
 theme_override_font_sizes/font_size = 12
-text = "ПК: WASD | Space прыжок | C/Ctrl присед | Мышь (LMB огонь, R перезарядка, V ближний) | Q | E | G напарник | M | TAB"
+text = "ПК: WASD | Space прыжок | C/Ctrl присед | Z/X наклон | Мышь (LMB огонь, R перезарядка, V ближний) | Q | E | G напарник | M | TAB"
 horizontal_alignment = 1
 
 [node name="MapOverlayPanel" type="PanelContainer" parent="RootControl"]

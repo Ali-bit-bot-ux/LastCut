@@ -235,6 +235,8 @@ func test_android_landscape_project_settings_and_touch_hud_non_overlapping_layou
 		"RootControl/ActionButtons/InteractButton",
 		"RootControl/ActionButtons/AbilityButton",
 		"RootControl/ActionButtons/SwitchCharacterButton",
+		"RootControl/LeanButtons/LeanLeftButton",
+		"RootControl/LeanButtons/LeanRightButton",
 		"RootControl/RadioPanel",
 		"RootControl/InteractionPromptLabel",
 	]
@@ -259,6 +261,8 @@ func test_android_landscape_project_settings_and_touch_hud_non_overlapping_layou
 			"RootControl/ActionButtons/InteractButton",
 			"RootControl/ActionButtons/AbilityButton",
 			"RootControl/ActionButtons/SwitchCharacterButton",
+			"RootControl/LeanButtons/LeanLeftButton",
+			"RootControl/LeanButtons/LeanRightButton",
 		]:
 			var hc: Control = hud.get_node_or_null(hidden_path) as Control
 			assert_not_null(hc)

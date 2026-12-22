@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://resources/props/light_beam.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/beam_color = Color(0.45, 0.62, 0.95, 0.04)
+shader_parameter/edge_power = 0.6
+shader_parameter/length_power = 0.9
+shader_parameter/uv_span = 1.0

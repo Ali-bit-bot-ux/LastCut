@@ -1,0 +1,85 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/security_camera.gd" id="1"]
+[ext_resource type="Material" path="res://resources/props/mat_camera_body.tres" id="2"]
+[ext_resource type="Material" path="res://resources/props/mat_cable.tres" id="3"]
+[ext_resource type="Material" path="res://resources/props/mat_light_beam.tres" id="4"]
+
+[sub_resource type="BoxMesh" id="Mesh_plate"]
+size = Vector3(0.24, 0.3, 0.05)
+
+[sub_resource type="BoxMesh" id="Mesh_arm"]
+size = Vector3(0.07, 0.07, 0.36)
+
+[sub_resource type="BoxMesh" id="Mesh_body"]
+size = Vector3(0.2, 0.18, 0.46)
+
+[sub_resource type="BoxMesh" id="Mesh_hood"]
+size = Vector3(0.25, 0.025, 0.58)
+
+[sub_resource type="CylinderMesh" id="Mesh_lens"]
+top_radius = 0.07
+bottom_radius = 0.06
+height = 0.06
+radial_segments = 14
+rings = 1
+
+[sub_resource type="SphereMesh" id="Mesh_led"]
+radius = 0.022
+height = 0.044
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CylinderMesh" id="Mesh_cone"]
+top_radius = 0.06
+bottom_radius = 2.4
+height = 5.0
+radial_segments = 24
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[node name="SecurityCamera" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WallPlate" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+material_override = ExtResource("2")
+mesh = SubResource("Mesh_plate")
+
+[node name="Arm" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.18)
+material_override = ExtResource("2")
+mesh = SubResource("Mesh_arm")
+
+[node name="Head" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.342020, 0, -0.342020, 0.939693, 0, -0.08, -0.4)
+
+[node name="Body" type="MeshInstance3D" parent="Head"]
+material_override = ExtResource("2")
+mesh = SubResource("Mesh_body")
+
+[node name="Hood" type="MeshInstance3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.105, -0.03)
+material_override = ExtResource("2")
+mesh = SubResource("Mesh_hood")
+
+[node name="Lens" type="MeshInstance3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.01, -0.24)
+material_override = ExtResource("3")
+mesh = SubResource("Mesh_lens")
+
+[node name="StatusLed" type="MeshInstance3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.055, -0.235)
+cast_shadow = 0
+mesh = SubResource("Mesh_led")
+
+[node name="VisionCone" type="MeshInstance3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -2.75)
+material_override = ExtResource("4")
+cast_shadow = 0
+mesh = SubResource("Mesh_cone")
+
+[node name="SightRay" type="RayCast3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.28)
+target_position = Vector3(0, 0, -11)

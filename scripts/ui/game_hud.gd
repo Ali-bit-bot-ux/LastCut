@@ -9,6 +9,7 @@ signal reload_requested()
 signal melee_requested()
 signal jump_requested()
 signal crouch_requested()
+signal lean_requested(direction: int)
 signal partner_order_requested()
 signal restart_requested()
 signal pause_requested()
@@ -61,6 +62,9 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _partner_order_button: Button = get_node_or_null("RootControl/MovementButtons/PartnerOrderButton") as Button
 @onready var _jump_button: Button = get_node_or_null("RootControl/MovementButtons/JumpButton") as Button
 @onready var _crouch_button: Button = get_node_or_null("RootControl/MovementButtons/CrouchButton") as Button
+@onready var _lean_buttons: Control = get_node_or_null("RootControl/LeanButtons") as Control
+@onready var _lean_left_button: Button = get_node_or_null("RootControl/LeanButtons/LeanLeftButton") as Button
+@onready var _lean_right_button: Button = get_node_or_null("RootControl/LeanButtons/LeanRightButton") as Button
 @onready var _mission_end_panel: PanelContainer = get_node_or_null("RootControl/MissionEndPanel") as PanelContainer
 @onready var _end_title_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndTitleLabel") as Label
 @onready var _end_summary_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndSummaryLabel") as Label
@@ -83,6 +87,7 @@ var _pause_menu_visible: bool = false
 var _map_visible: bool = false
 var _melee_highlighted: bool = false
 var _crouch_active: bool = false
+var _active_lean: int = 0
 var _partner_status_text: String = ""
 var _partner_is_hold: bool = false
 var _partner_in_combat: bool = false
@@ -122,6 +127,12 @@ func _ready() -> void:
 	if _crouch_button != null:
 		_touch_look_area.register_excluded_control(_crouch_button)
 		_crouch_button.pressed.connect(_on_crouch_button_pressed)
+	if _lean_left_button != null:
+		_touch_look_area.register_excluded_control(_lean_left_button)
+		_lean_left_button.pressed.connect(_on_lean_button_pressed.bind(-1))
+	if _lean_right_button != null:
+		_touch_look_area.register_excluded_control(_lean_right_button)
+		_lean_right_button.pressed.connect(_on_lean_button_pressed.bind(1))
 	if _restart_button != null:
 		_touch_look_area.register_excluded_control(_restart_button)
 		_restart_button.pressed.connect(_on_restart_button_pressed)
@@ -275,6 +286,8 @@ func set_touch_hud_enabled(enabled: bool) -> void:
 		_combat_buttons.visible = enabled
 	if _action_buttons != null:
 		_action_buttons.visible = enabled
+	if _lean_buttons != null:
+		_lean_buttons.visible = enabled
 	if _toggle_touch_button != null:
 		_toggle_touch_button.text = _format_hotkey_label("F1", "Тач-HUD: %s" % ("ВКЛ" if enabled else "ВЫКЛ"))
 	touch_hud_toggled.emit(enabled)
@@ -308,6 +321,10 @@ func set_controls_locked(locked: bool) -> void:
 		_jump_button.disabled = locked
 	if _crouch_button != null:
 		_crouch_button.disabled = locked
+	if _lean_left_button != null:
+		_lean_left_button.disabled = locked
+	if _lean_right_button != null:
+		_lean_right_button.disabled = locked
 	if _map_button != null:
 		_map_button.disabled = locked or _pause_menu_visible or _mission_end_visible
 	if _touch_joystick != null:
@@ -437,6 +454,10 @@ func _refresh_button_labels() -> void:
 		_jump_button.text = _format_hotkey_label("SPACE", "Прыжок")
 	if _crouch_button != null:
 		_crouch_button.text = _format_hotkey_label("C", "Присед: ВКЛ" if _crouch_active else "Присед")
+	if _lean_left_button != null:
+		_lean_left_button.text = _format_hotkey_label("Z", "◄ Наклон")
+	if _lean_right_button != null:
+		_lean_right_button.text = _format_hotkey_label("X", "Наклон ►")
 	if _toggle_touch_button != null:
 		_toggle_touch_button.text = _format_hotkey_label("F1", "Тач-HUD: %s" % ("ВКЛ" if _touch_hud_enabled else "ВЫКЛ"))
 	set_melee_highlighted(_melee_highlighted)
@@ -560,6 +581,29 @@ func set_crouch_active(active: bool) -> void:
 	if _crouch_button != null:
 		_crouch_button.text = _format_hotkey_label("C", "Присед: ВКЛ" if active else "Присед")
 		_crouch_button.modulate = Color(0.65, 0.92, 1.0, 1.0) if active else Color(1.0, 1.0, 1.0, 1.0)
+
+
+func get_lean_left_button() -> Button:
+	return _lean_left_button
+
+
+func get_lean_right_button() -> Button:
+	return _lean_right_button
+
+
+func get_active_lean() -> int:
+	return _active_lean
+
+
+func set_lean_active(direction: int) -> void:
+	if _active_lean == direction:
+		return
+	_active_lean = direction
+	var active_color: Color = Color(0.65, 0.92, 1.0, 1.0)
+	if _lean_left_button != null:
+		_lean_left_button.modulate = active_color if direction < 0 else Color.WHITE
+	if _lean_right_button != null:
+		_lean_right_button.modulate = active_color if direction > 0 else Color.WHITE
 
 
 func get_restart_button() -> Button:
@@ -857,6 +901,10 @@ func _on_jump_button_pressed() -> void:
 
 func _on_crouch_button_pressed() -> void:
 	crouch_requested.emit()
+
+
+func _on_lean_button_pressed(direction: int) -> void:
+	lean_requested.emit(direction)
 
 
 func _on_partner_order_button_pressed() -> void:

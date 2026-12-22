@@ -2,6 +2,7 @@ class_name TestArena
 extends Node3D
 
 const PRIMARY_LOOT_VALUE: int = 100000
+const ALERT_STING_COOLDOWN_MS: int = 500
 
 signal mission_failed(reason: String)
 signal mission_completed(is_silent: bool, primary_value: int, bonus_secured: bool, bonus_value: int)
@@ -28,6 +29,7 @@ var _nav_bake_generation: int = 0
 var _mission_ended: bool = false
 var _is_paused: bool = false
 var _went_loud: bool = false
+var _last_alert_sting_ms: int = -ALERT_STING_COOLDOWN_MS
 var _primary_secured: bool = false
 var _bonus_secured: bool = false
 var _bonus_value: int = 0
@@ -54,6 +56,7 @@ func _ready() -> void:
 	_hud.melee_requested.connect(_on_melee_requested)
 	_hud.jump_requested.connect(_on_jump_requested)
 	_hud.crouch_requested.connect(_on_crouch_requested)
+	_hud.lean_requested.connect(_on_lean_requested)
 	_hud.partner_order_requested.connect(_on_partner_order_requested)
 	_hud.restart_requested.connect(_on_restart_requested)
 	_hud.pause_requested.connect(_on_pause_requested)
@@ -69,6 +72,8 @@ func _ready() -> void:
 	_switcher.switch_started.connect(_on_switch_started)
 	_switcher.switch_completed.connect(_on_switch_completed)
 
+	if _security_camera is SecurityCamera:
+		(_security_camera as SecurityCamera).camera_alerted.connect(_on_camera_alerted)
 	_wire_interactable_feedback(_electric_panel)
 	_wire_interactable_feedback(_jammed_door)
 	_wire_interactable_feedback(_target_case)
@@ -280,6 +285,11 @@ func get_tactical_map_bounds() -> Array[Vector2]:
 	return [Vector2(-16.0, -16.0), Vector2(16.0, 16.0)]
 
 
+## True once the run is no longer silent (shots, alarms, loud safe).
+func is_loud() -> bool:
+	return _went_loud
+
+
 func is_chapter_1_map() -> bool:
 	return false
 
@@ -308,6 +318,12 @@ func _refresh_alert_status() -> void:
 			break
 		elif st == GuardAI.State.SUSPICIOUS:
 			highest = maxi(highest, 1)
+	if _security_camera is SecurityCamera:
+		match (_security_camera as SecurityCamera).get_state():
+			SecurityCamera.State.ALERT:
+				highest = 2
+			SecurityCamera.State.SUSPICIOUS:
+				highest = maxi(highest, 1)
 	_hud.set_alert_status(highest)
 
 
@@ -432,6 +448,14 @@ func _on_crouch_requested() -> void:
 	var active_char: PlayerCharacter = _switcher.get_active_character()
 	if active_char != null:
 		active_char.toggle_crouch()
+
+
+func _on_lean_requested(direction: int) -> void:
+	if _switcher.is_transitioning() or _mission_ended:
+		return
+	var active_char: PlayerCharacter = _switcher.get_active_character()
+	if active_char != null:
+		active_char.set_lean_direction(0 if active_char.get_lean_direction() == direction else direction)
 
 
 func _get_inactive_partner() -> PlayerCharacter:
@@ -593,6 +617,8 @@ func _on_look_delta_received(delta: Vector2) -> void:
 
 
 func _on_touch_hud_toggled(enabled: bool) -> void:
+	if not enabled and _switcher.get_active_character() != null:
+		_switcher.get_active_character().set_lean_direction(0)
 	if _is_headless:
 		return
 	if enabled:
@@ -672,12 +698,29 @@ func _on_extraction_triggered(_character: PlayerCharacter) -> void:
 	mission_completed.emit(is_silent, PRIMARY_LOOT_VALUE, _bonus_secured, _bonus_value)
 
 
-func _on_guard_alert_triggered(_target: Node3D) -> void:
-	_went_loud = true
+## One alarm can alert several guards in the same frame; the sting must not stack.
+func _play_alert_sting() -> void:
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _last_alert_sting_ms < ALERT_STING_COOLDOWN_MS:
+		return
+	_last_alert_sting_ms = now_ms
 	var audio: AudioManager = AudioManager.get_instance(get_tree())
 	if audio != null:
 		audio.play_sfx(AudioManager.SFX_ALERT_STING, -6.0)
+
+
+func _on_guard_alert_triggered(_target: Node3D) -> void:
+	_went_loud = true
+	_play_alert_sting()
 	_hud.show_feedback("ТРЕВОГА: охранник заметил оперативника!", 2.5)
+
+
+func _on_camera_alerted(_target: Node3D) -> void:
+	if _mission_ended:
+		return
+	_went_loud = true
+	_play_alert_sting()
+	_hud.show_feedback("КАМЕРА ЗАСЕКЛА ОПЕРАТИВНИКА: охрана поднята!", 2.5)
 
 
 func _on_operative_weapon_fired(hit_target: Node, _hit_position: Vector3, _spread_deg: float) -> void:
@@ -733,6 +776,7 @@ func _refresh_active_hud_stats(active_char: PlayerCharacter) -> void:
 		_hud.set_ammo_status(cc.get_mag_ammo(), cc.mag_capacity, cc.get_reserve_ammo(), cc.is_reloading())
 		_hud.set_melee_highlighted(cc.find_melee_target() != null)
 	_hud.set_crouch_active(active_char.is_crouching())
+	_hud.set_lean_active(active_char.get_lean_direction())
 	_refresh_partner_hud_status()
 
 

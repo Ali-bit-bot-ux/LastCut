@@ -12,6 +12,9 @@ const CROUCH_SPEED_MULTIPLIER: float = 0.56
 const CROUCH_NOISE_MULTIPLIER: float = 0.35
 const CROUCH_VISIBILITY_MULTIPLIER: float = 0.62
 const CROUCH_TRANSITION_DURATION: float = 0.16
+const LEAN_DISTANCE: float = 0.42
+const LEAN_ANGLE_RAD: float = deg_to_rad(12.0)
+const LEAN_SPEED: float = 2.6
 const OPERATIVE_GROUP: StringName = &"operative"
 const REVIVE_RADIUS: float = 2.5
 
@@ -34,6 +37,7 @@ signal landed(character: PlayerCharacter, impact_speed: float)
 @onready var _weapon_viewmodel: WeaponViewModel = get_node_or_null("HeadPivot/CameraMount/WeaponViewModel") as WeaponViewModel
 @onready var _muzzle_flash_light: OmniLight3D = get_node_or_null("HeadPivot/MuzzleFlashLight") as OmniLight3D
 @onready var _interaction_ray: RayCast3D = get_node_or_null("HeadPivot/InteractionRay") as RayCast3D
+@onready var _lean_shape_cast: ShapeCast3D = get_node_or_null("LeanShapeCast") as ShapeCast3D
 @onready var _ability_slot: Node = $AbilitySlot
 @onready var _health_component: HealthComponent = get_node_or_null("HealthComponent") as HealthComponent
 @onready var _combat_controller: CombatController = get_node_or_null("CombatController") as CombatController
@@ -63,6 +67,8 @@ var _crouch_tween: Tween = null
 var _was_on_floor: bool = true
 var _last_air_vy: float = 0.0
 var _char_animator: CharacterAnimator = null
+var _lean_direction: int = 0
+var _lean_offset: float = 0.0
 
 
 func _ready() -> void:
@@ -128,6 +134,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 
 	move_and_slide()
+	_update_lean(delta)
 	_update_character_animation()
 
 	var on_floor_now: bool = is_on_floor()
@@ -392,6 +399,67 @@ func set_crouching(crouch: bool, immediate: bool = false) -> bool:
 	return true
 
 
+## Latched lean used by the touch HUD: -1 left, 0 upright, 1 right. Z / X lean while held.
+func set_lean_direction(direction: int) -> void:
+	if not _is_active or is_downed() or is_dead():
+		_lean_direction = 0
+		return
+	_lean_direction = clampi(direction, -1, 1)
+
+
+func get_lean_direction() -> int:
+	return _lean_direction
+
+
+## Signed sideways head shift in meters (right is positive).
+func get_lean_offset() -> float:
+	return _lean_offset
+
+
+func get_lean_roll() -> float:
+	return _head_pivot.rotation.z if _head_pivot != null else 0.0
+
+
+func _update_lean(delta: float) -> void:
+	var wanted: float = 0.0
+	if _is_active and not is_downed() and not is_dead():
+		var held: float = Input.get_axis(InputActions.LEAN_LEFT, InputActions.LEAN_RIGHT)
+		if absf(held) > 0.1:
+			_lean_direction = 0
+		wanted = clampf(held if absf(held) > 0.1 else float(_lean_direction), -1.0, 1.0)
+	if is_zero_approx(wanted) and is_zero_approx(_lean_offset):
+		return
+	var next_offset: float = move_toward(_lean_offset, wanted * LEAN_DISTANCE, LEAN_SPEED * _get_lean_ease(wanted) * delta)
+	var free_distance: float = _get_free_lean_distance(signf(next_offset))
+	_apply_lean(clampf(next_offset, -free_distance, free_distance))
+
+
+## Slows the last part of the movement so the camera settles instead of stopping dead.
+func _get_lean_ease(wanted: float) -> float:
+	var remaining: float = absf(wanted * LEAN_DISTANCE - _lean_offset) / LEAN_DISTANCE
+	return clampf(remaining * 2.0, 0.15, 1.0)
+
+
+## Sweeps a head-sized sphere from the body axis, so the camera can never end up inside geometry.
+func _get_free_lean_distance(side: float) -> float:
+	if _lean_shape_cast == null or is_zero_approx(side):
+		return LEAN_DISTANCE
+	_lean_shape_cast.position.y = _head_pivot.position.y
+	_lean_shape_cast.collision_mask = collision_mask
+	_lean_shape_cast.target_position = Vector3(side * LEAN_DISTANCE, 0.0, 0.0)
+	_lean_shape_cast.force_shapecast_update()
+	if not _lean_shape_cast.is_colliding():
+		return LEAN_DISTANCE
+	return LEAN_DISTANCE * _lean_shape_cast.get_closest_collision_safe_fraction()
+
+
+func _apply_lean(offset: float) -> void:
+	_lean_offset = offset
+	if _head_pivot != null:
+		_head_pivot.position.x = offset
+		_head_pivot.rotation.z = -offset / LEAN_DISTANCE * LEAN_ANGLE_RAD
+
+
 func try_jump() -> bool:
 	if not _is_active or is_downed() or is_dead():
 		return false
@@ -526,6 +594,10 @@ func apply_look_delta(delta_pixels: Vector2) -> void:
 	_head_pitch = clampf(_head_pitch - delta_pixels.y * look_sensitivity, -MAX_PITCH_RAD, MAX_PITCH_RAD)
 	if _head_pivot != null:
 		_head_pivot.rotation.x = _head_pitch
+	# The head is off-axis while leaning, so a turn alone could swing it into a wall before the next tick.
+	if not is_zero_approx(_lean_offset):
+		var free_distance: float = _get_free_lean_distance(signf(_lean_offset))
+		_apply_lean(clampf(_lean_offset, -free_distance, free_distance))
 	if _weapon_viewmodel != null:
 		_weapon_viewmodel.apply_look_sway(delta_pixels)
 
@@ -745,6 +817,8 @@ func _install_character_model(target_profile: CharacterProfile) -> void:
 
 
 func _reset_camera_feel() -> void:
+	_lean_direction = 0
+	_apply_lean(0.0)
 	_bob_phase = 0.0
 	_bob_weight = 0.0
 	_bob_prev_sin = 0.0

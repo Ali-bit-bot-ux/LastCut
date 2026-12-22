@@ -1,0 +1,57 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Material" path="res://resources/materials/mat_metal.tres" id="1"]
+
+[sub_resource type="CylinderMesh" id="Mesh_base"]
+top_radius = 0.09
+bottom_radius = 0.11
+height = 0.04
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Mesh_stem"]
+top_radius = 0.015
+bottom_radius = 0.015
+height = 0.3
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_shade"]
+cull_mode = 2
+albedo_color = Color(0.95, 0.72, 0.42, 1)
+emission_enabled = true
+emission = Color(1, 0.6, 0.25, 1)
+emission_energy_multiplier = 1.8
+
+[sub_resource type="CylinderMesh" id="Mesh_shade"]
+material = SubResource("Mat_shade")
+top_radius = 0.1
+bottom_radius = 0.19
+height = 0.2
+radial_segments = 16
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[node name="DeskLamp" type="Node3D"]
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+material_override = ExtResource("1")
+mesh = SubResource("Mesh_base")
+
+[node name="Stem" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.19, 0)
+material_override = ExtResource("1")
+mesh = SubResource("Mesh_stem")
+
+[node name="Shade" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_shade")
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+light_color = Color(1, 0.66, 0.32, 1)
+light_energy = 1.8
+omni_range = 6.0

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/combat/health_component.gd" id="2_health"]
@@ -9,6 +9,9 @@
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
 height = 1.8
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_lean"]
+radius = 0.24
 
 [node name="PlayerCharacter" type="CharacterBody3D" groups=["operative"]]
 script = ExtResource("1_player")
@@ -42,6 +45,12 @@ omni_range = 6.5
 [node name="InteractionRay" type="RayCast3D" parent="HeadPivot"]
 target_position = Vector3(0, 0, -2.6)
 enabled = true
+
+[node name="LeanShapeCast" type="ShapeCast3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+enabled = false
+shape = SubResource("SphereShape3D_lean")
+target_position = Vector3(0.42, 0, 0)
 
 [node name="AbilitySlot" type="Node" parent="."]
 

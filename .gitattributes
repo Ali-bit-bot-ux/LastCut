@@ -1,0 +1,6 @@
+# Large binary assets live in Git LFS: run "git lfs install" once before cloning.
+assets/models/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+assets/models/**/*.png filter=lfs diff=lfs merge=lfs -text
+assets/audio/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
+assets/audio/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+assets/audio/**/*.wav filter=lfs diff=lfs merge=lfs -text

@@ -47,6 +47,13 @@ theme_override_font_sizes/font_size = 16
 text = "НОЧНОЙ КОНТРАКТ • ПРИЧАЛ №4"
 horizontal_alignment = 1
 
+[node name="CashLabel" type="Label" parent="CenterBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.88, 0.74, 0.95)
+theme_override_font_sizes/font_size = 16
+text = "Собрано: $0"
+horizontal_alignment = 1
+
 [node name="AccentLine" type="ColorRect" parent="CenterBox/VBox"]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
@@ -58,6 +65,13 @@ layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 18
 text = "Глава 1: Причал №4"
+
+[node name="Chapter2Button" type="Button" parent="CenterBox/VBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "Глава 2: Мотель \"Север\""
 
 [node name="TestArenaButton" type="Button" parent="CenterBox/VBox"]
 custom_minimum_size = Vector2(0, 52)
@@ -72,4 +86,13 @@ layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
 text = "Выход"
+
+[node name="DebugUnlockButton" type="Button" parent="CenterBox/VBox"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.6, 0.64, 0.7, 0.8)
+theme_override_font_sizes/font_size = 12
+flat = true
+text = "[debug] Открыть все главы"
 

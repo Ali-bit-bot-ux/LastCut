@@ -34,6 +34,7 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_security_camera.gd",
 	"res://tests/test_lean.gd",
 	"res://tests/test_pier4_redesign.gd",
+	"res://tests/test_story_state.gd",
 ]
 
 const WATCHDOG_TIMEOUT_SEC: float = 300.0
@@ -58,6 +59,10 @@ func _on_watchdog_timeout() -> void:
 func _execute_suite() -> void:
 	var passed_count: int = 0
 	var failed_count: int = 0
+
+	# Tests finish chapters; the player's own save must stay untouched.
+	var story: StoryState = StoryState.get_instance(self)
+	story.use_save_path("user://test_savegame_%d.json" % OS.get_process_id())
 
 	var suites: Array[String] = _select_suites()
 	if suites.is_empty():
@@ -116,6 +121,7 @@ func _execute_suite() -> void:
 	if audio != null:
 		audio.stop_all()
 	CharacterAnimator.clear_cache()
+	story.reset_campaign()
 
 	_completed = true
 	quit(0 if failed_count == 0 else 1)

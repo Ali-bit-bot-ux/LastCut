@@ -137,6 +137,10 @@ func is_chapter_1_map() -> bool:
 	return true
 
 
+func get_chapter_number() -> int:
+	return 1
+
+
 func _connect_bluff_dialogue_trigger() -> void:
 	if _bluff_connected or _operative_two == null:
 		return

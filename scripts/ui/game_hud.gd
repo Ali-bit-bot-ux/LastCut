@@ -15,6 +15,7 @@ signal restart_requested()
 signal pause_requested()
 signal resume_requested()
 signal main_menu_requested()
+signal next_chapter_requested()
 signal map_toggled(is_open: bool)
 signal move_vector_changed(vec: Vector2)
 signal look_delta_received(delta: Vector2)
@@ -68,6 +69,7 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _mission_end_panel: PanelContainer = get_node_or_null("RootControl/MissionEndPanel") as PanelContainer
 @onready var _end_title_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndTitleLabel") as Label
 @onready var _end_summary_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndSummaryLabel") as Label
+@onready var _next_chapter_button: Button = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/NextChapterButton") as Button
 @onready var _restart_button: Button = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/RestartButton") as Button
 @onready var _end_main_menu_button: Button = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndMainMenuButton") as Button
 @onready var _pause_panel: PanelContainer = get_node_or_null("RootControl/PausePanel") as PanelContainer
@@ -133,6 +135,9 @@ func _ready() -> void:
 	if _lean_right_button != null:
 		_touch_look_area.register_excluded_control(_lean_right_button)
 		_lean_right_button.pressed.connect(_on_lean_button_pressed.bind(1))
+	if _next_chapter_button != null:
+		_touch_look_area.register_excluded_control(_next_chapter_button)
+		_next_chapter_button.pressed.connect(_on_next_chapter_button_pressed)
 	if _restart_button != null:
 		_touch_look_area.register_excluded_control(_restart_button)
 		_restart_button.pressed.connect(_on_restart_button_pressed)
@@ -739,18 +744,37 @@ func show_mission_failed(reason: String) -> void:
 	show_feedback("МИССИЯ ПРОВАЛЕНА: %s" % reason, 0.0)
 
 
-func show_mission_complete(is_silent: bool, primary_value: int, bonus_secured: bool, bonus_value: int) -> void:
+func get_next_chapter_button() -> Button:
+	return _next_chapter_button
+
+
+## Empty title hides the button.
+func set_next_chapter_title(title: String) -> void:
+	if _next_chapter_button == null:
+		return
+	_next_chapter_button.visible = not title.is_empty()
+	_next_chapter_button.text = "Следующая глава: %s" % title
+
+
+## `campaign_cash` below zero means the run is not part of the campaign.
+func show_mission_complete(
+	is_silent: bool, primary_value: int, bonus_secured: bool, bonus_value: int,
+	campaign_cash: int = -1, title: String = "ОГРАБЛЕНИЕ ЗАВЕРШЕНО"
+) -> void:
 	_mission_end_visible = true
 	_mission_victory = true
 	var style_text: String = "Тихо" if is_silent else "С боем"
 	var bonus_text: String = "$%d" % bonus_value if bonus_secured else "Не взят"
 	var total: int = primary_value + (bonus_value if bonus_secured else 0)
-	_mission_summary_text = "Стиль: %s\nОсновная цель: $%d\nБонусный куш: %s\nИтого: $%d" % [
+	var primary_text: String = "$%d" % primary_value if primary_value > 0 else "Выполнена"
+	_mission_summary_text = "Стиль: %s\nОсновная цель: %s\nБонусный куш: %s\nИтого: $%d" % [
 		style_text,
-		primary_value,
+		primary_text,
 		bonus_text,
 		total,
 	]
+	if campaign_cash >= 0:
+		_mission_summary_text += "\nВсего в кампании: $%d" % campaign_cash
 	if _map_visible:
 		set_tactical_map_visible(false)
 	if _pause_panel != null:
@@ -764,7 +788,7 @@ func show_mission_complete(is_silent: bool, primary_value: int, bonus_secured: b
 	if _mission_end_panel != null:
 		_mission_end_panel.visible = true
 	if _end_title_label != null:
-		_end_title_label.text = "ОГРАБЛЕНИЕ ЗАВЕРШЕНО"
+		_end_title_label.text = title
 		_end_title_label.modulate = Color(0.35, 0.95, 0.55, 1.0)
 	if _end_summary_label != null:
 		_end_summary_label.text = _mission_summary_text
@@ -913,6 +937,10 @@ func _on_partner_order_button_pressed() -> void:
 
 func _on_restart_button_pressed() -> void:
 	restart_requested.emit()
+
+
+func _on_next_chapter_button_pressed() -> void:
+	next_chapter_requested.emit()
 
 
 func _on_pause_button_pressed() -> void:

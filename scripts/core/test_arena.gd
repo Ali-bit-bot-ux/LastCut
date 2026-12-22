@@ -37,6 +37,8 @@ var _primary_secured: bool = false
 var _bonus_secured: bool = false
 var _bonus_value: int = 0
 var _lethal_takedowns: int = 0
+## Fixed at extraction, so the save and the summary cannot disagree.
+var _finished_silently: bool = false
 
 
 func _ready() -> void:
@@ -365,12 +367,22 @@ func _push_tactical_map_data() -> void:
 	if _operative_two != null:
 		data["dan_pos"] = _operative_two.global_position
 	if _target_case != null:
-		data["target_pos"] = _target_case.global_position
+		data["target_pos"] = _get_objective_position()
 	if _bonus_safe != null:
 		data["safe_pos"] = _bonus_safe.global_position
 	if _extraction_zone != null:
 		data["extraction_pos"] = _extraction_zone.global_position
+	data.merge(_get_map_style())
 	_hud.update_tactical_map(data)
+
+
+## Extra keys for both maps: "schematic", "safe_label" (see MapSchematic).
+func _get_map_style() -> Dictionary:
+	return {}
+
+
+func _get_objective_position() -> Vector3:
+	return _target_case.global_position if _target_case != null else Vector3.ZERO
 
 
 func _setup_navigation() -> void:
@@ -707,6 +719,7 @@ func _on_extraction_triggered(_character: PlayerCharacter) -> void:
 	_mission_ended = true
 	if _radio_manager != null:
 		_radio_manager.clear()
+	_finished_silently = not _went_loud
 	_record_campaign_result()
 	_present_mission_complete()
 
@@ -717,7 +730,7 @@ func _record_campaign_result() -> void:
 	if get_chapter_number() <= 0 or story == null:
 		return
 	var cash: int = get_primary_loot_value() + (_bonus_value if _bonus_secured else 0)
-	story.record_chapter_result(get_chapter_number(), not _went_loud, _bonus_secured, _lethal_takedowns, cash)
+	story.record_chapter_result(get_chapter_number(), _finished_silently, _bonus_secured, _lethal_takedowns, cash)
 
 
 ## Chapters override this to play a finale before the summary.
@@ -730,7 +743,7 @@ func _show_mission_summary() -> void:
 		get_tree().paused = true
 	if not _is_headless:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	var is_silent: bool = not _went_loud
+	var is_silent: bool = _finished_silently
 	if _hud != null:
 		var campaign_cash: int = -1
 		var story: StoryState = StoryState.get_instance(get_tree())

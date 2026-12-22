@@ -3,10 +3,12 @@ extends Node
 
 const SPEAKER_VICTOR: StringName = &"victor"
 const SPEAKER_DAN: StringName = &"dan"
+const SPEAKER_COMMANDER: StringName = &"commander"
 const SPEAKER_SYSTEM: StringName = &"system"
 
 const VICTOR_COLOR: Color = Color(0.45, 0.88, 1.0, 1.0)
 const DAN_COLOR: Color = Color(1.0, 0.68, 0.32, 1.0)
+const COMMANDER_COLOR: Color = Color(1.0, 0.36, 0.32, 1.0)
 const SYSTEM_COLOR: Color = Color(0.85, 0.88, 0.92, 1.0)
 
 signal line_started(speaker_id: StringName, speaker_name: String, text: String, accent_color: Color)
@@ -134,6 +136,8 @@ func _get_speaker_name(speaker_id: StringName) -> String:
 			return "ВИКТОР"
 		SPEAKER_DAN:
 			return "ДЭН"
+		SPEAKER_COMMANDER:
+			return "КОМАНДИР"
 	return "РАЦИЯ"
 
 
@@ -143,4 +147,6 @@ func _get_speaker_color(speaker_id: StringName) -> Color:
 			return VICTOR_COLOR
 		SPEAKER_DAN:
 			return DAN_COLOR
+		SPEAKER_COMMANDER:
+			return COMMANDER_COLOR
 	return SYSTEM_COLOR

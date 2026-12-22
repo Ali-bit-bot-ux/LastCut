@@ -57,18 +57,13 @@ func record_chapter_result(chapter: int, is_silent: bool, bonus_secured: bool, l
 	if chapter < 1 or chapter > ChapterCatalog.CHAPTER_COUNT:
 		push_warning("StoryState: unknown chapter %d." % chapter)
 		return
-	var previous: Dictionary = _get_result(chapter)
-	var result: Dictionary = {
+	_chapter_results[str(chapter)] = {
 		KEY_SILENT: int(is_silent),
 		KEY_BONUS: int(bonus_secured),
 		KEY_LETHAL: maxi(lethal, 0),
 		KEY_CASH: maxi(cash, 0),
 	}
-	stealth_rating = _replace_part(stealth_rating, previous, result, KEY_SILENT)
-	greed_score = _replace_part(greed_score, previous, result, KEY_BONUS)
-	lethal_count = _replace_part(lethal_count, previous, result, KEY_LETHAL)
-	total_cash = _replace_part(total_cash, previous, result, KEY_CASH)
-	_chapter_results[str(chapter)] = result
+	_recalculate_totals()
 	_unlock_chapter(chapter + 1)
 	save_progress()
 
@@ -93,15 +88,10 @@ func load_progress() -> void:
 	if chapters is Array:
 		for chapter: Variant in chapters as Array:
 			_unlock_chapter(_to_count(chapter))
-	stealth_rating = _to_count(data.get("stealth_rating"))
-	greed_score = _to_count(data.get("greed_score"))
 	var trust: Variant = data.get("trust_dan")
 	trust_dan = trust as bool if trust is bool else true
-	lethal_count = _to_count(data.get("lethal_count"))
-	total_cash = _to_count(data.get("total_cash"))
-	var results: Variant = data.get("chapter_results")
-	if results is Dictionary:
-		_chapter_results = (results as Dictionary).duplicate(true)
+	_load_results(data.get("chapter_results"))
+	_recalculate_totals()
 
 
 func reset_campaign() -> void:
@@ -126,13 +116,34 @@ func _unlock_chapter(chapter: int) -> void:
 	unlocked_chapters.sort()
 
 
-func _get_result(chapter: int) -> Dictionary:
-	var result: Variant = _chapter_results.get(str(chapter))
-	return result as Dictionary if result is Dictionary else {}
+func _load_results(raw: Variant) -> void:
+	if not raw is Dictionary:
+		return
+	for chapter: int in range(1, ChapterCatalog.CHAPTER_COUNT + 1):
+		var entry: Variant = (raw as Dictionary).get(str(chapter))
+		if entry is Dictionary:
+			var result: Dictionary = entry as Dictionary
+			_chapter_results[str(chapter)] = {
+				KEY_SILENT: mini(_to_count(result.get(KEY_SILENT)), 1),
+				KEY_BONUS: mini(_to_count(result.get(KEY_BONUS)), 1),
+				KEY_LETHAL: _to_count(result.get(KEY_LETHAL)),
+				KEY_CASH: _to_count(result.get(KEY_CASH)),
+			}
 
 
-static func _replace_part(total: int, previous: Dictionary, result: Dictionary, key: String) -> int:
-	return maxi(total - _to_count(previous.get(key)) + _to_count(result.get(key)), 0)
+## The per-chapter results are the only source; the saved totals are there for people reading the file.
+func _recalculate_totals() -> void:
+	stealth_rating = _sum_results(KEY_SILENT)
+	greed_score = _sum_results(KEY_BONUS)
+	lethal_count = _sum_results(KEY_LETHAL)
+	total_cash = _sum_results(KEY_CASH)
+
+
+func _sum_results(key: String) -> int:
+	var total: int = 0
+	for result: Dictionary in _chapter_results.values():
+		total += _to_count(result.get(key))
+	return total
 
 
 ## JSON numbers are floats; anything that is not a non-negative number counts as zero.

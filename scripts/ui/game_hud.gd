@@ -48,6 +48,7 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _pause_button: Button = get_node_or_null("RootControl/PauseButton") as Button
 @onready var _map_overlay_panel: PanelContainer = get_node_or_null("RootControl/MapOverlayPanel") as PanelContainer
 @onready var _tactical_map_overlay: TacticalMapOverlay = get_node_or_null("RootControl/MapOverlayPanel/Margin/VBox/TacticalMapOverlay") as TacticalMapOverlay
+@onready var _map_title_label: Label = get_node_or_null("RootControl/MapOverlayPanel/Margin/VBox/Header/MapTitleLabel") as Label
 @onready var _close_map_button: Button = get_node_or_null("RootControl/MapOverlayPanel/Margin/VBox/Header/CloseMapButton") as Button
 @onready var _touch_joystick: TouchJoystick = $RootControl/TouchJoystick as TouchJoystick
 @onready var _touch_look_area: TouchLookArea = $RootControl/TouchLookArea as TouchLookArea
@@ -411,6 +412,15 @@ func set_tactical_map_visible(visible_state: bool) -> void:
 	if _map_overlay_panel != null:
 		_map_overlay_panel.visible = visible_state
 	map_toggled.emit(visible_state)
+
+
+func set_map_title(location: String) -> void:
+	if _map_title_label != null:
+		_map_title_label.text = "ПЛАН ОБЪЕКТА — %s" % location.to_upper()
+
+
+func get_map_title() -> String:
+	return _map_title_label.text if _map_title_label != null else ""
 
 
 func toggle_tactical_map() -> void:

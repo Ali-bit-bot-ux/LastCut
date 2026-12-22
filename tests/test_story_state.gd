@@ -99,14 +99,14 @@ func test_corrupt_save_is_backed_up_and_campaign_restarts() -> void:
 
 
 func test_invalid_values_are_sanitized() -> void:
-	_write_raw('{"version":1,"unlocked_chapters":["x",2,99,2,-1],"stealth_rating":-4,"greed_score":"many","trust_dan":"no","lethal_count":null,"total_cash":500.0,"chapter_results":[1]}')
+	_write_raw('{"version":1,"unlocked_chapters":["x",2,99,2,-1],"stealth_rating":-4,"greed_score":"many","trust_dan":"no","lethal_count":null,"total_cash":500.0,"chapter_results":{"1":{"cash":300.0,"lethal":"x","silent":7},"2":[1],"99":{"cash":9}}}')
 	var state: StoryState = _new_state()
 	assert_eq(state.unlocked_chapters, [1, 2] as Array[int])
-	assert_eq(state.stealth_rating, 0)
 	assert_eq(state.greed_score, 0)
 	assert_true(state.trust_dan)
 	assert_eq(state.lethal_count, 0)
-	assert_eq(state.total_cash, 500)
+	assert_eq(state.total_cash, 300, "Totals come only from valid chapter results.")
+	assert_eq(state.stealth_rating, 1)
 
 
 func _finish_mission(arena: TestArena) -> void:

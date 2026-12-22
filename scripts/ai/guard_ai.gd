@@ -76,6 +76,7 @@ var _current_nav_target: Vector3 = Vector3.INF
 var _last_nav_map_iteration: int = -1
 var _silent_neutralize_pending: bool = false
 var _char_animator: CharacterAnimator = null
+var _nav_steering: NavSteering = NavSteering.new()
 
 
 func _ready() -> void:
@@ -367,8 +368,9 @@ func _steer_toward_point(target_point: Vector3, speed: float, delta: float) -> v
 			move_dir.y = 0.0
 			if move_dir.length_squared() > 0.0025:
 				move_dir = move_dir.normalized()
-				velocity.x = move_dir.x * speed
-				velocity.z = move_dir.z * speed
+				var walk_dir: Vector3 = _nav_steering.steer(global_position, move_dir, speed, delta)
+				velocity.x = walk_dir.x * speed
+				velocity.z = walk_dir.z * speed
 				_face_direction(move_dir, delta)
 			else:
 				velocity.x = 0.0

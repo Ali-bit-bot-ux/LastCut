@@ -168,3 +168,30 @@ func test_every_camera_of_a_location_can_raise_the_alarm() -> void:
 	assert_false(arena.is_loud())
 	extra.camera_alerted.emit(null)
 	assert_true(arena.is_loud())
+
+
+func test_walker_without_progress_steps_back_and_aside() -> void:
+	var steering: NavSteering = NavSteering.new()
+	var delta: float = 1.0 / 60.0
+	var position: Vector3 = Vector3.ZERO
+	for _i: int in range(40):
+		position += Vector3.FORWARD * 3.0 * delta
+		assert_eq(steering.steer(position, Vector3.FORWARD, 3.0, delta), Vector3.FORWARD, "Free walking is not changed.")
+		await wait_physics_frames(1)
+	var sides: Array[float] = []
+	for _i: int in range(90):
+		var walk: Vector3 = steering.steer(position, Vector3.FORWARD, 3.0, delta)
+		if walk != Vector3.FORWARD:
+			assert_gt(walk.z, 0.1, "It steps back from the obstacle.")
+			if sides.is_empty() or signf(walk.x) != sides[sides.size() - 1]:
+				sides.append(signf(walk.x))
+		await wait_physics_frames(1)
+	assert_gt(float(sides.size()), 1.0, "It tries both sides.")
+
+
+func test_two_patrols_pass_each_other_in_a_corridor() -> void:
+	var arena: Chapter1Pier4 = (load("res://scenes/chapter_1_pier4.tscn") as PackedScene).instantiate() as Chapter1Pier4
+	_fixture_root.add_child(arena)
+	var guards: Array[GuardAI] = arena.get_guards()
+	assert_true(guards[1] in guards[0].get_collision_exceptions())
+	assert_true(guards[0] in guards[2].get_collision_exceptions())

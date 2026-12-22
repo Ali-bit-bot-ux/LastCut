@@ -140,5 +140,25 @@ func walk(op: PlayerCharacter, from: Vector3, yaw_deg: float, frames: int, is_do
 	op.set_touch_move_input(Vector2.ZERO)
 
 
+## Sends one guard along every [from, to] route and expects all of them to arrive.
+func assert_guards_walk(chapter: StoryChapter, routes: Array[Array], max_frames: int) -> void:
+	for i: int in range(routes.size()):
+		var guard: GuardAI = chapter.get_guards()[i]
+		guard.global_position = routes[i][0] as Vector3
+		guard.patrol_speed = 4.0
+		guard.patrol_wait_time = 60.0
+		guard.set_patrol_points([routes[i][1] as Vector3])
+	for _i: int in range(max_frames):
+		await wait_physics_frames(1)
+		var all_there: bool = true
+		for i: int in range(routes.size()):
+			all_there = all_there and chapter.get_guards()[i].global_position.distance_to(routes[i][1] as Vector3) < 1.2
+		if all_there:
+			return
+	for i: int in range(routes.size()):
+		var at: Vector3 = chapter.get_guards()[i].global_position
+		assert_lt(at.distance_to(routes[i][1] as Vector3), 1.2, "Route %d stops at %s." % [i, str(at)])
+
+
 func _is_root_csg(node: Node) -> bool:
 	return node is CSGShape3D and (node as CSGShape3D).is_root_shape()

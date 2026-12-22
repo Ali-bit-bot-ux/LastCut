@@ -39,6 +39,7 @@ signal auto_bluff_triggered(character: PlayerCharacter, guard: GuardAI)
 
 var _owner_char: PlayerCharacter = null
 var _nav_agent: NavigationAgent3D = null
+var _nav_steering: NavSteering = NavSteering.new()
 var _order: Order = Order.FOLLOW
 var _runtime_state: RuntimeState = RuntimeState.IDLE
 var _is_following_move: bool = false
@@ -372,7 +373,8 @@ func _steer_nav_toward(goal_pos: Vector3, delta: float) -> Vector2:
 	_face_direction(move_dir, delta)
 	var base_speed: float = _owner_char.profile.move_speed if _owner_char.profile != null else 5.0
 	var move_speed: float = base_speed * (PlayerCharacter.CROUCH_SPEED_MULTIPLIER if _owner_char.is_crouching() else 1.0)
-	return Vector2(move_dir.x, move_dir.z) * move_speed
+	var walk_dir: Vector3 = _nav_steering.steer(_owner_char.global_position, move_dir, move_speed, delta)
+	return Vector2(walk_dir.x, walk_dir.z) * move_speed
 
 
 func _find_combat_assist_target() -> GuardAI:

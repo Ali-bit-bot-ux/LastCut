@@ -68,6 +68,12 @@ func record_chapter_result(chapter: int, is_silent: bool, bonus_secured: bool, l
 	save_progress()
 
 
+## Chapter 4: whether Victor forgives Dan. The last answer counts.
+func decide_trust(is_trusted: bool) -> void:
+	trust_dan = is_trusted
+	save_progress()
+
+
 func save_progress() -> bool:
 	return SaveSystem.write(save_path, {
 		"version": SAVE_VERSION,

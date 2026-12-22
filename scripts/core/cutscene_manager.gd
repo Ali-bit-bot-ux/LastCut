@@ -9,6 +9,8 @@ signal cutscene_finished(was_skipped: bool)
 const OVERLAY_LAYER: int = 30
 const LETTERBOX_RATIO: float = 0.11
 const FADE_IN_SEC: float = 0.7
+## Long lines wrap instead of touching the edges of a narrow screen.
+const SUBTITLE_SIDE_MARGIN: float = 0.14
 const CAMERA_FOV: float = 60.0
 
 var _camera: Camera3D = null
@@ -149,6 +151,8 @@ func _build_overlay() -> void:
 	_add_bar(1.0 - LETTERBOX_RATIO, 1.0)
 	_title_label = _add_label(0.4, 0.6, 46, Color(0.95, 0.9, 0.8))
 	_subtitle_label = _add_label(0.76, 0.885, 21, Color.WHITE)
+	_subtitle_label.anchor_left = SUBTITLE_SIDE_MARGIN
+	_subtitle_label.anchor_right = 1.0 - SUBTITLE_SIDE_MARGIN
 
 	var skip_button: Button = Button.new()
 	skip_button.text = "Пропустить ▸" if OS.has_feature("mobile") else "[SPACE] Пропустить"

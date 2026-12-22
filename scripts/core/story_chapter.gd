@@ -7,6 +7,7 @@ const NAV_HEIGHT_OFFSET: float = 0.5
 const NAV_WAYPOINT_TOLERANCE: float = 0.3
 ## A cutscene close-up keeps this distance from a wall.
 const CLOSE_UP_WALL_MARGIN: float = 0.35
+const GUARD_SCENE_PATH: String = "res://scenes/guard.tscn"
 
 @export var skip_planning_in_headless: bool = true
 @export var skip_cutscenes_in_headless: bool = true
@@ -36,6 +37,21 @@ func _ready() -> void:
 		_begin_mission()
 	else:
 		open_planning_phase()
+
+
+## Whoever the player controls ends the mission. A partner parked at the exit does not.
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _mission_ended or is_cutscene_playing() or _switcher.is_transitioning() or _extraction_zone == null:
+		return
+	var active: PlayerCharacter = _switcher.get_active_character()
+	if _extraction_zone.is_unlocked() and active != null and active.is_active() and _extraction_zone.overlaps_body(active):
+		_on_extraction_triggered(active)
+
+
+func _on_extraction_triggered(character: PlayerCharacter) -> void:
+	if character == _switcher.get_active_character() and character.is_active() and not is_cutscene_playing():
+		super._on_extraction_triggered(character)
 
 
 func _exit_tree() -> void:
@@ -100,6 +116,43 @@ func _wire_location(node: Node) -> void:
 			jammed.interacted.connect(_on_jammed_door_opened)
 	for child: Node in node.get_children():
 		_wire_location(child)
+
+
+## Reinforcement that joins the mission: counted, wired and tuned like the guards placed in the scene.
+func _spawn_guard(guard_name: String, at: Vector3, patrol: Array[Vector3], variant: int = 0) -> GuardAI:
+	var guard: GuardAI = (load(GUARD_SCENE_PATH) as PackedScene).instantiate() as GuardAI
+	guard.name = guard_name
+	guard.outfit_variant = variant
+	guard.position = at
+	$Guards.add_child(guard)
+	guard.set_patrol_points(patrol)
+	guard.perception_enabled = not is_cutscene_playing()
+	_guards.append(guard)
+	_connect_guard(guard)
+	_tune_movement(guard)
+	return guard
+
+
+## Two patrols meeting head-on in a corridor would push against each other forever.
+func _connect_guard(guard: GuardAI) -> void:
+	super._connect_guard(guard)
+	for other: GuardAI in _guards:
+		if other != guard and is_instance_valid(other):
+			guard.add_collision_exception_with(other)
+			other.add_collision_exception_with(guard)
+
+
+## Off-screen cut: the partner catches up with the active hero.
+func _bring_partner_to(at: Vector3) -> void:
+	var partner: PlayerCharacter = _get_inactive_partner()
+	if partner != null and not partner.is_downed():
+		partner.global_position = to_global(at)
+		partner.velocity = Vector3.ZERO
+
+
+func _is_partner_down() -> bool:
+	var partner: PlayerCharacter = _get_inactive_partner()
+	return partner != null and (partner.is_downed() or partner.is_dead())
 
 
 ## What the heroes say about an optional document (see StoryNote).
@@ -218,7 +271,13 @@ func _play_cutscene(shots: Array[CutsceneShot], on_finished: Callable, keep_view
 	# A camera flight between the heroes would steal the view back.
 	if _switcher.is_transitioning():
 		await _switcher.switch_completed
+	if _cutscenes.is_playing():
+		push_warning("StoryChapter: a cutscene is already playing.")
+		return
 	_set_gameplay_suspended(true)
+	# A line still on the air would push the scene's own subtitles out of sync.
+	if _radio_manager != null:
+		_radio_manager.clear()
 	_cutscenes.cutscene_finished.connect(
 		func(_was_skipped: bool) -> void:
 			if _radio_manager != null:
@@ -239,6 +298,10 @@ func _set_gameplay_suspended(suspended: bool) -> void:
 	for guard: GuardAI in _guards:
 		if is_instance_valid(guard):
 			guard.perception_enabled = not suspended
+			# Patrols go on, but Dan's bluff must not run out while the player only watches.
+			guard.set_physics_process(not suspended or guard.get_state() != GuardAI.State.DISTRACTED)
+	for camera: SecurityCamera in _security_cameras:
+		camera.set_physics_process(not suspended)
 	for op: PlayerCharacter in [_operative_one, _operative_two]:
 		if op != null:
 			if suspended:

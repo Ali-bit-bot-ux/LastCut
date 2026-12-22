@@ -37,6 +37,7 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _objective_label: Label = get_node_or_null("RootControl/TopLeftPanel/VBox/ObjectiveLabel") as Label
 @onready var _controls_hint_label: Label = get_node_or_null("RootControl/ControlsHintLabel") as Label
 @onready var _feedback_label: Label = $RootControl/FeedbackLabel as Label
+@onready var _countdown_label: Label = get_node_or_null("RootControl/CountdownLabel") as Label
 @onready var _crosshair_label: Label = get_node_or_null("RootControl/CrosshairLabel") as Label
 @onready var _damage_vignette: ColorRect = get_node_or_null("RootControl/DamageVignette") as ColorRect
 @onready var _radio_panel: PanelContainer = get_node_or_null("RootControl/RadioPanel") as PanelContainer
@@ -700,6 +701,26 @@ func set_ammo_status(mag_ammo: int, _mag_capacity: int, reserve_ammo: int, is_re
 func set_objective_text(text: String) -> void:
 	if _objective_label != null:
 		_objective_label.text = text
+
+
+## Shows "ПОДПИСЬ 1:05". A negative number of seconds hides the countdown.
+func set_countdown(caption: String, seconds_left: float, color: Color = Color(1.0, 0.42, 0.34)) -> void:
+	if _countdown_label == null:
+		return
+	_countdown_label.visible = seconds_left >= 0.0
+	if not _countdown_label.visible:
+		return
+	var whole: int = ceili(seconds_left)
+	_countdown_label.text = "%s %d:%02d" % [caption, floori(float(whole) / 60.0), whole % 60]
+	_countdown_label.add_theme_color_override("font_color", color)
+
+
+func hide_countdown() -> void:
+	set_countdown("", -1.0)
+
+
+func get_countdown_text() -> String:
+	return _countdown_label.text if _countdown_label != null and _countdown_label.visible else ""
 
 
 func set_melee_highlighted(highlighted: bool) -> void:

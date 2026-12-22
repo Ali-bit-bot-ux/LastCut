@@ -31,9 +31,12 @@ func _process(delta: float) -> void:
 func set_key_shown(shown: bool) -> void:
 	_case_mesh.visible = shown
 	_strip.visible = shown
+	set_process(shown)
 
 
+## Hidden before the signal: the chapter may show the key again from its handler.
 func _on_interact(character: PlayerCharacter) -> void:
-	super._on_interact(character)
-	_strip.visible = false
-	set_process(false)
+	_secured = true
+	_collision_shape.disabled = true
+	set_key_shown(false)
+	objective_secured.emit(character)

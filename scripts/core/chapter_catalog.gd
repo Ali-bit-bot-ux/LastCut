@@ -14,6 +14,7 @@ const SCENES: Dictionary = {
 	1: "res://scenes/chapter_1_pier4.tscn",
 	2: "res://scenes/chapter_2_motel_north.tscn",
 	3: "res://scenes/chapter_3_auction.tscn",
+	4: "res://scenes/chapter_4_bank_archive.tscn",
 }
 
 

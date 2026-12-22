@@ -76,6 +76,19 @@ func test_guards_patrol_without_noticing_the_start() -> void:
 	assert_false(chapter.is_loud())
 
 
+func test_guards_use_both_staircases_in_a_chase() -> void:
+	var chapter: Chapter3Auction = await _spawn()
+	chapter.get_jammed_door().try_interact(operative(chapter, &"dan"))
+	await wait_navigation(chapter)
+	var routes: Array[Array] = [
+		[Vector3(-13.0, FLOOR_2_Y + 0.05, 2.0), Vector3(-14.0, 0.0, 12.0)],
+		[Vector3(-14.0, 0.05, 8.5), Vector3(-13.0, FLOOR_2_Y, 2.0)],
+		[Vector3(11.6, FLOOR_2_Y + 0.05, -11.0), Vector3(11.4, 0.0, -9.0)],
+		[Vector3(11.4, 0.05, -9.0), Vector3(11.6, FLOOR_2_Y, -11.0)],
+	]
+	await assert_guards_walk(chapter, routes, 620)
+
+
 func test_duo_heist_from_the_garden_to_the_car() -> void:
 	var chapter: Chapter3Auction = await _spawn()
 	var radio: RadioDialogueManager = chapter.get_radio_manager()
@@ -198,6 +211,47 @@ func test_planning_intro_key_scene_and_outro() -> void:
 	cutscene.skip()
 	assert_true(chapter.get_hud().is_mission_end_visible())
 	assert_eq(chapter.get_stage_actors().size(), 2, "The heroes stay in the last frame behind the summary.")
+
+
+func test_partner_waiting_at_the_exit_does_not_end_the_mission() -> void:
+	var chapter: Chapter3Auction = await _spawn()
+	chapter.skip_cutscenes_in_headless = false
+	var dan: PlayerCharacter = operative(chapter, &"dan")
+	dan.get_partner_ai().set_order(PartnerAI.Order.HOLD)
+	dan.global_position = chapter.get_extraction_zone().global_position + Vector3(0.0, 0.05, 0.0)
+	await wait_physics_frames(3)
+	chapter.get_target_case().try_interact(operative(chapter, &"victor"))
+	var cutscene: CutsceneManager = chapter.get_cutscene_manager()
+	assert_true(chapter.get_radio_manager().has_triggered(&"decoder_key"), "The key scene must not be replaced by the outro.")
+	cutscene.skip()
+	await wait_physics_frames(4)
+	assert_false(cutscene.is_playing(), "Victor is still upstairs.")
+	assert_false(StoryState.get_instance(get_tree()).is_chapter_unlocked(4))
+	await switch_to(chapter, &"dan")
+	await wait_physics_frames(4)
+	assert_true(StoryState.get_instance(get_tree()).is_chapter_unlocked(4), "The player took over the hero at the exit.")
+
+
+func test_cutscene_freezes_cameras_bluff_and_the_previous_radio_line() -> void:
+	var chapter: Chapter3Auction = await _spawn()
+	chapter.skip_cutscenes_in_headless = false
+	var dan: PlayerCharacter = operative(chapter, &"dan")
+	var hall_camera: SecurityCamera = chapter.get_node("Interactables/SecurityCamera") as SecurityCamera
+	hall_camera.suspicion_to_alert_time = 0.2
+	dan.global_position = Vector3(1.6, 0.05, -3.4)
+	var guard: GuardAI = chapter.get_guards()[0]
+	guard.apply_distraction(dan, 5.0)
+	chapter.get_radio_manager().enqueue_line(RadioDialogueManager.SPEAKER_DAN, "Старая реплика", 5.0)
+	chapter.get_target_case().try_interact(operative(chapter, &"victor"))
+	assert_true(chapter.get_radio_manager().get_current_text().contains("Дешифратор"), "The scene starts with its own line.")
+	var bluff_left: float = guard.get_distraction_time_left()
+	await wait_seconds(0.7)
+	assert_eq(hall_camera.get_suspicion(), 0.0)
+	assert_false(chapter.is_loud())
+	assert_approx(guard.get_distraction_time_left(), bluff_left, 0.001)
+	chapter.get_cutscene_manager().skip()
+	await wait_physics_frames(6)
+	assert_lt(guard.get_distraction_time_left(), bluff_left)
 
 
 func test_wounded_partner_does_not_bleed_out_during_a_cutscene() -> void:

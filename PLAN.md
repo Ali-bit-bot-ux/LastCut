@@ -111,11 +111,11 @@
 
 ### Milestone 8 / кампания (StoryState, сохранение прогресса, Глава 2 «Мотель "Север"»)
 - Архитектура: `SaveSystem` (файл) отделён от `StoryState` (правила кампании); `ChapterCatalog` — единственный список глав и сцен для меню и экрана итогов. `StoryChapter extends TestArena` содержит общее для глав (планирование, дождь, катсцены), `Chapter1Pier4` и `Chapter2MotelNorth` — только своё. `CommanderPhone extends TargetCaseInteractable` и `TrunkCash extends BonusSafeInteractable`, поэтому выход, карта и итоги работают без отдельных веток. Схема мотеля на картах рисуется из данных (`MapSchematic`).
-- [ ] Шаг 61: Ветка `feature/milestone-8-campaign-chapter2`, `SPEC.md` (FR-45..FR-52), `PLAN.md`
-- [ ] Шаг 62: `SaveSystem`, `StoryState`, запись результата главы из `TestArena` + TDD-тесты
-- [ ] Шаг 63: Кнопка следующей главы на экране итогов, Глава 2 и сумма в `MainMenu` + TDD-тесты
-- [ ] Шаг 64: `CutsceneManager`, `GuardAI.perception_enabled`, `StoryChapter` + TDD-тесты
-- [ ] Шаг 65: `CommanderGuard`, `CommanderPhone`, `TrunkCash` + TDD-тесты
-- [ ] Шаг 66: Пропсы мотеля и `chapter_2_motel_north.tscn`, NavMesh + TDD-тесты
-- [ ] Шаг 67: Диалоги, катсцены и планирование Главы 2, сквозное прохождение + TDD-тесты
-- [ ] Шаг 68: Независимое ревью, визуальная проверка, полный прогон, `PROGRESS.md`
+- [x] Шаг 61: Ветка `feature/milestone-8-campaign-chapter2`, `SPEC.md` (FR-45..FR-52), `PLAN.md`
+- [x] Шаг 62: `SaveSystem`, `StoryState`, запись результата главы из `TestArena` + TDD-тесты
+- [x] Шаг 63: Кнопка следующей главы на экране итогов, Глава 2 и сумма в `MainMenu` + TDD-тесты
+- [x] Шаг 64: `CutsceneManager`, `GuardAI.perception_enabled`, `StoryChapter` + TDD-тесты
+- [x] Шаг 65: `CommanderGuard`, `CommanderPhone`, `TrunkCash` + TDD-тесты
+- [x] Шаг 66: Пропсы мотеля и `chapter_2_motel_north.tscn`, NavMesh + TDD-тесты
+- [x] Шаг 67: Диалоги, катсцены и планирование Главы 2, сквозное прохождение + TDD-тесты
+- [x] Шаг 68: Независимое ревью, визуальная проверка, полный прогон, `PROGRESS.md`

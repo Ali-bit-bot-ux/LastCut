@@ -35,7 +35,7 @@ $GODOT = "D:\User\Загрузки\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-st
 # 2. Запуск автотестов (headless)
 & $GODOT --headless --path . --script res://tests/run_tests.gd
 
-# 2a. То же быстрее: части независимы, их можно запускать параллельно (i = 1..4)
+# 2a. То же быстрее: тесты делятся поровну, части можно запускать параллельно (i = 1..4)
 & $GODOT --headless --path . --script res://tests/run_tests.gd -- --shard=1/4
 
 # 3. Smoke-проверка загрузки и работы главной сцены

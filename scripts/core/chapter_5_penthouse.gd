@@ -11,6 +11,7 @@ const OBJECTIVE_FOLDER: String = "Цель: Забрать компромат с
 const OBJECTIVE_LEAVE: String = "Цель: Уйти чисто на вертолётную площадку — или рискнуть и вскрыть главный сейф"
 const OBJECTIVE_RACE: String = "Цель: На площадку, пока не пришла подмога!"
 const OBJECTIVE_LATE: String = "Цель: Прорваться к вертолёту"
+const REASON_PARTNER_DOWN: String = "Сначала поднимите напарника"
 const NOTE_BLUEPRINT: StringName = &"note_blueprint"
 const NOTE_LEDGER: StringName = &"note_ledger"
 const FLOOR_2: float = 4.2
@@ -22,6 +23,7 @@ const MAX_LIVING_GUARDS: int = 7
 ## Seconds from the first touch of the vault to the arrival of the reinforcements.
 @export var alarm_duration: float = 75.0
 
+@onready var _folder: EvidenceFolder = $Interactables/TargetCase as EvidenceFolder
 @onready var _office_door: SecurityDoorInteractable = $Interactables/OfficeDoor as SecurityDoorInteractable
 @onready var _vault: BrokerVault = $Interactables/BonusSafe as BrokerVault
 @onready var _penthouse_panel: ElectricPanelInteractable = $Interactables/PenthousePanel as ElectricPanelInteractable
@@ -51,6 +53,7 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if _mission_ended or is_cutscene_playing() or _planning_active:
 		return
+	_folder.set_blocker(REASON_PARTNER_DOWN if _is_partner_down() else "")
 	var active: PlayerCharacter = _switcher.get_active_character()
 	if not _reached_penthouse and active != null and active.global_position.y > global_position.y + FLOOR_2 - 0.4:
 		_on_penthouse_reached()
@@ -302,6 +305,8 @@ func _build_folder_shots(lines: Array[Dictionary]) -> Array[CutsceneShot]:
 
 func _on_vault_touched(_character: PlayerCharacter) -> void:
 	_alarm_left = alarm_duration
+	# The siren is on, whatever the guards have or have not seen.
+	_went_loud = true
 	_play_alert_sting()
 	for node: Node in $Beacons.get_children():
 		if node is AlarmBeacon:
@@ -385,6 +390,11 @@ func _play_ending() -> void:
 	_ending_stage.setup(CutsceneActor.Kind.VICTOR if is_victor else CutsceneActor.Kind.DAN)
 	_hide_location()
 	_cutscenes.set_environment(_ending_stage.environment)
+	if _ending == EndingCatalog.CLEAN_EXIT:
+		# The only finale without rain.
+		var audio: AudioManager = AudioManager.get_instance(get_tree())
+		if audio != null:
+			audio.stop_rain_ambience()
 	var shots: Array[CutsceneShot] = _ending_stage.build_shots(_say_once.bind(&"finale", _ending_stage.get_lines()))
 	_play_cutscene(shots, _show_ending_screen, true)
 
@@ -398,6 +408,8 @@ func _hide_location() -> void:
 
 
 func _show_ending_screen() -> void:
+	if _ending_stage != null:
+		_ending_stage.finish()
 	if not _is_headless:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	_ending_screen = (load(ENDING_SCREEN_SCENE_PATH) as PackedScene).instantiate() as EndingScreen

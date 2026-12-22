@@ -9,6 +9,14 @@ const VOLLEY: Array[float] = [0.3, 0.8, 1.15, 1.9, 2.3, 3.0, 3.35, 4.1]
 @onready var _helicopter: Helicopter = $Helicopter as Helicopter
 @onready var _muzzle: OmniLight3D = $Muzzle as OmniLight3D
 
+var _volley: Tween = null
+
+
+func finish() -> void:
+	if _volley != null and _volley.is_valid():
+		_volley.kill()
+	_volley = null
+
 
 func get_stayer() -> CutsceneActor.Kind:
 	return CutsceneActor.Kind.DAN if _survivor == CutsceneActor.Kind.VICTOR else CutsceneActor.Kind.VICTOR
@@ -66,11 +74,12 @@ func build_shots(start_lines: Callable) -> Array[CutsceneShot]:
 
 
 func _fire_volley() -> void:
-	var tween: Tween = create_tween()
+	finish()
+	_volley = create_tween()
 	var last: float = 0.0
 	for moment: float in VOLLEY:
-		tween.tween_interval(moment - last)
-		tween.tween_callback(_flash)
+		_volley.tween_interval(moment - last)
+		_volley.tween_callback(_flash)
 		last = moment
 
 

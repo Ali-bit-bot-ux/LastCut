@@ -167,6 +167,62 @@ func test_all_three_finales_are_reachable() -> void:
 	assert_eq(story.greed_score, 0, "The last run left the vault alone.")
 
 
+func test_nobody_falls_off_the_tower() -> void:
+	var chapter: Chapter5Penthouse = await _spawn()
+	var victor: PlayerCharacter = operative(chapter, &"victor")
+	# A running jump over the gallery railing meets the edge wall.
+	victor.global_position = Vector3(-16.4, FLOOR_2_Y + 0.05, 1.0)
+	victor.rotation.y = deg_to_rad(90.0)
+	await wait_physics_frames(4)
+	victor.set_touch_move_input(Vector2(0.0, -1.0))
+	await wait_physics_frames(6)
+	victor.try_jump()
+	await wait_physics_frames(60)
+	victor.set_touch_move_input(Vector2.ZERO)
+	assert_gt(victor.global_position.x, -18.1)
+	assert_gt(victor.global_position.y, FLOOR_2_Y - 0.3)
+	# And if a hero is out there anyway, he comes back to his last floor.
+	var safe: Vector3 = victor.global_position
+	victor.global_position = Vector3(-24.0, -1.0, 1.0)
+	for _i: int in range(120):
+		await wait_physics_frames(1)
+		if victor.is_on_floor():
+			break
+	assert_lt(victor.global_position.distance_to(safe), 0.6, "Lost at %s." % str(victor.global_position))
+
+
+func test_folder_needs_both_heroes_and_the_vault_is_loud() -> void:
+	var chapter: Chapter5Penthouse = await _spawn()
+	var victor: PlayerCharacter = operative(chapter, &"victor")
+	var dan: PlayerCharacter = operative(chapter, &"dan")
+	dan.take_damage(500.0, null)
+	await wait_process_frames(3)
+	assert_false(chapter.get_target_case().try_interact(victor))
+	dan.revive()
+	await wait_process_frames(3)
+	_take_folder(chapter)
+	assert_false(chapter.is_loud())
+	chapter.get_vault().try_interact(victor)
+	assert_true(chapter.is_loud(), "A siren is an alarm.")
+
+
+func test_skipping_the_last_stand_silences_the_guns() -> void:
+	StoryState.get_instance(get_tree()).decide_trust(false)
+	var chapter: Chapter5Penthouse = await _spawn()
+	_take_folder(chapter)
+	chapter.skip_cutscenes_in_headless = false
+	await _leave(chapter)
+	var stage: EndingPriceOfGreed = chapter.get_ending_stage() as EndingPriceOfGreed
+	assert_not_null(stage)
+	stage._fire_volley()
+	chapter.get_cutscene_manager().skip()
+	await wait_seconds(0.1)
+	var shots: Array[StringName] = []
+	AudioManager.get_instance(get_tree()).sfx_played.connect(func(id: StringName, _db: float) -> void: shots.append(id))
+	await wait_seconds(0.6)
+	assert_false(shots.has(AudioManager.SFX_GUNSHOT))
+
+
 func test_wounded_partner_is_not_left_on_the_roof() -> void:
 	var chapter: Chapter5Penthouse = await _spawn()
 	_take_folder(chapter)

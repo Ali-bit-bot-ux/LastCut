@@ -12,6 +12,9 @@ const PARTNER_DOWN_AT_EXIT: String = "Напарник ранен — без н�
 ## Radius of steps in meters for a noise level of 1: Dan is heard at 4.5 m walking and at 1.6 m crouching.
 const STEP_NOISE_RADIUS: float = 6.0
 const STEP_SUSPICION: float = 0.35
+const EXIT_HINT_PERIOD_MS: int = 3000
+## Meters below the origin of the location where nothing is left to stand on.
+const FALL_DEPTH: float = 4.0
 
 @export var skip_planning_in_headless: bool = true
 @export var skip_cutscenes_in_headless: bool = true
@@ -22,6 +25,8 @@ var _planning_active: bool = false
 var _cutscenes: CutsceneManager = null
 var _objective_text: String = ""
 var _stage: Array[CutsceneActor] = []
+var _last_floor: Dictionary = {}
+var _next_exit_hint_ms: int = 0
 
 
 func _ready() -> void:
@@ -47,6 +52,7 @@ func _ready() -> void:
 ## Whoever the player controls ends the mission. A partner parked at the exit does not.
 func _process(delta: float) -> void:
 	super._process(delta)
+	_catch_falling()
 	if _mission_ended or is_cutscene_playing() or _switcher.is_transitioning() or _extraction_zone == null:
 		return
 	var active: PlayerCharacter = _switcher.get_active_character()
@@ -58,10 +64,24 @@ func _on_extraction_triggered(character: PlayerCharacter) -> void:
 	if character != _switcher.get_active_character() or not character.is_active() or is_cutscene_playing():
 		return
 	if _leaves_together() and _is_partner_down():
-		if not _hud.get_feedback_text().begins_with(PARTNER_DOWN_AT_EXIT):
+		# Asked every frame while the hero stands in the zone.
+		if Time.get_ticks_msec() >= _next_exit_hint_ms:
+			_next_exit_hint_ms = Time.get_ticks_msec() + EXIT_HINT_PERIOD_MS
 			_hud.show_feedback(PARTNER_DOWN_AT_EXIT, 2.6)
 		return
 	super._on_extraction_triggered(character)
+
+
+## A hero who jumped off the edge of the location comes back to the last floor he stood on.
+func _catch_falling() -> void:
+	for op: PlayerCharacter in [_operative_one, _operative_two]:
+		if op == null:
+			continue
+		if op.is_on_floor():
+			_last_floor[op.get_character_id()] = op.global_position
+		elif op.global_position.y < global_position.y - FALL_DEPTH and _last_floor.has(op.get_character_id()):
+			op.velocity = Vector3.ZERO
+			op.global_position = (_last_floor[op.get_character_id()] as Vector3) + Vector3(0.0, 0.1, 0.0)
 
 
 ## Chapters whose finale shows both heroes do not let one leave the other wounded.

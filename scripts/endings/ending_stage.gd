@@ -24,6 +24,11 @@ func build_shots(_start_lines: Callable) -> Array[CutsceneShot]:
 	return []
 
 
+## The scene is over or skipped: nothing may be heard behind the epilogue.
+func finish() -> void:
+	pass
+
+
 func add_actor(
 	kind: CutsceneActor.Kind, at: Vector3, look_at_point: Vector3,
 	pose: StringName = CharacterAnimator.ANIM_IDLE, armed: bool = false

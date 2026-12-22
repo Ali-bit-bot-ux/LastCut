@@ -173,7 +173,7 @@ func _rebuild_point_buttons() -> void:
 		btn.text = "%d. %s" % [idx, label]
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 38)
+		btn.custom_minimum_size = Vector2(0, 46)
 		btn.pressed.connect(func() -> void: select_point(pt_id))
 		_points_container.add_child(btn)
 		_point_buttons[pt_id] = btn

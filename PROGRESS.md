@@ -1,6 +1,6 @@
 # PROGRESS LOG
 
-## Текущий статус: Milestone 7 / редизайн «Причала №4» завершён (ветка `feature/milestone-7-pier4-redesign`, в `main` не влита)
+## Текущий статус: Milestone 7 / редизайн «Причала №4» завершён (ветка `feature/milestone-7-pier4-redesign` -> `main`)
 
 ### Milestone 7 / редизайн (Архитектура «Причала №4», 3D-пропсы, видеонаблюдение и Lean)
 - [x] Шаг 55: Ветка, `SPEC.md` (FR-41..FR-44), `PLAN.md`; `run_tests.gd` умеет `-- --shard=i/n` и `--suite=имя`, watchdog `300 с` (полный прогон на загруженном ПК не укладывался в `180 с`)

@@ -1,0 +1,53 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/evidence_folder.gd" id="1_folder"]
+
+[sub_resource type="BoxShape3D" id="Shape_folder"]
+size = Vector3(0.6, 0.2, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="Mat_cover"]
+albedo_color = Color(0.34, 0.03, 0.035, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="Mesh_cover"]
+material = SubResource("Mat_cover")
+size = Vector3(0.36, 0.05, 0.48)
+
+[sub_resource type="StandardMaterial3D" id="Mat_paper"]
+albedo_color = Color(0.86, 0.83, 0.74, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="Mesh_paper"]
+material = SubResource("Mat_paper")
+size = Vector3(0.31, 0.03, 0.44)
+
+[sub_resource type="StandardMaterial3D" id="Mat_mark"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.5, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_mark"]
+material = SubResource("Mat_mark")
+radius = 0.03
+height = 0.06
+radial_segments = 8
+rings = 4
+
+[node name="EvidenceFolder" type="StaticBody3D" groups=["clue", "interactable"]]
+script = ExtResource("1_folder")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+shape = SubResource("Shape_folder")
+
+[node name="CaseMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+mesh = SubResource("Mesh_cover")
+
+[node name="Paper" type="MeshInstance3D" parent="CaseMesh"]
+transform = Transform3D(0.991, 0, 0.13, 0, 1, 0, -0.13, 0, 0.991, 0.02, 0.035, 0)
+mesh = SubResource("Mesh_paper")
+
+[node name="Mark" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_mark")

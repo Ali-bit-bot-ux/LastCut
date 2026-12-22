@@ -5,6 +5,7 @@ const SPEAKER_VICTOR: StringName = &"victor"
 const SPEAKER_DAN: StringName = &"dan"
 const SPEAKER_COMMANDER: StringName = &"commander"
 const SPEAKER_BROKER: StringName = &"broker"
+const SPEAKER_NEWS: StringName = &"news"
 const SPEAKER_SYSTEM: StringName = &"system"
 
 const VICTOR_COLOR: Color = Color(0.45, 0.88, 1.0, 1.0)
@@ -142,6 +143,8 @@ func _get_speaker_name(speaker_id: StringName) -> String:
 			return "КОМАНДИР"
 		SPEAKER_BROKER:
 			return "БРОКЕР"
+		SPEAKER_NEWS:
+			return "РАДИО"
 	return "РАЦИЯ"
 
 

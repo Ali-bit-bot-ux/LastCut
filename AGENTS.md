@@ -10,13 +10,14 @@
 - **Удалённый репозиторий:** `https://github.com/Ali-bit-bot-ux/LastCut` (`origin`)
 
 ## Структура каталогов
-- `res://scenes/` — сцены (`.tscn`): главное меню (`main_menu.tscn`), Глава 1 «Причал №4» (`chapter_1_pier4.tscn`), Глава 2 «Мотель "Север"» (`chapter_2_motel_north.tscn`), Глава 3 «Закрытый лот» (`chapter_3_auction.tscn`), Глава 4 «Черная смена» (`chapter_4_bank_archive.tscn`), тестовая арена (`test_arena.tscn`), персонажи, охранник, интерактивные объекты, HUD, улики
-- `res://scripts/core/` — ядро, константы/перечисления, `CharacterProfile`, `CharacterSwitcher`, `CharacterModelSetup`, `CharacterAnimator`, `InputActions`, `RadioDialogueManager`, `HeistPlanData`, `TestArena`, `StoryChapter` (общая база глав), `Chapter1Pier4`, `Chapter2MotelNorth`, `Chapter3Auction`, `Chapter4BankArchive`, `CutsceneActor`, `StoryState` (autoload `StoryStateService`), `SaveSystem`, `ChapterCatalog`, `CutsceneManager`
+- `res://scenes/` — сцены (`.tscn`): главное меню (`main_menu.tscn`), Глава 1 «Причал №4» (`chapter_1_pier4.tscn`), Глава 2 «Мотель "Север"» (`chapter_2_motel_north.tscn`), Глава 3 «Закрытый лот» (`chapter_3_auction.tscn`), Глава 4 «Черная смена» (`chapter_4_bank_archive.tscn`), Глава 5 «Последняя доля» (`chapter_5_penthouse.tscn`), финалы (`endings/`), тестовая арена (`test_arena.tscn`), персонажи, охранник, интерактивные объекты, HUD, улики
+- `res://scripts/core/` — ядро, константы/перечисления, `CharacterProfile`, `CharacterSwitcher`, `CharacterModelSetup`, `CharacterAnimator`, `InputActions`, `RadioDialogueManager`, `HeistPlanData`, `TestArena`, `StoryChapter` (общая база глав), `Chapter1Pier4`, `Chapter2MotelNorth`, `Chapter3Auction`, `Chapter4BankArchive`, `Chapter5Penthouse`, `EndingCatalog`, `CutsceneActor`, `StoryState` (autoload `StoryStateService`), `SaveSystem`, `ChapterCatalog`, `CutsceneManager`
 - `res://scripts/player/` — контроллер FPS-персонажа, фокус на `Interactable` и агрегация ввода
 - `res://scripts/abilities/` — базовый класс способности и реализации (`ColdCalculationAbility`, `BluffAbility`)
 - `res://scripts/interactables/` — базовый `Interactable`, щиток, заклинившая дверь, целевой кейс, камеры, `TimedInteractable`, `SecurityDoorInteractable`, `StoryNote`
 - `res://scripts/ai/` — ИИ охранника (`GuardAI` FSM), ИИ-напарника (`PartnerAI`), выход из застреваний (`NavSteering`) и построение NavMesh (`NavMeshBuilder`)
 - `res://scripts/combat/` — здоровье/ранение (`HealthComponent`), боевка (`CombatController`) и шум (`NoiseSystem`)
+- `res://scripts/endings/` — постановка трёх финалов (`EndingStage` и наследники)
 - `res://scripts/audio/` — процедурная аудио-система `AudioManager` (autoload, `AudioStreamWAV` + слоты `.ogg`/`.wav`)
 - `res://scripts/ui/` — виртуальный джойстик (`TouchJoystick`), сенсорный обзор (`TouchLookArea`), HUD (`GameHUD`), тактическая карта (`TacticalMapOverlay`), планирование (`HeistPlanningOverlay`, `PlanningMapCanvas`), шейдер виньетки (`damage_vignette.gdshader`)
 - `res://scenes/props/`, `res://scripts/props/`, `res://resources/props/` — модульные 3D-пропсы, их скрипты (`MeshKit` и др.) и материалы/шейдеры

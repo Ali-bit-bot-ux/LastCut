@@ -21,6 +21,8 @@ var trust_dan: bool = true
 ## Enemies killed, not knocked out.
 var lethal_count: int = 0
 var total_cash: int = 0
+## Finales the player has reached, in the order of EndingCatalog.ALL.
+var endings_seen: Array[StringName] = []
 
 var save_path: String = DEFAULT_SAVE_PATH
 ## Last result of every finished chapter, keyed by the chapter number as a string (JSON keys).
@@ -74,6 +76,18 @@ func decide_trust(is_trusted: bool) -> void:
 	save_progress()
 
 
+func record_ending(ending: StringName) -> void:
+	if not EndingCatalog.ALL.has(ending):
+		push_warning("StoryState: unknown ending '%s'." % ending)
+		return
+	_add_ending(ending)
+	save_progress()
+
+
+func has_seen_ending(ending: StringName) -> bool:
+	return endings_seen.has(ending)
+
+
 func save_progress() -> bool:
 	return SaveSystem.write(save_path, {
 		"version": SAVE_VERSION,
@@ -83,6 +97,7 @@ func save_progress() -> bool:
 		"trust_dan": trust_dan,
 		"lethal_count": lethal_count,
 		"total_cash": total_cash,
+		"endings_seen": endings_seen,
 		"chapter_results": _chapter_results,
 	})
 
@@ -96,6 +111,10 @@ func load_progress() -> void:
 			_unlock_chapter(_to_count(chapter))
 	var trust: Variant = data.get("trust_dan")
 	trust_dan = trust as bool if trust is bool else true
+	var endings: Variant = data.get("endings_seen")
+	if endings is Array:
+		for ending: Variant in endings as Array:
+			_add_ending(StringName(str(ending)))
 	_load_results(data.get("chapter_results"))
 	_recalculate_totals()
 
@@ -112,6 +131,7 @@ func _set_defaults() -> void:
 	trust_dan = true
 	lethal_count = 0
 	total_cash = 0
+	endings_seen = []
 	_chapter_results = {}
 
 
@@ -120,6 +140,13 @@ func _unlock_chapter(chapter: int) -> void:
 		return
 	unlocked_chapters.append(chapter)
 	unlocked_chapters.sort()
+
+
+func _add_ending(ending: StringName) -> void:
+	if not EndingCatalog.ALL.has(ending) or endings_seen.has(ending):
+		return
+	endings_seen.append(ending)
+	endings_seen.sort_custom(func(a: StringName, b: StringName) -> bool: return EndingCatalog.ALL.find(a) < EndingCatalog.ALL.find(b))
 
 
 func _load_results(raw: Variant) -> void:

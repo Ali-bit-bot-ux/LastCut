@@ -1,0 +1,91 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/ending_screen.gd" id="1_ending"]
+
+[node name="EndingScreen" type="CanvasLayer"]
+process_mode = 3
+layer = 45
+visible = false
+script = ExtResource("1_ending")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Shade" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.006, 0.008, 0.014, 0.9)
+
+[node name="Columns" type="HBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 72.0
+offset_top = 48.0
+offset_right = -72.0
+offset_bottom = -44.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 56
+
+[node name="Story" type="VBoxContainer" parent="Root/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.7
+alignment = 1
+theme_override_constants/separation = 22
+
+[node name="TitleLabel" type="Label" parent="Root/Columns/Story"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.78, 0.46, 1)
+theme_override_font_sizes/font_size = 44
+
+[node name="AccentLine" type="ColorRect" parent="Root/Columns/Story"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+color = Color(0.88, 0.62, 0.22, 0.75)
+
+[node name="EpilogueLabel" type="Label" parent="Root/Columns/Story"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.87, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+
+[node name="StatsLabel" type="Label" parent="Root/Columns/Story"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.66, 0.72, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="MenuButton" type="Button" parent="Root/Columns/Story"]
+custom_minimum_size = Vector2(320, 56)
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "В главное меню"
+
+[node name="CreditsClip" type="Control" parent="Root/Columns"]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CreditsLabel" type="Label" parent="Root/Columns/CreditsClip"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.72, 0.74, 0.8, 0.95)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+autowrap_mode = 3

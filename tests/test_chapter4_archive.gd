@@ -121,6 +121,28 @@ func test_reinforcements_walk_from_the_security_room_to_the_hall() -> void:
 		assert_lt(chapter.get_guards()[i].global_position.y, 0.5, "%s is stuck at %s." % [chapter.get_guards()[i].name, str(chapter.get_guards()[i].global_position)])
 
 
+func _walks_to(guard: GuardAI, goal: Vector3, max_frames: int) -> bool:
+	for _i: int in range(max_frames):
+		await wait_physics_frames(1)
+		if guard.global_position.distance_to(goal) < 0.8:
+			return true
+	return false
+
+
+func test_guard_behind_a_closed_door_goes_on_and_comes_out_when_it_opens() -> void:
+	var chapter: Chapter4BankArchive = await _spawn()
+	var guard: GuardAI = chapter.get_guards()[2]
+	var outside: Vector3 = Vector3(-13.0, FLOOR_2_Y, -10.4)
+	var inside: Vector3 = Vector3(-17.0, FLOOR_2_Y, -15.0)
+	guard.global_position = Vector3(-13.0, FLOOR_2_Y + 0.05, -15.0)
+	guard.patrol_speed = 4.0
+	guard.patrol_wait_time = 0.0
+	guard.set_patrol_points([outside, inside])
+	assert_true(await _walks_to(guard, inside, 420), "The closed door must not stop the patrol for good, stands at %s." % str(guard.global_position))
+	(chapter.get_node("Interactables/AssaultGate") as SecurityDoorInteractable).open()
+	assert_true(await _walks_to(guard, outside, 420), "The opened gate is ignored, stands at %s." % str(guard.global_position))
+
+
 func test_files_need_both_heroes_on_their_feet() -> void:
 	var chapter: Chapter4BankArchive = await _spawn()
 	var victor: PlayerCharacter = operative(chapter, &"victor")
@@ -137,6 +159,40 @@ func test_files_need_both_heroes_on_their_feet() -> void:
 	await wait_process_frames(3)
 	assert_true(chapter.get_terminal().try_interact(victor))
 	assert_true(chapter.get_terminal().get_screen_text().contains("ДЭН"), "The contract names Dan.")
+
+
+func test_partner_is_not_locked_in_the_lobby() -> void:
+	var chapter: Chapter4BankArchive = await _spawn()
+	var victor: PlayerCharacter = operative(chapter, &"victor")
+	var dan: PlayerCharacter = operative(chapter, &"dan")
+	dan.get_partner_ai().set_order(PartnerAI.Order.HOLD)
+	victor.global_position = Vector3(0.0, 0.05, -2.2)
+	dan.take_damage(500.0, null)
+	await wait_process_frames(3)
+	assert_false(chapter.get_terminal().try_interact(victor), "Nobody is left bleeding behind the lockdown door.")
+	dan.revive()
+	await wait_process_frames(3)
+	assert_true(chapter.get_terminal().try_interact(victor))
+	assert_lt(dan.global_position.z, Chapter4BankArchive.LOBBY_Z)
+	chapter.get_terminal().decrypt_duration = 0.1
+	await wait_seconds(0.2)
+	pacify(chapter)
+	chapter.get_terminal().try_interact(victor)
+	assert_false((chapter.get_terminal().get_node("CollisionShape3D") as CollisionShape3D).disabled, "The desk stays solid.")
+
+
+func test_choice_opens_after_reviving_the_partner_inside_the_zone() -> void:
+	var chapter: Chapter4BankArchive = await _spawn()
+	await _reach_escape(chapter)
+	await _open_the_way_out(chapter)
+	var dan: PlayerCharacter = operative(chapter, &"dan")
+	dan.global_position = Vector3(6.4, FLOOR_2_Y + 0.05, -14.4)
+	dan.take_damage(500.0, null)
+	await _enter_choice_zone(chapter)
+	assert_false(chapter.is_choice_open())
+	dan.revive()
+	await wait_process_frames(4)
+	assert_true(chapter.is_choice_open())
 
 
 func test_secret_cells_work_only_while_the_codes_live() -> void:

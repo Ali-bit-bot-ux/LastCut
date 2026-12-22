@@ -5,6 +5,9 @@ const GUARD_GROUP: StringName = &"guard"
 const DEFAULT_GRAVITY: float = 18.0
 const SUSPICION_BAR_WIDTH: float = 0.9
 const SUSPICION_BAR_SLOTS: int = 8
+## A path can end short of its goal when a door opened or closed while it was being built.
+const REPATH_SEC: float = 0.5
+const SKIP_WAYPOINT_SEC: float = 2.4
 
 enum State {
 	PATROL = 0,
@@ -77,6 +80,7 @@ var _last_nav_map_iteration: int = -1
 var _silent_neutralize_pending: bool = false
 var _char_animator: CharacterAnimator = null
 var _nav_steering: NavSteering = NavSteering.new()
+var _path_ended_time: float = 0.0
 
 
 func _ready() -> void:
@@ -336,7 +340,8 @@ func _process_patrol(delta: float) -> void:
 
 	var target_point: Vector3 = _patrol_points[_waypoint_index]
 	var horiz_dist: float = Vector2(target_point.x - global_position.x, target_point.z - global_position.z).length()
-	if horiz_dist <= 0.55:
+	if horiz_dist <= 0.55 or _path_ended_time >= SKIP_WAYPOINT_SEC:
+		_path_ended_time = 0.0
 		_waypoint_index = (_waypoint_index + 1) % _patrol_points.size()
 		_wait_timer = patrol_wait_time
 		if _nav_agent != null:
@@ -347,6 +352,17 @@ func _process_patrol(delta: float) -> void:
 		return
 
 	_steer_toward_point(target_point, patrol_speed, delta)
+
+
+## Called while the goal is still ahead: a finished path means it was built for another state of the doors.
+func _refresh_ended_path(target_point: Vector3, delta: float) -> void:
+	if not _nav_agent.is_navigation_finished():
+		_path_ended_time = 0.0
+		return
+	var before: float = _path_ended_time
+	_path_ended_time += delta
+	if floori(before / REPATH_SEC) != floori(_path_ended_time / REPATH_SEC):
+		_nav_agent.target_position = target_point
 
 
 func _steer_toward_point(target_point: Vector3, speed: float, delta: float) -> void:
@@ -364,6 +380,7 @@ func _steer_toward_point(target_point: Vector3, speed: float, delta: float) -> v
 				_last_nav_map_iteration = map_iteration
 				_nav_agent.target_position = target_point
 			var next_pos: Vector3 = _nav_agent.get_next_path_position()
+			_refresh_ended_path(target_point, delta)
 			var move_dir: Vector3 = next_pos - global_position
 			move_dir.y = 0.0
 			if move_dir.length_squared() > 0.0025:

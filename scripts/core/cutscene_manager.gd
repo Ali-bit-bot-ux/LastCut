@@ -94,6 +94,11 @@ func get_camera() -> Camera3D:
 	return _camera
 
 
+## Sky and fog of a finale stage; null returns to the environment of the location.
+func set_environment(environment: Environment) -> void:
+	_camera.environment = environment
+
+
 func get_title_text() -> String:
 	return _title_label.text
 

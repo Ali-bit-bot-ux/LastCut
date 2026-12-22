@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://resources/props/chainlink.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/wire_color = Color(0.62, 0.24, 0.06, 1)
+shader_parameter/cells_per_meter = 7.0
+shader_parameter/wire_width = 0.2

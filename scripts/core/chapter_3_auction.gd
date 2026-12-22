@@ -34,6 +34,10 @@ func get_chapter_number() -> int:
 	return 3
 
 
+func _leaves_together() -> bool:
+	return true
+
+
 ## The key opens the flash drive; nobody pays for it.
 func get_primary_loot_value() -> int:
 	return 0

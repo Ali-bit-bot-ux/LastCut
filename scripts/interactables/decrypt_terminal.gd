@@ -25,7 +25,7 @@ const READY_COLOR: Color = Color(1.0, 0.72, 0.34)
 
 var _stage: Stage = Stage.IDLE
 var _elapsed: float = 0.0
-var _read_blocker: String = ""
+var _blocker: String = ""
 
 
 func _init() -> void:
@@ -69,17 +69,17 @@ func get_screen_text() -> String:
 	return _screen.text
 
 
-## A non-empty reason forbids reading the finished files (the scene needs both heroes standing).
-func set_read_blocker(reason: String) -> void:
-	_read_blocker = reason
+## A non-empty reason forbids both steps (they need two heroes on their feet).
+func set_blocker(reason: String) -> void:
+	_blocker = reason
 
 
 func can_interact(character: PlayerCharacter) -> bool:
-	return (_stage != Stage.READY or _read_blocker.is_empty()) and super.can_interact(character)
+	return _blocker.is_empty() and super.can_interact(character)
 
 
 func get_denial_reason() -> String:
-	return _read_blocker if _stage == Stage.READY and not _read_blocker.is_empty() else super.get_denial_reason()
+	return _blocker if not _blocker.is_empty() else super.get_denial_reason()
 
 
 func is_available() -> bool:
@@ -113,10 +113,12 @@ func _finish() -> void:
 	decryption_finished.emit()
 
 
+## The desk stays where it is, so its collision must survive (unlike a case that is picked up).
 func _on_interact(character: PlayerCharacter) -> void:
 	_stage = Stage.TAKEN
+	_secured = true
 	_show_text(CONTRACT_TEXT, READY_COLOR)
-	super._on_interact(character)
+	objective_secured.emit(character)
 
 
 func _show_text(text: String, color: Color) -> void:

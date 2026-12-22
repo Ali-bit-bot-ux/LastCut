@@ -1,6 +1,6 @@
 class_name ChapterCatalog
 extends RefCounted
-## The only list of campaign chapters. Chapters without a scene are planned but not playable yet.
+## The only list of campaign chapters. A chapter without a scene is not shown in the menu.
 
 const CHAPTER_COUNT: int = 5
 const TITLES: Dictionary = {
@@ -15,6 +15,7 @@ const SCENES: Dictionary = {
 	2: "res://scenes/chapter_2_motel_north.tscn",
 	3: "res://scenes/chapter_3_auction.tscn",
 	4: "res://scenes/chapter_4_bank_archive.tscn",
+	5: "res://scenes/chapter_5_penthouse.tscn",
 }
 
 

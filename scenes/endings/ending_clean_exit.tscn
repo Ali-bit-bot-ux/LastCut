@@ -1,0 +1,164 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/endings/ending_clean_exit.gd" id="ending_clean_exit"]
+[ext_resource type="Material" path="res://resources/props/mat_sea.tres" id="mat_sea"]
+[ext_resource type="Material" path="res://resources/materials/mat_asphalt.tres" id="mat_asphalt"]
+[ext_resource type="Material" path="res://resources/materials/mat_concrete.tres" id="mat_concrete"]
+[ext_resource type="Material" path="res://resources/props/mat_pad_paint.tres" id="mat_pad_paint"]
+[ext_resource type="PackedScene" path="res://scenes/props/metal_railing.tscn" id="metal_railing"]
+[ext_resource type="PackedScene" path="res://scenes/props/black_sedan.tscn" id="black_sedan"]
+[ext_resource type="PackedScene" path="res://scenes/props/garden_lamp.tscn" id="garden_lamp"]
+[ext_resource type="PackedScene" path="res://scenes/props/puddle.tscn" id="puddle"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.2, 0.27, 0.44, 1)
+sky_horizon_color = Color(1, 0.6, 0.36, 1)
+ground_bottom_color = Color(0.18, 0.17, 0.22, 1)
+ground_horizon_color = Color(0.85, 0.5, 0.34, 1)
+sun_angle_max = 14.0
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+tonemap_mode = 3
+glow_enabled = true
+adjustment_enabled = true
+ambient_light_color = Color(0.62, 0.56, 0.6, 1)
+ambient_light_energy = 0.7
+glow_intensity = 0.7
+fog_enabled = true
+fog_light_color = Color(0.86, 0.56, 0.42, 1)
+fog_density = 0.0065
+
+[sub_resource type="PlaneMesh" id="SeaMesh"]
+size = Vector2(400, 260)
+
+[sub_resource type="BoxMesh" id="RoadMesh"]
+size = Vector3(60, 0.5, 9)
+
+[sub_resource type="BoxMesh" id="LineMesh"]
+size = Vector3(2.2, 0.012, 0.16)
+
+[sub_resource type="BoxMesh" id="BankMesh"]
+size = Vector3(60, 6, 5)
+
+[sub_resource type="SphereMesh" id="SunMesh"]
+radius = 5.5
+height = 11.0
+
+[sub_resource type="StandardMaterial3D" id="SunMat"]
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(1, 0.78, 0.5, 1)
+
+[node name="EndingCleanExit" type="Node3D"]
+script = ExtResource("ending_clean_exit")
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.99863, -0.00638, 0.05195, 0, 0.99255, 0.12187, -0.05234, 0.1217, -0.99119, 0, 20, 0)
+shadow_enabled = true
+directional_shadow_max_distance = 50.0
+light_color = Color(1, 0.68, 0.42, 1)
+light_energy = 2.2
+
+[node name="Sea" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, -132)
+material_override = ExtResource("mat_sea")
+mesh = SubResource("SeaMesh")
+
+[node name="SunDisc" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 7.5, -150)
+material_override = SubResource("SunMat")
+cast_shadow = 0
+mesh = SubResource("SunMesh")
+
+[node name="Road" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 3)
+material_override = ExtResource("mat_asphalt")
+mesh = SubResource("RoadMesh")
+
+[node name="Bank" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3.3, -3.9)
+material_override = ExtResource("mat_concrete")
+mesh = SubResource("BankMesh")
+
+[node name="Line0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0.008, 3.6)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0.008, 3.6)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.008, 3.6)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.008, 3.6)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 3.6)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.008, 3.6)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.008, 3.6)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0.008, 3.6)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line8" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0.008, 3.6)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Rail" parent="." instance=ExtResource("metal_railing")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1.9)
+length = 60.0
+
+[node name="HeroCar" parent="." instance=ExtResource("black_sedan")]
+transform = Transform3D(0.24192, 0, 0.9703, 0, 1, 0, -0.9703, 0, 0.24192, 3.4, 0, 1.4)
+headlights_on = false
+
+[node name="Lamp0" parent="." instance=ExtResource("garden_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -1.4)
+height = 4.2
+
+[node name="Lamp1" parent="." instance=ExtResource("garden_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -1.4)
+height = 4.2
+
+[node name="Puddle0" parent="." instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.012, 2.4)
+size = Vector2(4, 2.2)
+shape_seed = 21
+
+[node name="Puddle1" parent="." instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.012, 5)
+size = Vector2(3.6, 2)
+shape_seed = 22
+
+[node name="Puddle2" parent="." instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.012, 3.4)
+size = Vector2(4.4, 2.4)
+shape_seed = 23

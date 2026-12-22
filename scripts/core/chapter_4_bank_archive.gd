@@ -28,6 +28,7 @@ const REASON_PARTNER_DOWN: String = "Сначала поднимите напа�
 const NOTE_DEBT: StringName = &"note_debt"
 const NOTE_KARPOV: StringName = &"note_karpov"
 const FLOOR_2: float = 3.6
+const LOBBY_Z: float = 11.0
 
 ## How long the master codes open the secret cells.
 @export var cells_window: float = 75.0
@@ -66,8 +67,12 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if _mission_ended or is_cutscene_playing() or is_choice_open():
 		return
-	_terminal.set_read_blocker(REASON_PARTNER_DOWN if _is_partner_down() else "")
+	_terminal.set_blocker(REASON_PARTNER_DOWN if _is_partner_down() else "")
 	_update_waves(delta)
+	# The zone signal is not enough: the partner may be revived while the hero already stands inside.
+	var active: PlayerCharacter = _switcher.get_active_character()
+	if _phase == Phase.ESCAPE and not _switcher.is_transitioning() and not _is_partner_down() and _choice_zone.overlaps_body(active):
+		_on_choice_zone_entered(active)
 	if _phase == Phase.DECRYPTING:
 		_hud.set_countdown("ДЕШИФРОВКА", _terminal.get_seconds_left(), DecryptTerminal.RUNNING_COLOR)
 	elif _cells_left >= 0.0:
@@ -81,6 +86,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func get_chapter_number() -> int:
 	return 4
+
+
+func _leaves_together() -> bool:
+	return true
 
 
 func get_primary_loot_value() -> int:
@@ -292,6 +301,7 @@ func _on_decryption_started(_character: PlayerCharacter) -> void:
 	if not are_cutscenes_enabled():
 		_say_once(&"broker_call", get_broker_lines())
 		_wave_timer = first_wave_delay
+		_fetch_partner_from_lobby()
 		return
 	# The minute starts when the player gets the controls back.
 	_terminal.set_process(false)
@@ -302,6 +312,14 @@ func _on_broker_scene_finished() -> void:
 	_terminal.set_process(true)
 	_wave_timer = first_wave_delay
 	_set_gameplay_suspended(false)
+	_fetch_partner_from_lobby()
+
+
+## The lobby is sealed until the second wave; a partner left there could never help or be helped.
+func _fetch_partner_from_lobby() -> void:
+	var partner: PlayerCharacter = _get_inactive_partner()
+	if partner != null and to_local(partner.global_position).z > LOBBY_Z:
+		_bring_partner_to(Vector3(0.7, 0.05, 1.1))
 
 
 func _build_broker_shots() -> Array[CutsceneShot]:

@@ -1,0 +1,1149 @@
+[gd_scene load_steps=59 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/chapter_5_penthouse.gd" id="chapter_5_penthouse"]
+[ext_resource type="Material" path="res://resources/materials/mat_concrete_plates.tres" id="mat_concrete_plates"]
+[ext_resource type="Material" path="res://resources/materials/mat_concrete.tres" id="mat_concrete"]
+[ext_resource type="Material" path="res://resources/materials/mat_bricks.tres" id="mat_bricks"]
+[ext_resource type="Material" path="res://resources/materials/mat_metal.tres" id="mat_metal"]
+[ext_resource type="Material" path="res://resources/props/mat_checker_marble.tres" id="mat_checker_marble"]
+[ext_resource type="Material" path="res://resources/props/mat_marble.tres" id="mat_marble"]
+[ext_resource type="Material" path="res://resources/props/mat_panel_wood.tres" id="mat_panel_wood"]
+[ext_resource type="PackedScene" path="res://scenes/props/ceiling_sheet.tscn" id="ceiling_sheet"]
+[ext_resource type="PackedScene" path="res://scenes/props/steel_staircase.tscn" id="steel_staircase"]
+[ext_resource type="PackedScene" path="res://scenes/props/panorama_glass.tscn" id="panorama_glass"]
+[ext_resource type="PackedScene" path="res://scenes/props/metal_railing.tscn" id="metal_railing"]
+[ext_resource type="PackedScene" path="res://scenes/props/safety_barrier.tscn" id="safety_barrier"]
+[ext_resource type="PackedScene" path="res://scenes/props/noir_column.tscn" id="noir_column"]
+[ext_resource type="PackedScene" path="res://scenes/props/helipad_marking.tscn" id="helipad_marking"]
+[ext_resource type="PackedScene" path="res://scenes/props/city_skyline.tscn" id="city_skyline"]
+[ext_resource type="Material" path="res://resources/props/mat_city.tres" id="mat_city"]
+[ext_resource type="PackedScene" path="res://scenes/props/building_materials.tscn" id="building_materials"]
+[ext_resource type="Material" path="res://resources/props/mat_candle.tres" id="mat_candle"]
+[ext_resource type="PackedScene" path="res://scenes/props/shipping_container.tscn" id="shipping_container"]
+[ext_resource type="PackedScene" path="res://scenes/props/metal_barrel.tscn" id="metal_barrel"]
+[ext_resource type="PackedScene" path="res://scenes/props/industrial_lamp.tscn" id="industrial_lamp"]
+[ext_resource type="Material" path="res://resources/props/mat_velvet.tres" id="mat_velvet"]
+[ext_resource type="PackedScene" path="res://scenes/props/lounge_sofa.tscn" id="lounge_sofa"]
+[ext_resource type="PackedScene" path="res://scenes/props/display_case.tscn" id="display_case"]
+[ext_resource type="PackedScene" path="res://scenes/props/server_rack.tscn" id="server_rack"]
+[ext_resource type="PackedScene" path="res://scenes/props/chandelier.tscn" id="chandelier"]
+[ext_resource type="PackedScene" path="res://scenes/props/framed_painting.tscn" id="framed_painting"]
+[ext_resource type="PackedScene" path="res://scenes/props/helicopter.tscn" id="helicopter"]
+[ext_resource type="PackedScene" path="res://scenes/props/crate_stack.tscn" id="crate_stack"]
+[ext_resource type="PackedScene" path="res://scenes/props/alarm_beacon.tscn" id="alarm_beacon"]
+[ext_resource type="PackedScene" path="res://scenes/props/puddle.tscn" id="puddle"]
+[ext_resource type="Resource" path="res://resources/character_1_profile.tres" id="character_1_profile"]
+[ext_resource type="PackedScene" path="res://scenes/player_character.tscn" id="player_character"]
+[ext_resource type="Resource" path="res://resources/character_2_profile.tres" id="character_2_profile"]
+[ext_resource type="PackedScene" path="res://scenes/guard.tscn" id="guard"]
+[ext_resource type="PackedScene" path="res://scenes/evidence_folder.tscn" id="evidence_folder"]
+[ext_resource type="PackedScene" path="res://scenes/broker_vault.tscn" id="broker_vault"]
+[ext_resource type="PackedScene" path="res://scenes/security_door.tscn" id="security_door"]
+[ext_resource type="PackedScene" path="res://scenes/jammed_door.tscn" id="jammed_door"]
+[ext_resource type="PackedScene" path="res://scenes/props/security_camera.tscn" id="security_camera"]
+[ext_resource type="PackedScene" path="res://scenes/electric_panel.tscn" id="electric_panel"]
+[ext_resource type="PackedScene" path="res://scenes/props/power_cable.tscn" id="power_cable"]
+[ext_resource type="PackedScene" path="res://scenes/story_note.tscn" id="story_note"]
+[ext_resource type="PackedScene" path="res://scenes/extraction_zone.tscn" id="extraction_zone"]
+[ext_resource type="Script" path="res://scripts/core/radio_dialogue_manager.gd" id="radio_dialogue_manager"]
+[ext_resource type="Script" path="res://scripts/core/character_switcher.gd" id="character_switcher"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.02, 0.028, 0.058, 1)
+sky_horizon_color = Color(0.1, 0.12, 0.19, 1)
+ground_bottom_color = Color(0.03, 0.035, 0.055, 1)
+ground_horizon_color = Color(0.085, 0.1, 0.15, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.36, 0.41, 0.54, 1)
+ambient_light_energy = 0.68
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.6
+fog_enabled = true
+fog_light_color = Color(0.09, 0.11, 0.17, 1)
+fog_density = 0.012
+adjustment_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="RainMat"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.76, 0.86, 0.98, 0.34)
+
+[sub_resource type="BoxMesh" id="RainMesh"]
+material = SubResource("RainMat")
+size = Vector3(0.014, 0.78, 0.014)
+
+[sub_resource type="ParticleProcessMaterial" id="SiteRainProcess"]
+particle_flag_align_y = true
+emission_shape = 3
+emission_box_extents = Vector3(18, 0.5, 5.2)
+direction = Vector3(0.22, -1, 0.14)
+spread = 3.5
+initial_velocity_min = 20.0
+initial_velocity_max = 26.0
+gravity = Vector3(1.8, -12, 1.1)
+
+[sub_resource type="ParticleProcessMaterial" id="PadRainProcess"]
+particle_flag_align_y = true
+emission_shape = 3
+emission_box_extents = Vector3(11, 0.5, 7.6)
+direction = Vector3(0.22, -1, 0.14)
+spread = 3.5
+initial_velocity_min = 20.0
+initial_velocity_max = 26.0
+gravity = Vector3(1.8, -12, 1.1)
+
+[sub_resource type="BoxMesh" id="TowerMesh"]
+size = Vector3(35.4, 90, 29.4)
+
+[sub_resource type="BoxMesh" id="LiftStripMesh"]
+size = Vector3(1.6, 0.05, 0.3)
+
+[sub_resource type="PlaneMesh" id="CarpetMesh"]
+size = Vector2(8.6, 5.6)
+
+[node name="Chapter5Penthouse" type="Node3D"]
+script = ExtResource("chapter_5_penthouse")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.88295, -0.33771, 0.32612, 0, 0.69466, 0.71934, -0.46947, -0.63514, 0.61335, 0, 26, 0)
+light_color = Color(0.46, 0.58, 0.86, 1)
+light_energy = 0.55
+shadow_enabled = true
+directional_shadow_max_distance = 60.0
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="SiteWestLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.4, 3, 9.4)
+light_color = Color(0.78, 0.88, 1, 1)
+light_energy = 3
+omni_range = 10
+
+[node name="SiteEastLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 3, 11)
+light_color = Color(1, 0.74, 0.44, 1)
+light_energy = 2.6
+omni_range = 9
+
+[node name="SiteInnerLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3, -5)
+light_color = Color(1, 0.74, 0.44, 1)
+light_energy = 2.4
+omni_range = 9
+
+[node name="CoreLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.2, 3.2, 1.6)
+light_color = Color(1, 0.5, 0.26, 1)
+light_energy = 2
+omni_range = 6.5
+
+[node name="LoungeLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 7, -0.4)
+light_color = Color(1, 0.74, 0.44, 1)
+light_energy = 2.8
+omni_range = 9.5
+
+[node name="BarLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 7, -1.4)
+light_color = Color(1, 0.74, 0.44, 1)
+light_energy = 2.4
+omni_range = 8
+
+[node name="OfficeLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 6.6, -9)
+light_color = Color(1, 0.74, 0.44, 1)
+light_energy = 4.6
+omni_range = 8.5
+
+[node name="BayLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.4, 6.4, -12.4)
+light_color = Color(0.42, 0.6, 1, 1)
+light_energy = 2.4
+omni_range = 5
+
+[node name="TechLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 6.6, -11.4)
+light_color = Color(0.4, 0.82, 1, 1)
+light_energy = 2
+omni_range = 5.5
+
+[node name="PadLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 9, -22)
+light_color = Color(0.78, 0.88, 1, 1)
+light_energy = 3.6
+omni_range = 13
+
+[node name="LiftLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 13.9)
+light_color = Color(1, 0.74, 0.44, 1)
+light_energy = 2.4
+omni_range = 3.8
+
+[node name="SiteRain" type="GPUParticles3D" parent="." groups=["rain"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14, 10.4)
+amount = 560
+lifetime = 1.25
+visibility_aabb = AABB(-22, -16, -9.2, 44, 18, 18.4)
+process_material = SubResource("SiteRainProcess")
+draw_pass_1 = SubResource("RainMesh")
+
+[node name="PadRain" type="GPUParticles3D" parent="." groups=["rain"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 17, -23.4)
+amount = 420
+lifetime = 1.25
+visibility_aabb = AABB(-15, -16, -11.6, 30, 18, 23.2)
+process_material = SubResource("PadRainProcess")
+draw_pass_1 = SubResource("RainMesh")
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+
+[node name="CSGArena" type="Node3D" parent="."]
+
+[node name="SiteFloor" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="InnerFloor" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="CoreWalls" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="FrameSouth" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="FrameNorth" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="DeckSouth" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="DeckNorth" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="PenthouseWalls" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="TechWalls" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="GalleryWalls" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="OfficeWalls" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="Helipad" type="CSGCombiner3D" parent="CSGArena"]
+use_collision = true
+
+[node name="SlabSouth" type="CSGBox3D" parent="CSGArena/SiteFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 10)
+size = Vector3(36, 0.5, 12)
+material = ExtResource("mat_concrete_plates")
+
+[node name="SlabNorth" type="CSGBox3D" parent="CSGArena/InnerFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, -5)
+size = Vector3(36, 0.5, 18)
+material = ExtResource("mat_concrete")
+
+[node name="Column0" type="CSGBox3D" parent="CSGArena/FrameSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 1.7, 13.4)
+size = Vector3(0.7, 3.4, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="Column1" type="CSGBox3D" parent="CSGArena/FrameSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 1.95, 4.6)
+size = Vector3(0.7, 3.9, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="Column2" type="CSGBox3D" parent="CSGArena/FrameNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 1.95, -3.4)
+size = Vector3(0.7, 3.9, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="Column3" type="CSGBox3D" parent="CSGArena/FrameNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 1.95, -11)
+size = Vector3(0.7, 3.9, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="Column4" type="CSGBox3D" parent="CSGArena/FrameSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.7, 13.4)
+size = Vector3(0.7, 3.4, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="Column5" type="CSGBox3D" parent="CSGArena/FrameSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.95, 4.6)
+size = Vector3(0.7, 3.9, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="Column6" type="CSGBox3D" parent="CSGArena/FrameNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.95, -3.4)
+size = Vector3(0.7, 3.9, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="Column7" type="CSGBox3D" parent="CSGArena/FrameNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.95, -11)
+size = Vector3(0.7, 3.9, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="Column8" type="CSGBox3D" parent="CSGArena/FrameSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.7, 13.4)
+size = Vector3(0.7, 3.4, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="Column9" type="CSGBox3D" parent="CSGArena/FrameSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.95, 4.6)
+size = Vector3(0.7, 3.9, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="Column10" type="CSGBox3D" parent="CSGArena/FrameNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.95, -3.4)
+size = Vector3(0.7, 3.9, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="Column11" type="CSGBox3D" parent="CSGArena/FrameNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.95, -11)
+size = Vector3(0.7, 3.9, 0.7)
+material = ExtResource("mat_concrete")
+
+[node name="BeamA" type="CSGBox3D" parent="CSGArena/FrameSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 3.2, 9)
+size = Vector3(0.7, 0.4, 8.1)
+material = ExtResource("mat_concrete")
+
+[node name="BeamB" type="CSGBox3D" parent="CSGArena/FrameSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 3.2, 9)
+size = Vector3(0.7, 0.4, 8.1)
+material = ExtResource("mat_concrete")
+
+[node name="WallA" type="CSGBox3D" parent="CSGArena/FrameSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.25, 0.625, 8.8)
+size = Vector3(0.3, 1.25, 4.4)
+material = ExtResource("mat_bricks")
+
+[node name="WallB" type="CSGBox3D" parent="CSGArena/FrameSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.575, 6.35)
+size = Vector3(3.8, 1.15, 0.3)
+material = ExtResource("mat_bricks")
+
+[node name="WallC" type="CSGBox3D" parent="CSGArena/FrameNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.45, 1.3, -4.2)
+size = Vector3(0.3, 2.6, 6.4)
+material = ExtResource("mat_bricks")
+
+[node name="WallD" type="CSGBox3D" parent="CSGArena/FrameNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.3, -7.45)
+size = Vector3(4.4, 2.6, 0.3)
+material = ExtResource("mat_bricks")
+
+[node name="WallE" type="CSGBox3D" parent="CSGArena/FrameNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 0.625, -9.8)
+size = Vector3(0.3, 1.25, 4.4)
+material = ExtResource("mat_bricks")
+
+[node name="CabinBack" type="CSGBox3D" parent="CSGArena/SiteFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 15.825)
+size = Vector3(4, 2.9, 0.25)
+material = ExtResource("mat_metal")
+
+[node name="CabinWest" type="CSGBox3D" parent="CSGArena/SiteFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.45, 14.925)
+size = Vector3(0.2, 2.9, 2.05)
+material = ExtResource("mat_metal")
+
+[node name="CabinEast" type="CSGBox3D" parent="CSGArena/SiteFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.45, 14.925)
+size = Vector3(0.2, 2.9, 2.05)
+material = ExtResource("mat_metal")
+
+[node name="CabinTop" type="CSGBox3D" parent="CSGArena/SiteFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.975, 14.825)
+size = Vector3(4.2, 0.15, 2.25)
+material = ExtResource("mat_metal")
+
+[node name="West" type="CSGBox3D" parent="CSGArena/CoreWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 1.95, -0.25)
+size = Vector3(0.3, 3.9, 11.2)
+material = ExtResource("mat_concrete_plates")
+
+[node name="North" type="CSGBox3D" parent="CSGArena/CoreWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 1.95, -6)
+size = Vector3(8.5, 3.9, 0.3)
+material = ExtResource("mat_concrete_plates")
+
+[node name="SouthS0" type="CSGBox3D" parent="CSGArena/CoreWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.95, 1.95, 5.5)
+size = Vector3(3.2, 3.9, 0.3)
+material = ExtResource("mat_concrete_plates")
+
+[node name="SouthU0" type="CSGBox3D" parent="CSGArena/CoreWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 3.2, 5.5)
+size = Vector3(2.1, 1.4, 0.3)
+material = ExtResource("mat_concrete_plates")
+
+[node name="SouthEnd" type="CSGBox3D" parent="CSGArena/CoreWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.25, 1.95, 5.5)
+size = Vector3(3.2, 3.9, 0.3)
+material = ExtResource("mat_concrete_plates")
+
+[node name="East" type="CSGBox3D" parent="CSGArena/CoreWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.7, 1.95, -0.25)
+size = Vector3(0.3, 3.9, 11.2)
+material = ExtResource("mat_concrete_plates")
+
+[node name="DeckWest" type="CSGBox3D" parent="CSGArena/DeckSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 4.05, -0.5)
+size = Vector3(30.4, 0.3, 9)
+material = ExtResource("mat_checker_marble")
+
+[node name="DeckEast" type="CSGBox3D" parent="CSGArena/DeckSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.4, 4.05, -0.6)
+size = Vector3(3.2, 0.3, 9.2)
+material = ExtResource("mat_checker_marble")
+
+[node name="DeckStairFront" type="CSGBox3D" parent="CSGArena/DeckSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 4.05, 3.45)
+size = Vector3(2.4, 0.3, 1.1)
+material = ExtResource("mat_checker_marble")
+
+[node name="CoreRoof" type="CSGBox3D" parent="CSGArena/DeckSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.675, 4.05, 4.825)
+size = Vector3(8.65, 0.3, 1.65)
+material = ExtResource("mat_concrete_plates")
+
+[node name="DeckNorth" type="CSGBox3D" parent="CSGArena/DeckNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 4.05, -9.5)
+size = Vector3(30.4, 0.3, 9)
+material = ExtResource("mat_checker_marble")
+
+[node name="DeckNorthEast" type="CSGBox3D" parent="CSGArena/DeckNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.2, 4.05, -9.6)
+size = Vector3(5.6, 0.3, 8.8)
+material = ExtResource("mat_checker_marble")
+
+[node name="East" type="CSGBox3D" parent="CSGArena/PenthouseWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.85, 6, -4.925)
+size = Vector3(0.3, 3.6, 17.85)
+material = ExtResource("mat_concrete_plates")
+
+[node name="GalleryWallS0" type="CSGBox3D" parent="CSGArena/GalleryWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 6, -3.025)
+size = Vector3(0.3, 3.6, 3.65)
+material = ExtResource("mat_marble")
+
+[node name="GalleryWallU0" type="CSGBox3D" parent="CSGArena/GalleryWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 7.2, -0.2)
+size = Vector3(0.3, 1.2, 2)
+material = ExtResource("mat_marble")
+
+[node name="GalleryWallEnd" type="CSGBox3D" parent="CSGArena/GalleryWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 6, 2.35)
+size = Vector3(0.3, 3.6, 3.1)
+material = ExtResource("mat_marble")
+
+[node name="NorthEastS0" type="CSGBox3D" parent="CSGArena/TechWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.575, 6, -14)
+size = Vector3(2.85, 3.6, 0.3)
+material = ExtResource("mat_concrete_plates")
+
+[node name="NorthEastU0" type="CSGBox3D" parent="CSGArena/TechWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1, 7.3, -14)
+size = Vector3(2.2, 1, 0.3)
+material = ExtResource("mat_concrete_plates")
+
+[node name="NorthEastEnd" type="CSGBox3D" parent="CSGArena/TechWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.45, 6, -14)
+size = Vector3(10.5, 3.6, 0.3)
+material = ExtResource("mat_concrete_plates")
+
+[node name="TechWest" type="CSGBox3D" parent="CSGArena/TechWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 6, -11.35)
+size = Vector3(0.3, 3.6, 5)
+material = ExtResource("mat_concrete")
+
+[node name="TechSouthS0" type="CSGBox3D" parent="CSGArena/TechWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.475, 6, -9)
+size = Vector3(2.65, 3.6, 0.3)
+material = ExtResource("mat_concrete")
+
+[node name="TechSouthU0" type="CSGBox3D" parent="CSGArena/TechWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.7, 7.15, -9)
+size = Vector3(1.8, 1.3, 0.3)
+material = ExtResource("mat_concrete")
+
+[node name="TechSouthEnd" type="CSGBox3D" parent="CSGArena/TechWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.15, 6, -9)
+size = Vector3(3.1, 3.6, 0.3)
+material = ExtResource("mat_concrete")
+
+[node name="StairNorth" type="CSGBox3D" parent="CSGArena/PenthouseWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.325, 6, -5.3)
+size = Vector3(2.75, 3.6, 0.3)
+material = ExtResource("mat_concrete")
+
+[node name="Bar" type="CSGBox3D" parent="CSGArena/PenthouseWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 4.75, 1)
+size = Vector3(3.2, 1.1, 0.8)
+material = ExtResource("mat_panel_wood")
+
+[node name="BarShelf" type="CSGBox3D" parent="CSGArena/PenthouseWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.2, 5.3, 3.45)
+size = Vector3(3.2, 2.2, 0.5)
+material = ExtResource("mat_panel_wood")
+
+[node name="SouthS0" type="CSGBox3D" parent="CSGArena/OfficeWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.925, 6, -5)
+size = Vector3(7.85, 3.6, 0.3)
+material = ExtResource("mat_panel_wood")
+
+[node name="SouthU0" type="CSGBox3D" parent="CSGArena/OfficeWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 7.31, -5)
+size = Vector3(2, 0.98, 0.3)
+material = ExtResource("mat_panel_wood")
+
+[node name="SouthEnd" type="CSGBox3D" parent="CSGArena/OfficeWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.425, 6, -5)
+size = Vector3(7.15, 3.6, 0.3)
+material = ExtResource("mat_panel_wood")
+
+[node name="East" type="CSGBox3D" parent="CSGArena/OfficeWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 6, -9.5)
+size = Vector3(0.3, 3.6, 8.7)
+material = ExtResource("mat_panel_wood")
+
+[node name="Desk" type="CSGBox3D" parent="CSGArena/OfficeWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 4.61, -10.6)
+size = Vector3(2.8, 0.82, 1.2)
+material = ExtResource("mat_panel_wood")
+
+[node name="Cabinet" type="CSGBox3D" parent="CSGArena/OfficeWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.55, 5.3, -5.43)
+size = Vector3(2.7, 2.2, 0.54)
+material = ExtResource("mat_panel_wood")
+
+[node name="Slab" type="CSGBox3D" parent="CSGArena/Helipad"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 4, -22.5)
+size = Vector3(22, 0.4, 17)
+material = ExtResource("mat_concrete_plates")
+
+[node name="PadStep" type="CSGBox3D" parent="CSGArena/Helipad"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1, 4.21, -14.475)
+size = Vector3(3, 0.02, 0.65)
+material = ExtResource("mat_metal")
+
+[node name="Ceilings" type="Node3D" parent="."]
+
+[node name="LoungeCeiling" parent="Ceilings" instance=ExtResource("ceiling_sheet")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.8, -0.5)
+size = Vector2(36, 9)
+beam_step = 4.5
+
+[node name="OfficeCeiling" parent="Ceilings" instance=ExtResource("ceiling_sheet")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.8, -9.5)
+size = Vector2(36, 9)
+beam_step = 4.5
+
+[node name="Architecture" type="Node3D" parent="."]
+
+[node name="ScaffoldStairs" parent="Architecture" instance=ExtResource("steel_staircase")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 0, 11.6)
+width = 2.3
+run_length = 7.6
+rise_height = 4.2
+
+[node name="CoreStairs" parent="Architecture" instance=ExtResource("steel_staircase")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 0, 2.4)
+width = 2.3
+run_length = 7.6
+rise_height = 4.2
+
+[node name="Facade0" parent="Architecture" instance=ExtResource("panorama_glass")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.4, 4.2, 3.94)
+length = 11.0
+height = 3.5999999999999996
+
+[node name="Facade1" parent="Architecture" instance=ExtResource("panorama_glass")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 4.2, 3.94)
+length = 11.0
+height = 3.5999999999999996
+
+[node name="Facade2" parent="Architecture" instance=ExtResource("panorama_glass")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 4.2, 3.94)
+length = 10.7
+height = 3.5999999999999996
+
+[node name="OfficeNorthGlass" parent="Architecture" instance=ExtResource("panorama_glass")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 4.2, -13.94)
+length = 16.8
+height = 3.5999999999999996
+
+[node name="BayWestGlass" parent="Architecture" instance=ExtResource("panorama_glass")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14.94, 4.2, -9.4)
+length = 8.8
+height = 3.5999999999999996
+
+[node name="BayGlass" parent="Architecture" instance=ExtResource("panorama_glass")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -11.4, 4.2, -9.5)
+length = 8.7
+height = 3.5999999999999996
+
+[node name="GalleryRail" parent="Architecture" instance=ExtResource("metal_railing")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -17.9, 4.2, -5)
+length = 18.0
+
+[node name="GalleryRailNorth" parent="Architecture" instance=ExtResource("metal_railing")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -16.5, 4.2, -13.9)
+length = 2.8
+
+[node name="StairRailWest" parent="Architecture" instance=ExtResource("metal_railing")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12.4, 4.2, -1.15)
+length = 8.1
+
+[node name="StairRailEast" parent="Architecture" instance=ExtResource("metal_railing")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 14.8, 4.2, -1.15)
+length = 8.1
+
+[node name="StairRailSouth" parent="Architecture" instance=ExtResource("metal_railing")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 13.6, 4.2, 2.9)
+length = 2.4
+
+[node name="LedgeRail" parent="Architecture" instance=ExtResource("metal_railing")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.7, 4.2, 5.6)
+length = 8.6
+
+[node name="BarrierWest" parent="Architecture" instance=ExtResource("safety_barrier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -17.9, 0, 1)
+length = 30.0
+collider_height = 3.7
+
+[node name="BarrierSouthWest" parent="Architecture" instance=ExtResource("safety_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 15.9)
+length = 16.0
+collider_height = 7.0
+
+[node name="BarrierSouthEast" parent="Architecture" instance=ExtResource("safety_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 15.9)
+length = 16.0
+collider_height = 7.0
+
+[node name="BarrierEast" parent="Architecture" instance=ExtResource("safety_barrier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 17.9, 0, 10.7)
+length = 10.4
+collider_height = 7.0
+
+[node name="BarrierEastInner" parent="Architecture" instance=ExtResource("safety_barrier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 17.9, 0, -10)
+length = 8.0
+collider_height = 3.7
+
+[node name="BarrierNorth" parent="Architecture" instance=ExtResource("safety_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -13.9)
+length = 36.0
+collider_height = 3.7
+
+[node name="BarrierPadWest" parent="Architecture" instance=ExtResource("safety_barrier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6.9, 4.2, -22.5)
+length = 17.0
+collider_height = 7.0
+
+[node name="BarrierPadEast" parent="Architecture" instance=ExtResource("safety_barrier")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 14.9, 4.2, -22.5)
+length = 17.0
+collider_height = 7.0
+
+[node name="BarrierPadNorth" parent="Architecture" instance=ExtResource("safety_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 4.2, -30.9)
+length = 22.0
+collider_height = 7.0
+
+[node name="BarrierPadCornerWest" parent="Architecture" instance=ExtResource("safety_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 4.2, -14.1)
+length = 0.9
+collider_height = 7.0
+
+[node name="LoungeColumn0" parent="Architecture" instance=ExtResource("noir_column")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 4.2, 1.2)
+height = 3.5999999999999996
+radius = 0.3
+
+[node name="LoungeColumn1" parent="Architecture" instance=ExtResource("noir_column")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 4.2, 1.2)
+height = 3.5999999999999996
+radius = 0.3
+
+[node name="LoungeColumn2" parent="Architecture" instance=ExtResource("noir_column")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 4.2, -3.4)
+height = 3.5999999999999996
+radius = 0.3
+
+[node name="PadMark" parent="Architecture" instance=ExtResource("helipad_marking")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 4.215, -24.4)
+radius = 5.0
+
+[node name="Backdrop" type="Node3D" parent="."]
+
+[node name="Skyline" parent="Backdrop" instance=ExtResource("city_skyline")]
+
+[node name="TowerBody" type="MeshInstance3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -45.52, 1)
+material_override = ExtResource("mat_city")
+cast_shadow = 0
+mesh = SubResource("TowerMesh")
+
+[node name="Site" type="Node3D" parent="."]
+
+[node name="Materials0" parent="Site" instance=ExtResource("building_materials")]
+transform = Transform3D(0.99452, 0, 0.10453, 0, 1, 0, -0.10453, 0, 0.99452, -14, 0, 6.4)
+kind = 0
+
+[node name="Materials1" parent="Site" instance=ExtResource("building_materials")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, 13.6)
+kind = 2
+
+[node name="Materials2" parent="Site" instance=ExtResource("building_materials")]
+transform = Transform3D(0.97815, 0, 0.20791, 0, 1, 0, -0.20791, 0, 0.97815, 6.8, 0, 13.8)
+kind = 0
+
+[node name="Materials3" parent="Site" instance=ExtResource("building_materials")]
+transform = Transform3D(0.17365, 0, 0.98481, 0, 1, 0, -0.98481, 0, 0.17365, 9, 0, 8.2)
+kind = 1
+
+[node name="Materials4" parent="Site" instance=ExtResource("building_materials")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, 1.6)
+kind = 1
+
+[node name="Materials5" parent="Site" instance=ExtResource("building_materials")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.6, 0, -5.4)
+kind = 2
+
+[node name="Materials6" parent="Site" instance=ExtResource("building_materials")]
+transform = Transform3D(0.9703, 0, 0.24192, 0, 1, 0, -0.24192, 0, 0.9703, 1, 0, -10.6)
+kind = 0
+
+[node name="Materials7" parent="Site" instance=ExtResource("building_materials")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.2, 0, -10.8)
+kind = 1
+
+[node name="Materials8" parent="Site" instance=ExtResource("building_materials")]
+transform = Transform3D(0.99027, 0, -0.13917, 0, 1, 0, 0.13917, 0, 0.99027, 6.6, 0, 2.2)
+kind = 2
+
+[node name="Materials9" parent="Site" instance=ExtResource("building_materials")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 0, -10.6)
+kind = 0
+
+[node name="Materials10" parent="Site" instance=ExtResource("building_materials")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.4, 0, 13.6)
+kind = 2
+
+[node name="LiftStrip" type="MeshInstance3D" parent="Site"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.86, 14.6)
+material_override = ExtResource("mat_candle")
+cast_shadow = 0
+mesh = SubResource("LiftStripMesh")
+
+[node name="SiteContainer" parent="Site" instance=ExtResource("shipping_container")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.8, 0, 9.2)
+color_variant = 1
+container_size = Vector3(2.4, 2.5, 4.6)
+
+[node name="Barrel0" parent="Site" instance=ExtResource("metal_barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6, 0, 1.8)
+color_variant = 0
+
+[node name="Barrel1" parent="Site" instance=ExtResource("metal_barrel")]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 7.6, 0, -4.6)
+color_variant = 1
+
+[node name="Barrel2" parent="Site" instance=ExtResource("metal_barrel")]
+transform = Transform3D(0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, 0.5, 2.6, 0, 9.4)
+color_variant = 1
+
+[node name="WorkLamp0" parent="Site" instance=ExtResource("industrial_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.4, 3.05, 9.4)
+cord_length = 0.35
+light_enabled = false
+beam_strength = 0.1
+lamp_color = Color(0.78, 0.88, 1, 1)
+
+[node name="WorkLamp1" parent="Site" instance=ExtResource("industrial_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 3.05, 11)
+cord_length = 0.35
+light_enabled = false
+beam_strength = 0.1
+lamp_color = Color(1, 0.74, 0.44, 1)
+
+[node name="WorkLamp2" parent="Site" instance=ExtResource("industrial_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 3.2, -5)
+cord_length = 0.6
+light_enabled = false
+beam_strength = 0.1
+lamp_color = Color(1, 0.74, 0.44, 1)
+
+[node name="Interior" type="Node3D" parent="."]
+
+[node name="OfficeCarpet" type="MeshInstance3D" parent="Interior"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 4.212, -8.6)
+material_override = ExtResource("mat_velvet")
+mesh = SubResource("CarpetMesh")
+
+[node name="Sofa0" parent="Interior" instance=ExtResource("lounge_sofa")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 4.2, 1.6)
+length = 3.0
+
+[node name="Sofa1" parent="Interior" instance=ExtResource("lounge_sofa")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.4, 4.2, -1.6)
+length = 3.0
+
+[node name="Sofa2" parent="Interior" instance=ExtResource("lounge_sofa")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2.4, 4.2, 1)
+length = 2.4
+
+[node name="Sofa3" parent="Interior" instance=ExtResource("lounge_sofa")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.6, 4.2, -7.2)
+length = 2.4
+
+[node name="Vitrine0" parent="Interior" instance=ExtResource("display_case")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.6, 4.2, 2.6)
+exhibit = 2
+
+[node name="Vitrine1" parent="Interior" instance=ExtResource("display_case")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.6, 4.2, -3.6)
+exhibit = 0
+
+[node name="Vitrine2" parent="Interior" instance=ExtResource("display_case")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 4.2, -3.8)
+exhibit = 3
+
+[node name="Vitrine3" parent="Interior" instance=ExtResource("display_case")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 4.2, -7.4)
+exhibit = 1
+
+[node name="Rack0" parent="Interior" instance=ExtResource("server_rack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 4.2, -13.3)
+led_seed = 0
+
+[node name="Rack1" parent="Interior" instance=ExtResource("server_rack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.86, 4.2, -13.3)
+led_seed = 1
+
+[node name="Rack2" parent="Interior" instance=ExtResource("server_rack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.72, 4.2, -13.3)
+led_seed = 2
+
+[node name="LoungeLustre" parent="Interior" instance=ExtResource("chandelier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 7.8, -0.4)
+drop = 0.7
+radius = 0.75
+
+[node name="BarLustre" parent="Interior" instance=ExtResource("chandelier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 7.8, -1.4)
+drop = 0.6
+radius = 0.5
+
+[node name="Painting0" parent="Interior" instance=ExtResource("framed_painting")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.84, 6.1, -7)
+
+[node name="Painting1" parent="Interior" instance=ExtResource("framed_painting")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.6, 6.1, -5.17)
+
+[node name="Painting2" parent="Interior" instance=ExtResource("framed_painting")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.4, 6.1, -4.83)
+
+[node name="Painting3" parent="Interior" instance=ExtResource("framed_painting")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 6.1, -4.83)
+
+[node name="Pad" type="Node3D" parent="."]
+
+[node name="Helicopter" parent="Pad" instance=ExtResource("helicopter")]
+transform = Transform3D(0.91355, 0, 0.40674, 0, 1, 0, -0.40674, 0, 0.91355, 4, 4.2, -24.6)
+
+[node name="PadCrates" parent="Pad" instance=ExtResource("crate_stack")]
+transform = Transform3D(0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, 0.98481, -4.6, 4.2, -17.4)
+layout = 2
+
+[node name="PadBarrel" parent="Pad" instance=ExtResource("metal_barrel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 4.2, -17)
+color_variant = 0
+
+[node name="PadMaterials" parent="Pad" instance=ExtResource("building_materials")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.4, 4.2, -28.4)
+kind = 2
+
+[node name="Beacons" type="Node3D" parent="."]
+
+[node name="Beacon0" parent="Beacons" instance=ExtResource("alarm_beacon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 7.78, -7)
+light_enabled = false
+
+[node name="Beacon1" parent="Beacons" instance=ExtResource("alarm_beacon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 7.78, -11)
+light_enabled = false
+
+[node name="Beacon2" parent="Beacons" instance=ExtResource("alarm_beacon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 7.6, -14.3)
+light_enabled = false
+
+[node name="Beacon3" parent="Beacons" instance=ExtResource("alarm_beacon")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.88, -1)
+light_enabled = false
+
+[node name="Puddle0" parent="Site" instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.012, 11.6)
+size = Vector2(4.4, 2.4)
+shape_seed = 4
+
+[node name="Puddle1" parent="Site" instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0.012, 12.4)
+size = Vector2(3, 2.2)
+shape_seed = 5
+
+[node name="Puddle2" parent="Site" instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 0.012, 12.4)
+size = Vector2(3.6, 2.6)
+shape_seed = 6
+
+[node name="Puddle3" parent="Site" instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.012, 13.4)
+size = Vector2(3, 2.2)
+shape_seed = 7
+
+[node name="Puddle4" parent="Pad" instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 4.218, -20)
+size = Vector2(3.4, 2.6)
+shape_seed = 8
+
+[node name="Puddle5" parent="Pad" instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 4.218, -26)
+size = Vector2(3.8, 3)
+shape_seed = 9
+
+[node name="Operatives" type="Node3D" parent="."]
+
+[node name="OperativeOne" parent="Operatives" instance=ExtResource("player_character")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0, 14.6)
+profile = ExtResource("character_1_profile")
+
+[node name="OperativeTwo" parent="Operatives" instance=ExtResource("player_character")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, 14.9)
+profile = ExtResource("character_2_profile")
+
+[node name="PatrolWaypoints" type="Node3D" parent="."]
+
+[node name="SiteWestA" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, 0, 12)
+
+[node name="SiteWestB" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.8, 0, 2.4)
+
+[node name="SiteWestC" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, 2.6)
+
+[node name="SiteWestD" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, 8.6)
+
+[node name="SiteEastA" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.8, 0, 13.4)
+
+[node name="SiteEastB" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0, 7.4)
+
+[node name="SiteEastC" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0, 5)
+
+[node name="SiteEastD" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -5.4)
+
+[node name="SiteEastE" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -2)
+
+[node name="GalleryA" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.4, 4.2, 2.4)
+
+[node name="GalleryB" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.4, 4.2, -12.4)
+
+[node name="LoungeA" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 4.2, 2.8)
+
+[node name="LoungeB" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 4.2, 2.6)
+
+[node name="LoungeC" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 4.2, -3.4)
+
+[node name="LoungeD" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.8, 4.2, -3)
+
+[node name="HallA" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4, 4.2, -5.8)
+
+[node name="HallB" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 4.2, -11.4)
+
+[node name="HallC" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 4.2, 2.4)
+
+[node name="HallD" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 4.2, -2.6)
+
+[node name="PadA" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 4.2, -20)
+
+[node name="PadB" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, 4.2, -16.8)
+
+[node name="PadC" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 4.2, -25.4)
+
+[node name="PadSpawn" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 4.2, -16.6)
+
+[node name="LiftSpawn" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14.4)
+
+[node name="CoreTop" type="Marker3D" parent="PatrolWaypoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 4.2, -7)
+
+[node name="Guards" type="Node3D" parent="."]
+
+[node name="SiteWest" parent="Guards" instance=ExtResource("guard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.8, 0, 2.4)
+outfit_variant = 0
+patrol_waypoint_paths = Array[NodePath]([NodePath("../../PatrolWaypoints/SiteWestB"), NodePath("../../PatrolWaypoints/SiteWestC"), NodePath("../../PatrolWaypoints/SiteWestD"), NodePath("../../PatrolWaypoints/SiteWestA")])
+
+[node name="SiteEast" parent="Guards" instance=ExtResource("guard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -5.4)
+outfit_variant = 0
+patrol_waypoint_paths = Array[NodePath]([NodePath("../../PatrolWaypoints/SiteEastD"), NodePath("../../PatrolWaypoints/SiteEastC"), NodePath("../../PatrolWaypoints/SiteEastB"), NodePath("../../PatrolWaypoints/SiteEastC"), NodePath("../../PatrolWaypoints/SiteEastE")])
+
+[node name="EliteGallery" parent="Guards" instance=ExtResource("guard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.4, 4.2, -12.4)
+outfit_variant = 1
+patrol_waypoint_paths = Array[NodePath]([NodePath("../../PatrolWaypoints/GalleryB"), NodePath("../../PatrolWaypoints/GalleryA")])
+max_health = 130.0
+shot_damage = 20.0
+fire_interval = 1.0
+suspicion_to_alert_time = 2.1
+
+[node name="EliteLounge" parent="Guards" instance=ExtResource("guard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 4.2, -3.4)
+outfit_variant = 1
+patrol_waypoint_paths = Array[NodePath]([NodePath("../../PatrolWaypoints/LoungeC"), NodePath("../../PatrolWaypoints/LoungeB"), NodePath("../../PatrolWaypoints/LoungeA"), NodePath("../../PatrolWaypoints/LoungeD")])
+max_health = 130.0
+shot_damage = 20.0
+fire_interval = 1.0
+suspicion_to_alert_time = 2.1
+
+[node name="EliteHall" parent="Guards" instance=ExtResource("guard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4, 4.2, -5.8)
+outfit_variant = 1
+patrol_waypoint_paths = Array[NodePath]([NodePath("../../PatrolWaypoints/HallA"), NodePath("../../PatrolWaypoints/HallB"), NodePath("../../PatrolWaypoints/HallA"), NodePath("../../PatrolWaypoints/HallD"), NodePath("../../PatrolWaypoints/HallC")])
+max_health = 130.0
+shot_damage = 20.0
+fire_interval = 1.0
+suspicion_to_alert_time = 2.1
+
+[node name="ElitePad" parent="Guards" instance=ExtResource("guard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 4.2, -25.4)
+outfit_variant = 1
+patrol_waypoint_paths = Array[NodePath]([NodePath("../../PatrolWaypoints/PadC"), NodePath("../../PatrolWaypoints/PadB"), NodePath("../../PatrolWaypoints/PadA"), NodePath("../../PatrolWaypoints/PadB")])
+max_health = 130.0
+shot_damage = 20.0
+fire_interval = 1.0
+suspicion_to_alert_time = 2.1
+
+[node name="Interactables" type="Node3D" parent="."]
+
+[node name="TargetCase" parent="Interactables" instance=ExtResource("evidence_folder")]
+transform = Transform3D(0.97815, 0, 0.20791, 0, 1, 0, -0.20791, 0, 0.97815, -5.6, 5.02, -10.5)
+
+[node name="BonusSafe" parent="Interactables" instance=ExtResource("broker_vault")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.84, 4.2, -10.4)
+
+[node name="OfficeDoor" parent="Interactables" instance=ExtResource("security_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 4.2, -5)
+title = "Кабинет Брокера"
+hack_duration = 5.0
+
+[node name="JammedDoor" parent="Interactables" instance=ExtResource("jammed_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 0, 5.5)
+title = "Дверь лестничной шахты"
+
+[node name="SecurityCamera" parent="Interactables" instance=ExtResource("security_camera")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -12, 3, 5)
+sweep_half_angle_deg = 40.0
+
+[node name="CoreCamera" parent="Interactables" instance=ExtResource("security_camera")]
+transform = Transform3D(-0.81915, 0, -0.57358, 0, 1, 0, 0.57358, 0, -0.81915, 10.4, 3, 5.7)
+sweep_half_angle_deg = 30.0
+sweep_period = 8.0
+
+[node name="LoungeCamera" parent="Interactables" instance=ExtResource("security_camera")]
+transform = Transform3D(-0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, -0.76604, 0.4, 7.1, -4.8)
+sweep_half_angle_deg = 34.0
+
+[node name="PadCamera" parent="Interactables" instance=ExtResource("security_camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.6, 7, -14.2)
+sweep_half_angle_deg = 40.0
+sweep_period = 10.0
+
+[node name="ElectricPanel" parent="Interactables" instance=ExtResource("electric_panel")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.2, 1.4, -2.2)
+title = "Щиток стройплощадки"
+hack_duration = 2.5
+linked_nodes = Array[NodePath]([NodePath("../SecurityCamera"), NodePath("../CoreCamera"), NodePath("../../Site/WorkLamp0"), NodePath("../../Lights/SiteWestLight")])
+
+[node name="PenthousePanel" parent="Interactables" instance=ExtResource("electric_panel")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 17.55, 5.6, -11.2)
+title = "Щиток пентхауса"
+hack_duration = 3.0
+linked_nodes = Array[NodePath]([NodePath("../LoungeCamera"), NodePath("../PadCamera")])
+
+[node name="Cables" type="Node3D" parent="."]
+
+[node name="CableScaffold" parent="Cables" instance=ExtResource("power_cable")]
+points = PackedVector3Array(9.28, 2, -2.3, 9.28, 3.75, -2.3, 9.28, 3.75, 4.6, -12, 3.75, 4.6, -12, 3.75, 5, -12, 3.15, 5)
+
+[node name="CableCore" parent="Cables" instance=ExtResource("power_cable")]
+points = PackedVector3Array(9.28, 2, -2.1, 9.28, 3.6, -2.1, 9.28, 3.6, 5.72, 10.4, 3.6, 5.72, 10.4, 3.15, 5.72)
+
+[node name="CableLounge" parent="Cables" instance=ExtResource("power_cable")]
+points = PackedVector3Array(17.62, 6.2, -11.1, 17.62, 7.6, -11.1, 17.62, 7.6, -8.8, 10.1, 7.6, -8.8, 2.2, 7.6, -4.9, 0.4, 7.6, -4.82, 0.4, 7.2, -4.82)
+
+[node name="CablePad" parent="Cables" instance=ExtResource("power_cable")]
+points = PackedVector3Array(17.62, 6.2, -11.3, 17.62, 7.5, -11.3, 17.62, 7.5, -13.8, 9.6, 7.5, -13.8, 9.6, 7.5, -14.2, 9.6, 7.1, -14.2)
+
+[node name="Clues" type="Node3D" parent="."]
+
+[node name="BlueprintNote" parent="Clues" instance=ExtResource("story_note")]
+transform = Transform3D(0.91355, 0, 0.40674, 0, 1, 0, -0.40674, 0, 0.91355, -1, 1.15, 6.35)
+note_id = &"note_blueprint"
+title = "План этажа"
+
+[node name="LedgerNote" parent="Clues" instance=ExtResource("story_note")]
+transform = Transform3D(0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, 0.98481, 10.4, 5.3, 1)
+note_id = &"note_ledger"
+title = "Барный счёт"
+
+[node name="ExtractionZone" parent="." instance=ExtResource("extraction_zone")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 4.2, -20.6)
+
+[node name="RadioDialogueManager" type="Node" parent="."]
+script = ExtResource("radio_dialogue_manager")
+
+[node name="CharacterSwitcher" type="Node3D" parent="."]
+script = ExtResource("character_switcher")
+
+[node name="GameHUD" parent="." instance=ExtResource("hud")]

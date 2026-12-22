@@ -1,0 +1,420 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="Script" path="res://scripts/endings/ending_last_share.gd" id="ending_last_share"]
+[ext_resource type="Material" path="res://resources/materials/mat_asphalt.tres" id="mat_asphalt"]
+[ext_resource type="Material" path="res://resources/props/mat_pad_paint.tres" id="mat_pad_paint"]
+[ext_resource type="Material" path="res://resources/materials/mat_metal.tres" id="mat_metal"]
+[ext_resource type="PackedScene" path="res://scenes/props/metal_railing.tscn" id="metal_railing"]
+[ext_resource type="PackedScene" path="res://scenes/props/city_skyline.tscn" id="city_skyline"]
+[ext_resource type="PackedScene" path="res://scenes/props/black_sedan.tscn" id="black_sedan"]
+[ext_resource type="PackedScene" path="res://scenes/props/money_bags.tscn" id="money_bags"]
+[ext_resource type="PackedScene" path="res://scenes/props/puddle.tscn" id="puddle"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.02, 0.028, 0.058, 1)
+sky_horizon_color = Color(0.11, 0.12, 0.2, 1)
+ground_bottom_color = Color(0.03, 0.035, 0.055, 1)
+ground_horizon_color = Color(0.09, 0.1, 0.15, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+tonemap_mode = 3
+glow_enabled = true
+adjustment_enabled = true
+ambient_light_color = Color(0.36, 0.4, 0.55, 1)
+ambient_light_energy = 0.6
+glow_intensity = 0.75
+fog_enabled = true
+fog_light_color = Color(0.1, 0.11, 0.18, 1)
+fog_density = 0.012
+
+[sub_resource type="BoxMesh" id="RoadMesh"]
+size = Vector3(12, 0.5, 220)
+
+[sub_resource type="BoxMesh" id="LineMesh"]
+size = Vector3(0.16, 0.012, 2.4)
+
+[sub_resource type="BoxMesh" id="BeamMesh"]
+size = Vector3(0.5, 12, 0.5)
+
+[sub_resource type="BoxMesh" id="TopMesh"]
+size = Vector3(13, 0.6, 0.6)
+
+[sub_resource type="BoxMesh" id="BarMesh"]
+size = Vector3(0.62, 0.16, 0.24)
+
+[sub_resource type="StandardMaterial3D" id="RedMat"]
+albedo_color = Color(1, 0.08, 0.05, 1)
+emission_enabled = true
+emission = Color(1, 0.08, 0.05, 1)
+emission_energy_multiplier = 7.0
+
+[sub_resource type="StandardMaterial3D" id="BlueMat"]
+albedo_color = Color(0.1, 0.25, 1, 1)
+emission_enabled = true
+emission = Color(0.1, 0.25, 1, 1)
+emission_energy_multiplier = 7.0
+
+[sub_resource type="StandardMaterial3D" id="RainMat"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.76, 0.86, 0.98, 0.34)
+
+[sub_resource type="BoxMesh" id="RainMesh"]
+material = SubResource("RainMat")
+size = Vector3(0.014, 0.78, 0.014)
+
+[sub_resource type="ParticleProcessMaterial" id="RainProcess"]
+particle_flag_align_y = true
+emission_shape = 3
+emission_box_extents = Vector3(9, 0.5, 16)
+direction = Vector3(0.22, -1, 0.14)
+spread = 3.5
+initial_velocity_min = 20.0
+initial_velocity_max = 26.0
+gravity = Vector3(1.8, -12, 1.1)
+
+[node name="EndingLastShare" type="Node3D"]
+script = ExtResource("ending_last_share")
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.91355, -0.32051, 0.25041, 0, 0.61566, 0.78801, -0.40674, -0.71988, 0.56243, 0, 20, 0)
+shadow_enabled = true
+directional_shadow_max_distance = 50.0
+light_color = Color(0.48, 0.58, 0.86, 1)
+light_energy = 0.8
+
+[node name="Road" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, -40)
+material_override = ExtResource("mat_asphalt")
+mesh = SubResource("RoadMesh")
+
+[node name="Line0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 24)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 18)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 12)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 6)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, 0)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -6)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line6" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -12)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line7" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -18)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line8" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -24)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line9" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -30)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line10" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -36)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line11" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -42)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line12" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -48)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line13" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -54)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line14" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -60)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line15" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -66)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line16" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -72)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line17" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -78)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line18" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -84)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line19" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -90)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line20" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -96)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line21" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -102)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line22" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -108)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Line23" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -114)
+material_override = ExtResource("mat_pad_paint")
+mesh = SubResource("LineMesh")
+
+[node name="Tower00" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 5.5, 14)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Tower01" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 5.5, 14)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Cross0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.2, 14)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("TopMesh")
+
+[node name="Tower10" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 5.5, -8)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Tower11" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 5.5, -8)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Cross1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.2, -8)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("TopMesh")
+
+[node name="Tower20" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 5.5, -30)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Tower21" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 5.5, -30)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Cross2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.2, -30)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("TopMesh")
+
+[node name="Tower30" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 5.5, -52)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Tower31" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 5.5, -52)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Cross3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.2, -52)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("TopMesh")
+
+[node name="Tower40" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 5.5, -74)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Tower41" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 5.5, -74)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Cross4" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.2, -74)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("TopMesh")
+
+[node name="Tower50" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 5.5, -96)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Tower51" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 5.5, -96)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("BeamMesh")
+
+[node name="Cross5" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.2, -96)
+material_override = ExtResource("mat_metal")
+mesh = SubResource("TopMesh")
+
+[node name="RailWest" parent="." instance=ExtResource("metal_railing")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -5.8, 0, -30)
+length = 120.0
+
+[node name="RailEast" parent="." instance=ExtResource("metal_railing")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.8, 0, -30)
+length = 120.0
+
+[node name="Skyline" parent="." instance=ExtResource("city_skyline")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, -30)
+inner_radius = 52.0
+max_top = 46.0
+base_y = -50.0
+
+[node name="HeroCar" parent="." instance=ExtResource("black_sedan")]
+hollow_trunk = true
+headlight_energy = 9.0
+
+[node name="Money" parent="HeroCar" instance=ExtResource("money_bags")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 1.92)
+
+[node name="Sirens" type="Node3D" parent="."]
+
+[node name="Red" type="OmniLight3D" parent="Sirens"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 3.4, 12)
+light_color = Color(1, 0.1, 0.08, 1)
+light_energy = 0.0
+omni_range = 22.0
+omni_attenuation = 0.7
+
+[node name="Blue" type="OmniLight3D" parent="Sirens"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 3.4, 12)
+light_color = Color(0.15, 0.3, 1, 1)
+light_energy = 0.0
+omni_range = 22.0
+omni_attenuation = 0.7
+
+[node name="Police0" parent="Sirens" instance=ExtResource("black_sedan")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 0, 40)
+headlight_energy = 5.0
+
+[node name="RedBar" type="MeshInstance3D" parent="Sirens/Police0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, 1.54, 0.25)
+material_override = SubResource("RedMat")
+cast_shadow = 0
+mesh = SubResource("BarMesh")
+
+[node name="BlueBar" type="MeshInstance3D" parent="Sirens/Police0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 1.54, 0.25)
+material_override = SubResource("BlueMat")
+cast_shadow = 0
+mesh = SubResource("BarMesh")
+
+[node name="Police1" parent="Sirens" instance=ExtResource("black_sedan")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 46)
+headlight_energy = 5.0
+
+[node name="RedBar" type="MeshInstance3D" parent="Sirens/Police1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, 1.54, 0.25)
+material_override = SubResource("RedMat")
+cast_shadow = 0
+mesh = SubResource("BarMesh")
+
+[node name="BlueBar" type="MeshInstance3D" parent="Sirens/Police1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 1.54, 0.25)
+material_override = SubResource("BlueMat")
+cast_shadow = 0
+mesh = SubResource("BarMesh")
+
+[node name="Police2" parent="Sirens" instance=ExtResource("black_sedan")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, 56)
+headlight_energy = 5.0
+
+[node name="RedBar" type="MeshInstance3D" parent="Sirens/Police2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, 1.54, 0.25)
+material_override = SubResource("RedMat")
+cast_shadow = 0
+mesh = SubResource("BarMesh")
+
+[node name="BlueBar" type="MeshInstance3D" parent="Sirens/Police2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 1.54, 0.25)
+material_override = SubResource("BlueMat")
+cast_shadow = 0
+mesh = SubResource("BarMesh")
+
+[node name="Trunk" type="OmniLight3D" parent="HeroCar"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 3.3)
+light_color = Color(1, 0.82, 0.56, 1)
+light_energy = 4.2
+omni_range = 5
+
+[node name="Rain" type="GPUParticles3D" parent="." groups=["rain"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13, 0)
+amount = 420
+lifetime = 1.25
+visibility_aabb = AABB(-13, -16, -20, 26, 18, 40)
+process_material = SubResource("RainProcess")
+draw_pass_1 = SubResource("RainMesh")
+
+[node name="Puddle0" parent="." instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.012, 5.4)
+size = Vector2(3.4, 4)
+shape_seed = 31
+
+[node name="Puddle1" parent="." instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.012, 8.6)
+size = Vector2(3, 3.6)
+shape_seed = 32
+
+[node name="Puddle2" parent="." instance=ExtResource("puddle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.012, -8)
+size = Vector2(4, 5)
+shape_seed = 33

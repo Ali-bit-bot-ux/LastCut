@@ -8,6 +8,7 @@ const NAV_WAYPOINT_TOLERANCE: float = 0.3
 ## A cutscene close-up keeps this distance from a wall.
 const CLOSE_UP_WALL_MARGIN: float = 0.35
 const GUARD_SCENE_PATH: String = "res://scenes/guard.tscn"
+const PARTNER_DOWN_AT_EXIT: String = "Напарник ранен — без него не уйти"
 
 @export var skip_planning_in_headless: bool = true
 @export var skip_cutscenes_in_headless: bool = true
@@ -50,8 +51,18 @@ func _process(delta: float) -> void:
 
 
 func _on_extraction_triggered(character: PlayerCharacter) -> void:
-	if character == _switcher.get_active_character() and character.is_active() and not is_cutscene_playing():
-		super._on_extraction_triggered(character)
+	if character != _switcher.get_active_character() or not character.is_active() or is_cutscene_playing():
+		return
+	if _leaves_together() and _is_partner_down():
+		if not _hud.get_feedback_text().begins_with(PARTNER_DOWN_AT_EXIT):
+			_hud.show_feedback(PARTNER_DOWN_AT_EXIT, 2.6)
+		return
+	super._on_extraction_triggered(character)
+
+
+## Chapters whose finale shows both heroes do not let one leave the other wounded.
+func _leaves_together() -> bool:
+	return false
 
 
 func _exit_tree() -> void:

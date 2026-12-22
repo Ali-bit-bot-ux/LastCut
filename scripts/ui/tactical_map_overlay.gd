@@ -106,6 +106,7 @@ func _draw() -> void:
 	if not is_ch1 or _paper_texture_rect == null or _paper_texture_rect.texture == null:
 		draw_rect(paper_rect, FALLBACK_PAPER_COLOR, true)
 		draw_rect(inner_rect, FRAME_COLOR, false, 2.0)
+		MapSchematic.draw(self, _map_data, world_to_map_point)
 
 	# Subtle dark ink border around the 1:1 sheet
 	draw_rect(paper_rect, FRAME_COLOR, false, 2.0)
@@ -143,7 +144,8 @@ func _draw() -> void:
 			draw_rect(s_box, s_col, true)
 			draw_rect(s_box, INK_TEXT_COLOR, false, 1.4)
 		if font != null:
-			_draw_ink_label(font, sp + Vector2(10.0, 3.0), "СЕЙФ" if not bonus_done else "СЕЙФ ✓", MARKER_LABEL_FONT_SIZE, 0.7 if bonus_done else 1.0)
+			var safe_label: String = str(_map_data.get("safe_label", "СЕЙФ"))
+			_draw_ink_label(font, sp + Vector2(10.0, 3.0), safe_label if not bonus_done else safe_label + " ✓", MARKER_LABEL_FONT_SIZE, 0.7 if bonus_done else 1.0)
 
 	# Target Case (Primary)
 	var tgt_var: Variant = _map_data.get("target_pos")
@@ -187,7 +189,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(lx + 150.0, ly), "◆", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.82, 0.34, 0.32, 1.0))
 		draw_string(font, Vector2(lx + 165.0, ly), "ЦЕЛЬ", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LEGEND_TEXT_COLOR)
 		draw_string(font, Vector2(lx + 224.0, ly), "■", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.52, 0.66, 0.50, 1.0))
-		draw_string(font, Vector2(lx + 239.0, ly), "СЕЙФ", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LEGEND_TEXT_COLOR)
+		draw_string(font, Vector2(lx + 239.0, ly), str(_map_data.get("safe_label", "СЕЙФ")), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LEGEND_TEXT_COLOR)
 		draw_string(font, Vector2(lx + 300.0, ly), "▭", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.48, 0.70, 0.52, 1.0))
 		draw_string(font, Vector2(lx + 316.0, ly), "ОТХОД", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LEGEND_TEXT_COLOR)
 

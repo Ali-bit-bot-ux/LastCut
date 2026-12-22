@@ -564,6 +564,14 @@ text = "Итоги"
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="NextChapterButton" type="Button" parent="RootControl/MissionEndPanel/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.85, 0.45, 1)
+text = "Следующая глава"
+
 [node name="RestartButton" type="Button" parent="RootControl/MissionEndPanel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2

@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/guard.tscn" id="1_guard"]
+[ext_resource type="Script" path="res://scripts/ai/commander_guard.gd" id="2_commander"]
+
+[node name="CommanderGuard" instance=ExtResource("1_guard")]
+script = ExtResource("2_commander")
+max_health = 220.0
+fire_interval = 1.0
+outfit_variant = 1

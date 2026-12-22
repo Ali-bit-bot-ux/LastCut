@@ -116,14 +116,22 @@ func _sync_paper_rect() -> void:
 	var pr: Rect2 = get_paper_rect()
 	_paper_texture_rect.position = pr.position
 	_paper_texture_rect.size = pr.size
+	_paper_texture_rect.visible = _has_paper_map()
+
+
+## Only Pier 4 has a drawn paper map; other locations use MapSchematic.
+func _has_paper_map() -> bool:
+	var value: Variant = _map_data.get("is_chapter_1", true)
+	return value as bool if value is bool else true
 
 
 func _draw() -> void:
 	var pr: Rect2 = get_paper_rect()
 	var ir: Rect2 = get_inner_wall_rect()
-	if _paper_texture_rect == null or _paper_texture_rect.texture == null:
+	if not _has_paper_map() or _paper_texture_rect == null or _paper_texture_rect.texture == null:
 		draw_rect(pr, FALLBACK_PAPER_COLOR, true)
 		draw_rect(ir, FRAME_COLOR, false, 2.0)
+		MapSchematic.draw(self, _map_data, world_to_map_point)
 	draw_rect(pr, FRAME_COLOR, false, 2.0)
 
 	var font: Font = ThemeDB.fallback_font
@@ -141,7 +149,7 @@ func _draw() -> void:
 		var sp: Vector2 = world_to_map_point(safe_var as Vector3)
 		draw_rect(Rect2(sp - Vector2(6.0, 6.0), Vector2(12.0, 12.0)), TacticalMapOverlay.SAFE_COLOR, true)
 		if font != null:
-			_draw_ink_label(font, sp + Vector2(9.0, 3.0), "СЕЙФ", 9)
+			_draw_ink_label(font, sp + Vector2(9.0, 3.0), str(_map_data.get("safe_label", "СЕЙФ")), 9)
 
 	var tgt_var: Variant = _map_data.get("target_pos")
 	if tgt_var is Vector3:

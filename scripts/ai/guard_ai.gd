@@ -38,6 +38,8 @@ signal shot_fired(target: PlayerCharacter, hit: bool, damage: float)
 @export var shot_damage: float = 18.0
 @export var shot_spread_deg: float = 4.0
 @export var combat_enabled: bool = true
+## Off during cutscenes: the guard keeps patrolling but does not see, hear, chase or shoot.
+@export var perception_enabled: bool = true
 @export var show_patrol_indicator: bool = false
 @export_range(0, 2, 1) var outfit_variant: int = 0:
 	set = set_outfit_variant
@@ -233,7 +235,7 @@ func neutralize_silently(source: Node = null) -> void:
 
 
 func hear_noise(noise_origin: Vector3, instigator: Node3D = null) -> void:
-	if _state == State.NEUTRALIZED:
+	if _state == State.NEUTRALIZED or not perception_enabled:
 		return
 	_last_heard_position = noise_origin
 	if instigator is PlayerCharacter and is_instance_valid(instigator):
@@ -439,6 +441,10 @@ func _process_distracted(delta: float) -> void:
 
 
 func _process_alert(delta: float) -> void:
+	if not perception_enabled:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		return
 	var target_op: PlayerCharacter = _alert_target as PlayerCharacter if _alert_target is PlayerCharacter else null
 	if target_op == null or not is_instance_valid(target_op) or target_op.is_downed() or target_op.is_dead():
 		target_op = _find_nearest_standing_operative()
@@ -603,7 +609,7 @@ func _on_health_depleted() -> void:
 
 func _find_visible_operative(max_range: float, half_angle_deg: float, ignored_node: Node3D) -> PlayerCharacter:
 	var tree: SceneTree = get_tree()
-	if tree == null or _vision_ray == null:
+	if tree == null or _vision_ray == null or not perception_enabled:
 		return null
 
 	var eye_origin: Vector3 = _vision_ray.global_position

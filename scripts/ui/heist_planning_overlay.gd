@@ -7,6 +7,7 @@ const SELECTED_TINT: Color = Color(1.0, 0.84, 0.42, 1.0)
 const DEFAULT_TINT: Color = Color(0.86, 0.84, 0.80, 1.0)
 
 @onready var _map_canvas: PlanningMapCanvas = get_node_or_null("Root/Panel/Margin/HBox/PlanningMapCanvas") as PlanningMapCanvas
+@onready var _title_label: Label = get_node_or_null("Root/Panel/Margin/HBox/RightColumn/TitleLabel") as Label
 @onready var _partner_header_label: Label = get_node_or_null("Root/Panel/Margin/HBox/RightColumn/PartnerHeaderLabel") as Label
 @onready var _victor_button: Button = get_node_or_null("Root/Panel/Margin/HBox/RightColumn/StarterRow/VictorButton") as Button
 @onready var _dan_button: Button = get_node_or_null("Root/Panel/Margin/HBox/RightColumn/StarterRow/DanButton") as Button
@@ -44,6 +45,15 @@ func _ready() -> void:
 	if _map_canvas != null:
 		_map_canvas.point_selected.connect(select_point)
 	_refresh_ui()
+
+
+func set_location_title(location: String) -> void:
+	if _title_label != null:
+		_title_label.text = "ПЛАНИРОВАНИЕ — %s" % location.to_upper()
+
+
+func get_title_text() -> String:
+	return _title_label.text if _title_label != null else ""
 
 
 func configure_points(points: Array[Dictionary], map_data: Dictionary) -> void:

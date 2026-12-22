@@ -7,6 +7,9 @@ const ALERT_STING_COOLDOWN_MS: int = 500
 signal mission_failed(reason: String)
 signal mission_completed(is_silent: bool, primary_value: int, bonus_secured: bool, bonus_value: int)
 signal navigation_baked()
+signal next_chapter_requested(scene_path: String)
+
+@export var auto_change_scene: bool = true
 
 @onready var _world_environment: WorldEnvironment = $WorldEnvironment as WorldEnvironment
 @onready var _switcher: CharacterSwitcher = $CharacterSwitcher as CharacterSwitcher
@@ -33,6 +36,9 @@ var _last_alert_sting_ms: int = -ALERT_STING_COOLDOWN_MS
 var _primary_secured: bool = false
 var _bonus_secured: bool = false
 var _bonus_value: int = 0
+var _lethal_takedowns: int = 0
+## Fixed at extraction, so the save and the summary cannot disagree.
+var _finished_silently: bool = false
 
 
 func _ready() -> void:
@@ -62,6 +68,7 @@ func _ready() -> void:
 	_hud.pause_requested.connect(_on_pause_requested)
 	_hud.resume_requested.connect(_on_resume_requested)
 	_hud.main_menu_requested.connect(_on_main_menu_requested)
+	_hud.next_chapter_requested.connect(_on_next_chapter_requested)
 	_hud.map_toggled.connect(_on_map_toggled)
 	_hud.move_vector_changed.connect(_on_move_vector_changed)
 	_hud.look_delta_received.connect(_on_look_delta_received)
@@ -92,6 +99,7 @@ func _ready() -> void:
 	_collect_guards_recursive(self, _guards)
 	for guard: GuardAI in _guards:
 		guard.alert_triggered.connect(_on_guard_alert_triggered)
+		guard.neutralized.connect(_on_guard_neutralized)
 
 	for op: PlayerCharacter in [_operative_one, _operative_two]:
 		if op != null:
@@ -294,6 +302,19 @@ func is_chapter_1_map() -> bool:
 	return false
 
 
+## Campaign chapter number; 0 means the run does not count (test arena).
+func get_chapter_number() -> int:
+	return 0
+
+
+func get_primary_loot_value() -> int:
+	return PRIMARY_LOOT_VALUE
+
+
+func _get_mission_complete_title() -> String:
+	return "ОГРАБЛЕНИЕ ЗАВЕРШЕНО"
+
+
 func _on_map_toggled(is_open: bool) -> void:
 	if is_open:
 		_push_tactical_map_data()
@@ -346,12 +367,22 @@ func _push_tactical_map_data() -> void:
 	if _operative_two != null:
 		data["dan_pos"] = _operative_two.global_position
 	if _target_case != null:
-		data["target_pos"] = _target_case.global_position
+		data["target_pos"] = _get_objective_position()
 	if _bonus_safe != null:
 		data["safe_pos"] = _bonus_safe.global_position
 	if _extraction_zone != null:
 		data["extraction_pos"] = _extraction_zone.global_position
+	data.merge(_get_map_style())
 	_hud.update_tactical_map(data)
+
+
+## Extra keys for both maps: "schematic", "safe_label" (see MapSchematic).
+func _get_map_style() -> Dictionary:
+	return {}
+
+
+func _get_objective_position() -> Vector3:
+	return _target_case.global_position if _target_case != null else Vector3.ZERO
 
 
 func _setup_navigation() -> void:
@@ -688,14 +719,58 @@ func _on_extraction_triggered(_character: PlayerCharacter) -> void:
 	_mission_ended = true
 	if _radio_manager != null:
 		_radio_manager.clear()
+	_finished_silently = not _went_loud
+	_record_campaign_result()
+	_present_mission_complete()
+
+
+## Saved before any finale is shown, so quitting during it does not lose the chapter.
+func _record_campaign_result() -> void:
+	var story: StoryState = StoryState.get_instance(get_tree())
+	if get_chapter_number() <= 0 or story == null:
+		return
+	var cash: int = get_primary_loot_value() + (_bonus_value if _bonus_secured else 0)
+	story.record_chapter_result(get_chapter_number(), _finished_silently, _bonus_secured, _lethal_takedowns, cash)
+
+
+## Chapters override this to play a finale before the summary.
+func _present_mission_complete() -> void:
+	_show_mission_summary()
+
+
+func _show_mission_summary() -> void:
 	if get_tree() != null:
 		get_tree().paused = true
 	if not _is_headless:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	var is_silent: bool = not _went_loud
+	var is_silent: bool = _finished_silently
 	if _hud != null:
-		_hud.show_mission_complete(is_silent, PRIMARY_LOOT_VALUE, _bonus_secured, _bonus_value)
-	mission_completed.emit(is_silent, PRIMARY_LOOT_VALUE, _bonus_secured, _bonus_value)
+		var campaign_cash: int = -1
+		var story: StoryState = StoryState.get_instance(get_tree())
+		if get_chapter_number() > 0 and story != null:
+			campaign_cash = story.total_cash
+			var next_chapter: int = get_chapter_number() + 1
+			if ChapterCatalog.is_playable(next_chapter) and story.is_chapter_unlocked(next_chapter):
+				_hud.set_next_chapter_title(ChapterCatalog.get_title(next_chapter))
+		_hud.show_mission_complete(
+			is_silent, get_primary_loot_value(), _bonus_secured, _bonus_value, campaign_cash, _get_mission_complete_title()
+		)
+	mission_completed.emit(is_silent, get_primary_loot_value(), _bonus_secured, _bonus_value)
+
+
+func _on_next_chapter_requested() -> void:
+	var scene_path: String = ChapterCatalog.get_scene_path(get_chapter_number() + 1)
+	if scene_path.is_empty():
+		return
+	next_chapter_requested.emit(scene_path)
+	if auto_change_scene and get_tree() != null:
+		get_tree().paused = false
+		get_tree().change_scene_to_file(scene_path)
+
+
+func _on_guard_neutralized(_guard: GuardAI, silent: bool) -> void:
+	if not silent:
+		_lethal_takedowns += 1
 
 
 ## One alarm can alert several guards in the same frame; the sting must not stack.

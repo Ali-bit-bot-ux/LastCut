@@ -100,13 +100,17 @@ func try_interact(character: PlayerCharacter) -> bool:
 	return true
 
 
+func _play_open_animation() -> void:
+	if _door_mesh != null:
+		_door_mesh.rotation.y = deg_to_rad(-105.0)
+
+
 func _finish_loot(character: PlayerCharacter, loud: bool) -> void:
 	if _completed:
 		return
 	_completed = true
 	_was_loud = loud
-	if _door_mesh != null:
-		_door_mesh.rotation.y = deg_to_rad(-105.0)
+	_play_open_animation()
 	if loud:
 		NoiseSystem.emit_noise(get_tree(), global_position, loud_noise_radius, character)
 	bonus_loot_secured.emit(character, payout_amount, loud)

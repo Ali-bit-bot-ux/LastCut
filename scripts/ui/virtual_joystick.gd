@@ -22,6 +22,8 @@ var _is_locked: bool = false
 var _touch_index: int = NO_TOUCH
 ## A finger that was on the stick when the controls got locked. It goes on walking after the lock.
 var _parked_index: int = NO_TOUCH
+var _parked_point: Vector2 = Vector2.ZERO
+var _last_point: Vector2 = Vector2.ZERO
 var _base_shift: Vector2 = Vector2.ZERO
 var _knob_offset: Vector2 = Vector2.ZERO
 var _output_vector: Vector2 = Vector2.ZERO
@@ -54,11 +56,11 @@ func process_touch_event(event: InputEvent) -> void:
 				_start(touch.index, touch.position)
 		elif touch.index == _touch_index or touch.index == _parked_index:
 			reset()
-	elif event is InputEventScreenDrag and not _is_locked:
+	elif event is InputEventScreenDrag:
 		var drag: InputEventScreenDrag = event as InputEventScreenDrag
-		if _touch_index == NO_TOUCH and _parked_index != NO_TOUCH and drag.index == _parked_index:
-			_start(drag.index, drag.position)
-		elif drag.index == _touch_index:
+		if _parked_index != NO_TOUCH and drag.index == _parked_index:
+			_parked_point = drag.position
+		elif _touch_index != NO_TOUCH and drag.index == _touch_index:
 			_update_from_global_position(drag.position)
 
 
@@ -86,10 +88,17 @@ func is_pressed() -> bool:
 
 func set_locked(locked: bool) -> void:
 	_is_locked = locked
-	if locked:
-		var held: int = _touch_index if _touch_index != NO_TOUCH else _parked_index
+	if locked and _touch_index != NO_TOUCH:
+		var held: int = _touch_index
+		var shift: Vector2 = _base_shift
 		reset()
 		_parked_index = held
+		_parked_point = _last_point
+		_base_shift = shift
+	elif not locked and _parked_index != NO_TOUCH:
+		_touch_index = _parked_index
+		_parked_index = NO_TOUCH
+		_update_from_global_position(_parked_point)
 
 
 func is_locked() -> bool:
@@ -110,7 +119,10 @@ func reset() -> void:
 
 func _accepts(point: Vector2) -> bool:
 	for control: Control in _excluded_controls:
-		if is_instance_valid(control) and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
+		if not is_instance_valid(control) or not control.is_visible_in_tree():
+			continue
+		var button: TouchActionButton = control as TouchActionButton
+		if button.has_touch_point(point) if button != null else control.get_global_rect().has_point(point):
 			return false
 	return get_global_rect().has_point(point) or _zone.has_point(point)
 
@@ -131,6 +143,7 @@ func _get_effective_radius() -> float:
 
 
 func _update_from_global_position(point: Vector2) -> void:
+	_last_point = point
 	var radius: float = _get_effective_radius()
 	var offset: Vector2 = point - get_base_center()
 	if offset.length() > radius:

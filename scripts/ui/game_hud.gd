@@ -47,12 +47,12 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _radio_text_label: Label = get_node_or_null("RootControl/RadioPanel/Margin/HBox/RadioTextLabel") as Label
 @onready var _interaction_prompt_label: Label = $RootControl/InteractionPromptLabel as Label
 @onready var _toggle_touch_button: Button = $RootControl/ToggleTouchHudButton as Button
-@onready var _map_button: Button = get_node_or_null("RootControl/MapButton") as Button
-@onready var _pause_button: Button = get_node_or_null("RootControl/PauseButton") as Button
+@onready var _map_button: TouchActionButton = get_node_or_null("RootControl/MapButton") as TouchActionButton
+@onready var _pause_button: TouchActionButton = get_node_or_null("RootControl/PauseButton") as TouchActionButton
 @onready var _map_overlay_panel: PanelContainer = get_node_or_null("RootControl/MapOverlayPanel") as PanelContainer
 @onready var _tactical_map_overlay: TacticalMapOverlay = get_node_or_null("RootControl/MapOverlayPanel/Margin/VBox/TacticalMapOverlay") as TacticalMapOverlay
 @onready var _map_title_label: Label = get_node_or_null("RootControl/MapOverlayPanel/Margin/VBox/Header/MapTitleLabel") as Label
-@onready var _close_map_button: Button = get_node_or_null("RootControl/MapOverlayPanel/Margin/VBox/Header/CloseMapButton") as Button
+@onready var _close_map_button: TouchActionButton = get_node_or_null("RootControl/MapOverlayPanel/Margin/VBox/Header/CloseMapButton") as TouchActionButton
 @onready var _touch_joystick: TouchJoystick = $RootControl/TouchJoystick as TouchJoystick
 @onready var _touch_look_area: TouchLookArea = $RootControl/TouchLookArea as TouchLookArea
 @onready var _action_buttons: Control = get_node_or_null("RootControl/ActionButtons") as Control
@@ -121,6 +121,7 @@ func _ready() -> void:
 		_fire_button.pressed.connect(_on_fire_button_pressed)
 		_fire_button.held.connect(_on_fire_button_held)
 		_fire_button.look_dragged.connect(_on_look_dragged)
+	_interact_button.look_dragged.connect(_on_look_dragged)
 	if _reload_button != null:
 		_reload_button.pressed.connect(_on_reload_button_pressed)
 	if _melee_button != null:
@@ -214,6 +215,8 @@ func _setup_touch_controls() -> void:
 	})
 	_touch_controls.pin([$RootControl/TopLeftPanel as Control, _map_button, _pause_button, _toggle_touch_button])
 	_touch_controls.center_captions([_radio_panel, _interaction_prompt_label])
+	_touch_controls.add_text_buttons([_map_button, _pause_button, _close_map_button])
+	_touch_controls.cover_with(_map_overlay_panel)
 
 
 func get_touch_buttons() -> Array[TouchActionButton]:
@@ -1005,7 +1008,8 @@ func _on_joystick_updated(vector: Vector2) -> void:
 
 
 func _on_look_dragged(relative: Vector2) -> void:
-	look_delta_received.emit(relative)
+	if not _controls_locked:
+		look_delta_received.emit(relative)
 
 
 func _on_interact_button_pressed() -> void:

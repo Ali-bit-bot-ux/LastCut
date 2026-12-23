@@ -35,6 +35,10 @@ const DISABLED_ALPHA: float = 0.35
 var _touch_mode: bool = false
 var _touch_index: int = NO_TOUCH
 var _held_sec: float = 0.0
+## A finger that only turns the view because the button has nothing to do.
+var _look_index: int = NO_TOUCH
+## A panel that hides the button while it is open.
+var _cover: Control = null
 var _is_active: bool = false
 
 
@@ -74,7 +78,7 @@ func _input(event: InputEvent) -> void:
 		_on_touch(event as InputEventScreenTouch)
 	elif event is InputEventScreenDrag and drags_look:
 		var drag: InputEventScreenDrag = event as InputEventScreenDrag
-		if drag.index == _touch_index:
+		if drag.index == _touch_index or (drag.index == _look_index and _look_index != NO_TOUCH):
 			look_dragged.emit(drag.relative)
 
 
@@ -90,7 +94,12 @@ func is_held() -> bool:
 	return _touch_index != NO_TOUCH
 
 
+func set_cover(panel: Control) -> void:
+	_cover = panel
+
+
 func release_touch() -> void:
+	_look_index = NO_TOUCH
 	if _touch_index == NO_TOUCH:
 		return
 	_touch_index = NO_TOUCH
@@ -123,8 +132,15 @@ func _on_touch(touch: InputEventScreenTouch) -> void:
 	if not touch.pressed:
 		if touch.index == _touch_index:
 			release_touch()
+		elif touch.index == _look_index:
+			_look_index = NO_TOUCH
 		return
-	if disabled or _touch_index != NO_TOUCH or not has_touch_point(touch.position):
+	if _touch_index != NO_TOUCH or not has_touch_point(touch.position) or _is_covered(touch.position):
+		return
+	# One touch is one control, even where two circles meet.
+	get_viewport().set_input_as_handled()
+	if disabled:
+		_look_index = touch.index if drags_look else NO_TOUCH
 		return
 	_touch_index = touch.index
 	_held_sec = 0.0
@@ -132,6 +148,10 @@ func _on_touch(touch: InputEventScreenTouch) -> void:
 	button_down.emit()
 	pressed.emit()
 	queue_redraw()
+
+
+func _is_covered(point: Vector2) -> bool:
+	return _cover != null and _cover.is_visible_in_tree() and _cover.get_global_rect().has_point(point)
 
 
 func _draw() -> void:

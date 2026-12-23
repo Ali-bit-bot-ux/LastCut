@@ -48,6 +48,9 @@ var _adaptive_resolution: AdaptiveResolution = null
 func _ready() -> void:
 	InputActions.ensure_registered()
 	_is_headless = DisplayServer.get_name() == "headless"
+	if _world_environment != null and _world_environment.environment != null:
+		# A restarted location shares its resources with the old one, so changes go to a copy.
+		_world_environment.environment = _world_environment.environment.duplicate() as Environment
 
 	if _operative_one != null:
 		_operative_one.set_world_environment(_world_environment)

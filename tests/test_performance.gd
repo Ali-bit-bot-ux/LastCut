@@ -52,6 +52,53 @@ func test_balanced_preset_removes_small_shadows_and_high_restores_everything() -
 	assert_eq(_snapshot(chapter), before, "HIGH is exactly the authored look.")
 
 
+## A restart loads the chapter while the old one is still there, so both share everything that is not a node.
+func test_restarted_chapter_does_not_inherit_changes() -> void:
+	for number: int in [1, 2, 3, 4, 5]:
+		var path: String = ChapterCatalog.get_scene_path(number)
+		var scene: PackedScene = load(path) as PackedScene
+		var fresh: Node = scene.instantiate()
+		var authored: Dictionary = _collect_resources(fresh)
+		fresh.free()
+		var chapter: StoryChapter = await spawn_chapter(path) as StoryChapter
+		_settings().set_graphics(GameSettings.Graphics.BALANCED)
+		operative(chapter, &"victor").get_ability().trigger()
+		var items: Array[Node] = []
+		find_all(chapter, func(n: Node) -> bool: return n is ElectricPanelInteractable, items)
+		for panel: Node in items:
+			(panel as ElectricPanelInteractable).try_interact(operative(chapter, &"victor"))
+		await wait_process_frames(12)
+		var restarted: Node = scene.instantiate()
+		var after: Dictionary = _collect_resources(restarted)
+		for key: String in authored:
+			assert_eq(after.get(key), authored[key], "Chapter %d, %s" % [number, key])
+		restarted.free()
+		chapter.queue_free()
+		await settle()
+
+
+func _collect_resources(root: Node) -> Dictionary:
+	var found: Dictionary = {}
+	var nodes: Array[Node] = []
+	find_all(root, func(_n: Node) -> bool: return true, nodes)
+	for node: Node in nodes:
+		for property: Dictionary in node.get_property_list():
+			if (property["type"] as int) != TYPE_OBJECT or ((property["usage"] as int) & PROPERTY_USAGE_STORAGE) == 0:
+				continue
+			var resource: Resource = node.get(property["name"] as StringName) as Resource
+			if resource != null and (resource is Environment or resource is Material or resource is Shape3D):
+				found["%s:%s" % [root.get_path_to(node), property["name"]]] = _describe(resource)
+	return found
+
+
+func _describe(resource: Resource) -> String:
+	var parts: PackedStringArray = []
+	for property: Dictionary in resource.get_property_list():
+		if ((property["usage"] as int) & PROPERTY_USAGE_STORAGE) != 0 and (property["type"] as int) != TYPE_OBJECT:
+			parts.append("%s=%s" % [property["name"], str(resource.get(property["name"] as StringName))])
+	return ", ".join(parts)
+
+
 func test_reinforcements_get_the_same_preset() -> void:
 	var chapter: Chapter3Auction = await spawn_chapter(CHAPTER_PATH) as Chapter3Auction
 	_settings().set_graphics(GameSettings.Graphics.BALANCED)
@@ -91,6 +138,17 @@ func test_resolution_is_not_wasted_on_a_slow_processor() -> void:
 	for _i: int in range(14):
 		adaptive.feed(28.0, 16.67)
 	assert_approx(adaptive.get_scale(), start, 0.001, "Blurring did not help, so the picture stays sharp.")
+
+
+func test_growing_load_is_not_mistaken_for_a_slow_processor() -> void:
+	var adaptive: AdaptiveResolution = AdaptiveResolution.new()
+	_fixture_root.add_child(adaptive)
+	var start: float = adaptive.get_scale()
+	var cost: Callable = func(ms: float) -> float: return maxf(ms * pow(adaptive.get_scale() / start, 2.0), 16.6)
+	for load_ms: float in [25.0, 28.0, 36.0]:
+		for _i: int in range(8):
+			adaptive.feed(cost.call(load_ms) as float, 16.67)
+	assert_lt(adaptive.get_scale(), start - 0.15, "Every heavier place needs a smaller picture.")
 
 
 func test_fast_phone_gets_a_sharper_picture() -> void:

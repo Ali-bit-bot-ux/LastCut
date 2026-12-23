@@ -204,6 +204,7 @@ offset_bottom = 66.0
 grow_horizontal = 0
 focus_mode = 0
 text = "[M] План"
+script = ExtResource("7_touch")
 
 [node name="PauseButton" type="Button" parent="RootControl"]
 layout_mode = 1
@@ -217,6 +218,7 @@ offset_bottom = 66.0
 grow_horizontal = 0
 focus_mode = 0
 text = "[ESC] Пауза"
+script = ExtResource("7_touch")
 
 [node name="CountdownLabel" type="Label" parent="RootControl"]
 visible = false
@@ -450,6 +452,7 @@ script = ExtResource("7_touch")
 icon_kind = &"interact"
 caption = ""
 accent = Color(0.55, 0.92, 0.66, 1)
+drags_look = true
 
 [node name="AbilityButton" type="Button" parent="RootControl/ActionButtons"]
 layout_mode = 0
@@ -602,6 +605,7 @@ custom_minimum_size = Vector2(96, 32)
 layout_mode = 2
 focus_mode = 0
 text = "Закрыть"
+script = ExtResource("7_touch")
 
 [node name="TacticalMapOverlay" type="Control" parent="RootControl/MapOverlayPanel/Margin/VBox"]
 custom_minimum_size = Vector2(484, 514)

@@ -247,9 +247,7 @@ func test_a_tap_is_one_shot_and_a_pause_does_not_stop_the_thumbs() -> void:
 	hud.set_controls_locked(true)
 	assert_eq(hud.get_virtual_joystick().get_output_vector(), Vector2.ZERO)
 	hud.set_controls_locked(false)
-	_drag(0, stick + Vector2(0.0, -60.0), Vector2.ZERO)
-	_drag(0, stick + Vector2(0.0, -120.0), Vector2(0.0, -60.0))
-	assert_lt(hud.get_virtual_joystick().get_output_vector().y, -0.7, "The same thumb goes on walking.")
+	assert_lt(hud.get_virtual_joystick().get_output_vector().y, -0.7, "The same thumb goes on walking at once.")
 	hud.set_controls_locked(true)
 	_touch(0, stick, false)
 	hud.set_controls_locked(false)
@@ -338,6 +336,113 @@ func test_half_tilt_walks_slower_and_quieter() -> void:
 	assert_true(half > full * 0.4 and half < full * 0.65, "Got %.2f of %.2f." % [half, full])
 	assert_lt(dan.get_effective_noise_level(), loud * 0.8)
 	dan.set_touch_move_input(Vector2.ZERO)
+
+
+func test_new_operative_walks_on_under_the_same_thumb() -> void:
+	var chapter: Chapter3Auction = await spawn_chapter(CHAPTER_PATH) as Chapter3Auction
+	var hud: GameHUD = chapter.get_hud()
+	hud.set_touch_hud_enabled(true)
+	await wait_process_frames(2)
+	var stick: Vector2 = _center(hud.get_virtual_joystick())
+	_touch(0, stick, true)
+	_drag(0, stick + Vector2(0.0, -66.0), Vector2(0.0, -66.0))
+	await switch_to(chapter, &"dan")
+	await wait_physics_frames(4)
+	var dan: PlayerCharacter = operative(chapter, &"dan")
+	assert_gt(Vector2(dan.velocity.x, dan.velocity.z).length(), 1.0)
+	_touch(0, stick, false)
+	await wait_physics_frames(3)
+	assert_lt(Vector2(dan.velocity.x, dan.velocity.z).length(), 0.1)
+
+
+func test_pause_and_map_work_with_a_thumb_on_the_stick() -> void:
+	var hud: GameHUD = await _spawn_hud()
+	var pauses: Array[int] = []
+	hud.pause_requested.connect(func() -> void: pauses.append(1))
+	_touch(0, _center(hud.get_virtual_joystick()), true)
+	_touch(1, _center(hud.get_pause_button()), true)
+	_touch(1, _center(hud.get_pause_button()), false)
+	assert_eq(pauses.size(), 1)
+	_touch(1, _center(hud.get_map_button()), true)
+	_touch(1, _center(hud.get_map_button()), false)
+	assert_true(hud.is_tactical_map_visible())
+	await wait_process_frames(2)
+	var close: Control = hud.get_node("RootControl/MapOverlayPanel/Margin/VBox/Header/CloseMapButton") as Control
+	_touch(1, _center(close), true)
+	_touch(1, _center(close), false)
+	assert_false(hud.is_tactical_map_visible())
+
+
+func test_touches_on_the_open_map_stay_on_the_map() -> void:
+	_settings().touch_button_scale = GameSettings.MAX_BUTTON_SCALE
+	var hud: GameHUD = await _spawn_hud()
+	hud.set_tactical_map_visible(true)
+	await wait_process_frames(2)
+	var events: Array[int] = []
+	hud.look_delta_received.connect(func(_d: Vector2) -> void: events.append(1))
+	hud.reload_requested.connect(func() -> void: events.append(2))
+	var panel: Rect2 = (hud.get_node("RootControl/MapOverlayPanel") as Control).get_global_rect()
+	for at: Vector2 in [panel.position + Vector2(40.0, 300.0), panel.end - Vector2(60.0, 200.0)]:
+		_touch(2, at, true)
+		_drag(2, at + Vector2(30.0, 0.0), Vector2(30.0, 0.0))
+		assert_false(hud.get_virtual_joystick().is_pressed())
+		_touch(2, at, false)
+	var reload: Rect2 = hud.get_reload_button().get_global_rect()
+	var shared: Rect2 = reload.intersection(panel)
+	assert_gt(shared.size.x, 4.0, "The test needs a button that is partly under the map.")
+	_touch(2, Vector2(shared.end.x - 2.0, reload.get_center().y), true)
+	_touch(2, Vector2.ZERO, false)
+	assert_eq(events.size(), 0)
+
+
+func test_one_touch_is_one_control() -> void:
+	_settings().touch_button_scale = GameSettings.MIN_BUTTON_SCALE
+	var hud: GameHUD = await _spawn_hud()
+	var events: Array[String] = []
+	hud.fire_requested.connect(func() -> void: events.append("fire"))
+	hud.melee_requested.connect(func() -> void: events.append("melee"))
+	var fire: Vector2 = _center(hud.get_fire_button())
+	var melee: Vector2 = _center(hud.get_melee_button())
+	_touch(1, fire.lerp(melee, 0.592), true)
+	_touch(1, fire, false)
+	assert_eq(events.size(), 1, str(events))
+	# Just below a small button the stick must not start together with it.
+	var orders: Array[int] = []
+	hud.partner_order_requested.connect(func() -> void: orders.append(1))
+	var partner: Rect2 = hud.get_partner_order_button().get_global_rect()
+	_touch(1, Vector2(partner.get_center().x, partner.end.y + 5.0), true)
+	assert_eq(orders.size(), 1)
+	assert_false(hud.get_virtual_joystick().is_pressed())
+
+
+func test_view_turns_over_a_button_with_nothing_to_do() -> void:
+	var hud: GameHUD = await _spawn_hud()
+	var looks: Array[Vector2] = []
+	var actions: Array[int] = []
+	hud.look_delta_received.connect(func(d: Vector2) -> void: looks.append(d))
+	hud.interact_requested.connect(func() -> void: actions.append(1))
+	hud.set_interaction_prompt("", false)
+	var at: Vector2 = _center(hud.get_interact_button())
+	_touch(1, at, true)
+	_drag(1, at + Vector2(20.0, 0.0), Vector2(20.0, 0.0))
+	_touch(1, at, false)
+	assert_eq(looks.size(), 1)
+	assert_eq(actions.size(), 0)
+	hud.set_controls_locked(true)
+	_touch(1, at, true)
+	_drag(1, at + Vector2(20.0, 0.0), Vector2(20.0, 0.0))
+	_touch(1, at, false)
+	assert_eq(looks.size(), 1, "Locked controls do not look around either.")
+
+
+func test_leaving_the_game_lifts_every_finger() -> void:
+	var hud: GameHUD = await _spawn_hud()
+	_touch(0, _center(hud.get_virtual_joystick()), true)
+	_drag(0, _center(hud.get_virtual_joystick()) + Vector2(0.0, -60.0), Vector2(0.0, -60.0))
+	_touch(1, _center(hud.get_fire_button()), true)
+	hud.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_false((hud.get_fire_button() as TouchActionButton).is_held())
+	assert_eq(hud.get_virtual_joystick().get_output_vector(), Vector2.ZERO)
 
 
 func test_control_settings_are_saved() -> void:

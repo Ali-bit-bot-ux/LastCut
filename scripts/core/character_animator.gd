@@ -136,6 +136,9 @@ func bind_to_model(model_root: Node3D, has_suppressor: bool = false) -> bool:
 	_watch_visibility()
 	_update_active()
 	play_state(ANIM_IDLE, 0.0)
+	if _anim_player.is_inside_tree():
+		# The first pose is set at once, even if the character falls asleep before the next frame.
+		_anim_player.advance(0.0)
 	return true
 
 
@@ -261,6 +264,17 @@ func _watch_visibility() -> void:
 	_screen_notifier.screen_entered.connect(set_on_screen.bind(true))
 	_screen_notifier.screen_exited.connect(set_on_screen.bind(false))
 	_model_root.add_child(_screen_notifier)
+	_sleep_if_never_seen(_screen_notifier)
+
+
+## The notifier reports only changes: whoever starts out of sight has to be asked.
+func _sleep_if_never_seen(notifier: VisibleOnScreenNotifier3D) -> void:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
+	for _i: int in range(3):
+		await get_tree().process_frame
+	if is_instance_valid(notifier) and notifier == _screen_notifier and notifier.is_inside_tree():
+		set_on_screen(notifier.is_on_screen())
 
 
 func play_state(anim_name: StringName, custom_blend: float = -1.0) -> void:

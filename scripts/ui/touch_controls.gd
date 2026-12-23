@@ -12,6 +12,8 @@ var _root: Control = null
 var _stick: TouchJoystick = null
 var _look_area: TouchLookArea = null
 var _buttons: Dictionary = {}
+## Ordinary looking buttons that also have to work while other fingers are busy.
+var _text_buttons: Array[TouchActionButton] = []
 var _groups: Array[Control] = []
 ## Panels pinned to the left or right edge, with their authored position from that edge.
 var _pinned: Dictionary = {}
@@ -63,14 +65,36 @@ func get_buttons() -> Array[TouchActionButton]:
 	return list
 
 
-func set_touch_mode(enabled: bool) -> void:
+func add_text_buttons(buttons: Array[TouchActionButton]) -> void:
+	for button: TouchActionButton in buttons:
+		if button != null:
+			_text_buttons.append(button)
+
+
+## Touches on an open panel belong to the panel, not to the controls around it.
+func cover_with(panel: Control) -> void:
+	_stick.register_excluded_control(panel)
+	_look_area.register_excluded_control(panel)
 	for button: TouchActionButton in get_buttons():
+		button.set_cover(panel)
+
+
+func set_touch_mode(enabled: bool) -> void:
+	for button: TouchActionButton in get_buttons() + _text_buttons:
 		button.set_touch_mode(enabled)
 
 
 func release_all() -> void:
 	for button: TouchActionButton in get_buttons():
 		button.release_touch()
+
+
+## A call or the notification shade may swallow the moment when a finger is lifted.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _stick != null:
+		release_all()
+		_stick.reset()
+		_look_area.reset()
 
 
 ## Margins hidden by a notch or rounded corners, in pixels of the interface.

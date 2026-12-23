@@ -13,6 +13,8 @@ const FAST_SHARE: float = 1.04
 const CALM_WINDOWS: int = 5
 ## A scale that turned out to be too expensive is not tried again for this many calm windows.
 const CEILING_WINDOWS: int = 30
+## Pause after finding out that the resolution is not to blame.
+const REST_WINDOWS: int = 12
 ## After this many smaller steps the frame must be faster by USEFUL_SHARE, or the processor is the one that is slow.
 const PROBE_STEPS: int = 3
 const USEFUL_SHARE: float = 0.93
@@ -81,8 +83,9 @@ func feed(frame_ms: float, target_ms: float) -> float:
 	if frame_ms > target_ms * SLOW_SHARE:
 		_calm = 0
 		_lower(frame_ms, target_ms)
-	elif frame_ms <= target_ms * FAST_SHARE:
-		_probe_steps = 0
+		return _scale
+	_probe_steps = 0
+	if frame_ms <= target_ms * FAST_SHARE:
 		_calm += 1
 		if _calm >= CALM_WINDOWS and _scale + STEP <= _ceiling + 0.001:
 			_calm = 0
@@ -96,7 +99,7 @@ func _lower(frame_ms: float, target_ms: float) -> void:
 	elif _probe_steps >= PROBE_STEPS and frame_ms > _probe_ms * USEFUL_SHARE:
 		# Fewer pixels changed nothing: give the sharpness back and stop trying for a while.
 		reset()
-		_rest = CEILING_WINDOWS
+		_rest = REST_WINDOWS
 		return
 	if _scale <= MIN_SCALE:
 		return

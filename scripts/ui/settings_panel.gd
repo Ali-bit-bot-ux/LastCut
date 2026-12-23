@@ -214,4 +214,4 @@ func _show_graphics() -> void:
 	var is_high: bool = _settings().graphics == GameSettings.Graphics.HIGH
 	_high_button.modulate = SELECTED if is_high else Color.WHITE
 	_balanced_button.modulate = Color.WHITE if is_high else SELECTED
-	_hint_label.text = "Все тени и густой дождь" if is_high else "Для телефонов: меньше теней и дождя, разрешение 3D подстраивается само"
+	_hint_label.text = "Все тени, отражения на мокром асфальте и густой дождь" if is_high else "Для телефонов: меньше теней и дождя, разрешение 3D подстраивается само"

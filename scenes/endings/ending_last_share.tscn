@@ -9,12 +9,21 @@
 [ext_resource type="PackedScene" path="res://scenes/props/black_sedan.tscn" id="black_sedan"]
 [ext_resource type="PackedScene" path="res://scenes/props/money_bags.tscn" id="money_bags"]
 [ext_resource type="PackedScene" path="res://scenes/props/puddle.tscn" id="puddle"]
+[ext_resource type="Shader" path="res://resources/environment/night_sky.gdshader" id="env_sky"]
+[ext_resource type="Texture2D" path="res://resources/environment/cloud_noise.png" id="env_noise"]
+[ext_resource type="Script" path="res://scripts/core/atmosphere.gd" id="atmosphere"]
+[ext_resource type="BoxMesh" path="res://resources/environment/rain_mesh.tres" id="env_rain"]
 
-[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
-sky_top_color = Color(0.02, 0.028, 0.058, 1)
-sky_horizon_color = Color(0.11, 0.12, 0.2, 1)
-ground_bottom_color = Color(0.03, 0.035, 0.055, 1)
-ground_horizon_color = Color(0.09, 0.1, 0.15, 1)
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("env_sky")
+shader_parameter/cloud_noise = ExtResource("env_noise")
+shader_parameter/top_color = Color(0.02, 0.027, 0.056, 1)
+shader_parameter/horizon_color = Color(0.13, 0.13, 0.19, 1)
+shader_parameter/cloud_color = Color(0.15, 0.15, 0.205, 1)
+shader_parameter/glow_color = Color(0.55, 0.3, 0.15, 1)
+shader_parameter/glow_yaw_deg = 0.0
+shader_parameter/glow_strength = 0.75
+shader_parameter/cloud_cover = 0.6
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("SkyMat")
@@ -22,16 +31,21 @@ sky_material = SubResource("SkyMat")
 [sub_resource type="Environment" id="Env"]
 background_mode = 2
 sky = SubResource("Sky")
-ambient_light_source = 2
+ambient_light_source = 3
 tonemap_mode = 3
+tonemap_exposure = 1.0
 glow_enabled = true
 adjustment_enabled = true
 ambient_light_color = Color(0.36, 0.4, 0.55, 1)
-ambient_light_energy = 0.6
+ambient_light_energy = 0.95
 glow_intensity = 0.75
 fog_enabled = true
 fog_light_color = Color(0.1, 0.11, 0.18, 1)
 fog_density = 0.012
+ambient_light_sky_contribution = 0.3
+glow_bloom = 0.03
+fog_sky_affect = 0.25
+fog_aerial_perspective = 0.35
 
 [sub_resource type="BoxMesh" id="RoadMesh"]
 size = Vector3(12, 0.5, 220)
@@ -59,15 +73,6 @@ albedo_color = Color(0.1, 0.25, 1, 1)
 emission_enabled = true
 emission = Color(0.1, 0.25, 1, 1)
 emission_energy_multiplier = 7.0
-
-[sub_resource type="StandardMaterial3D" id="RainMat"]
-shading_mode = 0
-transparency = 1
-albedo_color = Color(0.76, 0.86, 0.98, 0.34)
-
-[sub_resource type="BoxMesh" id="RainMesh"]
-material = SubResource("RainMat")
-size = Vector3(0.014, 0.78, 0.014)
 
 [sub_resource type="ParticleProcessMaterial" id="RainProcess"]
 particle_flag_align_y = true
@@ -402,19 +407,30 @@ amount = 420
 lifetime = 1.25
 visibility_aabb = AABB(-13, -16, -20, 26, 18, 40)
 process_material = SubResource("RainProcess")
-draw_pass_1 = SubResource("RainMesh")
+draw_pass_1 = ExtResource("env_rain")
 
 [node name="Puddle0" parent="." instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.012, 5.4)
 size = Vector2(3.4, 4)
 shape_seed = 31
+is_rained_on = true
 
 [node name="Puddle1" parent="." instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.012, 8.6)
 size = Vector2(3, 3.6)
 shape_seed = 32
+is_rained_on = true
 
 [node name="Puddle2" parent="." instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.012, -8)
 size = Vector2(4, 5)
 shape_seed = 33
+is_rained_on = true
+
+[node name="Atmosphere" type="Node3D" parent="."]
+script = ExtResource("atmosphere")
+wet_surfaces = Array[NodePath]([NodePath("../Road")])
+rains = Array[NodePath]([NodePath("../Rain")])
+rain_floors = PackedFloat32Array(0.0)
+rain_areas = Array[Rect2]([Rect2(-6, -150, 12, 220)])
+has_film = false

@@ -1,6 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/interactables/target_case_interactable.gd" id="1_case"]
+[ext_resource type="Script" path="res://scripts/props/interactable_trim.gd" id="trim"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_case"]
 size = Vector3(0.75, 0.5, 0.45)
@@ -23,3 +24,6 @@ shape = SubResource("BoxShape3D_case")
 [node name="CaseMesh" type="MeshInstance3D" parent="."]
 mesh = SubResource("BoxMesh_case")
 
+[node name="Trim" type="Node3D" parent="CaseMesh"]
+script = ExtResource("trim")
+kind = 0

@@ -213,8 +213,10 @@ func test_roof_backdrop_puddles_and_mobile_light_budget() -> void:
 	_find_all(chapter, func(n: Node) -> bool: return n is Puddle, puddles)
 	assert_gt(float(puddles.size()), 3.0)
 	for p: Node in puddles:
-		var mat: StandardMaterial3D = (p as Puddle).get_water_material()
-		assert_approx(mat.roughness, 0.08, 0.03, "Puddles must be glossy.")
+		var mat: ShaderMaterial = (p as Puddle).get_water_material()
+		assert_true(mat != null and mat.shader != null, "Puddles must use the water shader.")
+		var is_outside: bool = (p as Node3D).global_position.z > 9.4
+		assert_eq((p as Puddle).is_rained_on, is_outside, "Only puddles in the yard are rained on.")
 
 	# Mobile renderer lights each mesh with at most 8 omni + 8 spot lights.
 	var omnis: Array[Node] = []

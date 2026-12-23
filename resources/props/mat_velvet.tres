@@ -22,3 +22,4 @@ metallic = 0.0
 roughness = 0.95
 uv1_scale = Vector3(2.2, 2.2, 2.2)
 uv1_triplanar = true
+texture_filter = 5

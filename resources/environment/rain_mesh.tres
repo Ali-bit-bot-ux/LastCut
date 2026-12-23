@@ -1,0 +1,7 @@
+[gd_resource type="BoxMesh" load_steps=2 format=3]
+
+[ext_resource type="Material" path="res://resources/environment/mat_rain.tres" id="1"]
+
+[resource]
+material = ExtResource("1")
+size = Vector3(0.011, 0.78, 0.011)

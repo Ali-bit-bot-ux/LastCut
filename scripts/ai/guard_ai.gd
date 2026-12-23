@@ -584,39 +584,13 @@ func _fire_at_target(target_op: PlayerCharacter) -> void:
 				applied_damage = hit_op.take_damage(shot_damage, self)
 				did_hit = applied_damage > 0.0
 
-	_spawn_tracer(origin, hit_pos)
+	ShotEffects.spawn_tracer(get_parent(), origin, hit_pos, ShotEffects.GUARD_TINT)
+	ShotEffects.spawn_muzzle(get_parent(), origin + shot_dir * 0.35, shot_dir)
+	ShotEffects.spawn_impact(get_parent(), hit)
 	var audio: AudioManager = AudioManager.get_instance(get_tree())
 	if audio != null:
 		audio.play_sfx(AudioManager.SFX_GUNSHOT, -9.0, 0.94)
 	shot_fired.emit(target_op, did_hit, applied_damage)
-
-
-func _spawn_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
-	var parent_node: Node = get_parent()
-	if parent_node == null:
-		return
-	var seg: Vector3 = to_pos - from_pos
-	var length: float = seg.length()
-	if length < 0.1:
-		return
-
-	var tracer: MeshInstance3D = MeshInstance3D.new()
-	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3(0.035, 0.035, length)
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.65, 0.2, 0.95)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	box.material = mat
-	tracer.mesh = box
-	parent_node.add_child(tracer)
-	tracer.global_position = from_pos.lerp(to_pos, 0.5)
-	var up_vec: Vector3 = Vector3.FORWARD if absf(seg.normalized().dot(Vector3.UP)) > 0.99 else Vector3.UP
-	tracer.look_at(to_pos, up_vec)
-
-	var tw: Tween = tracer.create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.08)
-	tw.tween_callback(tracer.queue_free)
 
 
 func _on_health_depleted() -> void:

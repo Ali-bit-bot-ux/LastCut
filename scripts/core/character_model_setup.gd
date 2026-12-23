@@ -41,10 +41,27 @@ const GUARD_RIM_STRENGTH: float = 0.3
 const GUARD_RIM_TINT: float = 0.4
 const GUARD_UNIFORM_ROUGHNESS: float = 0.60
 const GUARD_SKIN_ROUGHNESS: float = 0.65
+## Share of its own texture that a character shows without any light: a silhouette keeps readable folds.
+const FILL_LIGHT: float = 0.11
+## The uniform is almost black by itself.
+const GUARD_FILL_LIGHT: float = 0.34
+const FILL_TINT: Color = Color(0.72, 0.84, 1.0)
+const HERO_RIM_STRENGTH: float = 0.25
 
 
 static func clear_cache() -> void:
 	_scenes.clear()
+
+
+static func _load_model(model_path: String) -> PackedScene:
+	var scene_res: PackedScene = _scenes.get(model_path) as PackedScene
+	if scene_res == null:
+		scene_res = load(model_path) as PackedScene
+		if scene_res == null:
+			push_warning("CharacterModelSetup: failed to load '%s'." % model_path)
+			return null
+		_scenes[model_path] = scene_res
+	return scene_res
 
 
 static func install_model(
@@ -62,13 +79,9 @@ static func install_model(
 		visual_root.remove_child(child)
 		child.queue_free()
 
-	var scene_res: PackedScene = _scenes.get(model_path) as PackedScene
+	var scene_res: PackedScene = _load_model(model_path)
 	if scene_res == null:
-		scene_res = load(model_path) as PackedScene
-		if scene_res == null:
-			push_warning("CharacterModelSetup: failed to load '%s'." % model_path)
-			return null
-		_scenes[model_path] = scene_res
+		return null
 
 	var model_root: Node3D = scene_res.instantiate() as Node3D
 	if model_root == null:
@@ -176,6 +189,7 @@ static func _build_graded_material(
 		mat = StandardMaterial3D.new()
 
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 	match character_kind:
 		&"victor":
@@ -240,7 +254,23 @@ static func _build_graded_material(
 			mat.albedo_color = Color(0.6, 0.6, 0.6, 1.0)
 			mat.roughness = 0.82
 
+	if character_kind != &"broker":
+		_add_fill_light(mat, GUARD_FILL_LIGHT if character_kind == &"guard" else FILL_LIGHT)
 	return mat
+
+
+static func _add_fill_light(mat: StandardMaterial3D, energy: float) -> void:
+	if not mat.rim_enabled:
+		mat.rim_enabled = true
+		mat.rim = HERO_RIM_STRENGTH
+		mat.rim_tint = GUARD_RIM_TINT
+	if mat.albedo_texture == null:
+		return
+	mat.emission_enabled = true
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mat.emission_texture = mat.albedo_texture
+	mat.emission = mat.albedo_color * FILL_TINT
+	mat.emission_energy_multiplier = energy
 
 
 static func _compute_combined_aabb(root_node: Node3D) -> AABB:
@@ -264,66 +294,35 @@ static func _compute_combined_aabb(root_node: Node3D) -> AABB:
 static func build_hand_pistol(has_suppressor: bool) -> Node3D:
 	var pistol: Node3D = Node3D.new()
 	pistol.name = "HandPistol"
-
-	var dark_metal: StandardMaterial3D = StandardMaterial3D.new()
-	dark_metal.albedo_color = Color(0.11, 0.12, 0.14, 1.0)
-	dark_metal.metallic = 0.72
-	dark_metal.roughness = 0.34
-
-	var grip_mat: StandardMaterial3D = StandardMaterial3D.new()
-	grip_mat.albedo_color = Color(0.07, 0.07, 0.08, 1.0)
-	grip_mat.roughness = 0.85
-
-	var frame_mat: StandardMaterial3D = StandardMaterial3D.new()
-	frame_mat.albedo_color = Color(0.17, 0.19, 0.21, 1.0) if has_suppressor else Color(0.22, 0.20, 0.19, 1.0)
-	frame_mat.metallic = 0.58
-	frame_mat.roughness = 0.42
-
-	var frame_size: Vector3 = Vector3(0.036, 0.038, 0.165) if has_suppressor else Vector3(0.044, 0.046, 0.18)
-	_add_pistol_box(pistol, "FrameMesh", frame_size, Vector3(0.0, 0.0, -0.035), frame_mat)
-
-	var grip_size: Vector3 = Vector3(0.032, 0.095, 0.046) if has_suppressor else Vector3(0.038, 0.105, 0.054)
-	var grip: MeshInstance3D = _add_pistol_box(pistol, "GripMesh", grip_size, Vector3(0.0, -0.055, 0.03), grip_mat)
-	grip.rotation.x = deg_to_rad(14.0)
-
-	var slide_size: Vector3 = Vector3(0.038, 0.032, 0.16) if has_suppressor else Vector3(0.046, 0.038, 0.175)
-	_add_pistol_box(pistol, "SlideMesh", slide_size, Vector3(0.0, 0.028, -0.035), dark_metal)
-
-	var sight_mat: StandardMaterial3D = StandardMaterial3D.new()
-	sight_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sight_mat.albedo_color = Color(0.75, 0.88, 0.92, 0.9) if has_suppressor else Color(1.0, 0.72, 0.35, 0.9)
-	_add_pistol_box(pistol, "FrontSightMesh", Vector3(0.007, 0.009, 0.011), Vector3(0.0, 0.048, -0.105), sight_mat)
-
-	if has_suppressor:
-		var sup_mesh: CylinderMesh = CylinderMesh.new()
-		sup_mesh.top_radius = 0.017
-		sup_mesh.bottom_radius = 0.017
-		sup_mesh.height = 0.16
-		var sup: MeshInstance3D = MeshInstance3D.new()
-		sup.name = "SuppressorMesh"
-		sup.mesh = sup_mesh
-		sup.material_override = dark_metal
-		sup.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sup.position = Vector3(0.0, 0.026, -0.19)
-		sup.rotation.x = PI * 0.5
-		pistol.add_child(sup)
-	else:
-		_add_pistol_box(pistol, "BarrelShroudMesh", Vector3(0.042, 0.034, 0.075), Vector3(0.0, 0.020, -0.145), dark_metal)
-
+	PistolModel.build(pistol, has_suppressor)
 	return pistol
 
 
-static func _add_pistol_box(parent: Node3D, node_name: String, box_size: Vector3, local_pos: Vector3, mat: Material) -> MeshInstance3D:
-	var box: BoxMesh = BoxMesh.new()
-	box.size = box_size
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = node_name
-	mi.mesh = box
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = local_pos
-	parent.add_child(mi)
-	return mi
+static func get_arms_path(character_kind: StringName) -> String:
+	return "res://assets/models/viewmodel/arms_%s.res" % character_kind
+
+
+## Arms of a hero for the first person view, posed around a pistol at the origin. The meshes are cut out
+## of the full model by scripts/tools/bake_viewmodel_arms.gd and keep its materials. Null without a bake.
+static func build_arms(character_kind: StringName) -> MeshInstance3D:
+	var model_path: String = VICTOR_MODEL_PATH if character_kind == &"victor" else DAN_MODEL_PATH
+	var mesh: ArrayMesh = load(get_arms_path(character_kind)) as ArrayMesh if ResourceLoader.exists(get_arms_path(character_kind)) else null
+	var scene_res: PackedScene = _load_model(model_path)
+	if mesh == null or scene_res == null:
+		return null
+	var model: Node = scene_res.instantiate()
+	var parts: Array[MeshInstance3D] = []
+	_collect_meshes(model, parts)
+	var arms: MeshInstance3D = MeshInstance3D.new()
+	arms.name = "ArmsMesh"
+	arms.mesh = mesh
+	arms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for surface: int in range(mesh.get_surface_count()):
+		for part: MeshInstance3D in parts:
+			if part.name == mesh.surface_get_name(surface):
+				arms.set_surface_override_material(surface, _build_graded_material(part.mesh.surface_get_material(0), part.name, character_kind, 0))
+	model.free()
+	return arms
 
 
 static func _collect_meshes(node: Node, out_list: Array[MeshInstance3D]) -> void:

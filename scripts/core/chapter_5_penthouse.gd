@@ -384,19 +384,28 @@ func _play_ending() -> void:
 	_ending_stage = (load(EndingCatalog.get_stage_path(_ending)) as PackedScene).instantiate() as EndingStage
 	_ending_stage.position = EndingStage.STAGE_OFFSET
 	add_child(_ending_stage)
-	_apply_graphics()
 	# Whoever the player led to the helicopter gets away.
 	var is_victor: bool = _switcher.get_active_character() == _operative_one
 	_ending_stage.setup(CutsceneActor.Kind.VICTOR if is_victor else CutsceneActor.Kind.DAN)
 	_hide_location()
-	_cutscenes.set_environment(_ending_stage.environment)
+	_cutscenes.set_environment(_get_ending_environment())
 	if _ending == EndingCatalog.CLEAN_EXIT:
 		# The only finale without rain.
 		var audio: AudioManager = AudioManager.get_instance(get_tree())
 		if audio != null:
 			audio.stop_rain_ambience()
 	var shots: Array[CutsceneShot] = _ending_stage.build_shots(_say_once.bind(&"finale", _ending_stage.get_lines()))
+	# The actors exist only now.
+	_apply_graphics()
 	_play_cutscene(shots, _show_ending_screen, true)
+
+
+func _get_ending_environment() -> Environment:
+	if GameSettings.get_instance(get_tree()).graphics == GameSettings.Graphics.HIGH:
+		return _ending_stage.environment
+	var simple: Environment = _ending_stage.environment.duplicate() as Environment
+	GraphicsPreset.simplify_environment(simple)
+	return simple
 
 
 ## The tower is far out of sight; hiding it also switches off its lights and rain.

@@ -49,6 +49,7 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_ui_aspect_ratios.gd",
 	"res://tests/test_touch_controls.gd",
 	"res://tests/test_performance.gd",
+	"res://tests/test_graphics_quality.gd",
 ]
 
 const WATCHDOG_TIMEOUT_SEC: float = 300.0

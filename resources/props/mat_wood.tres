@@ -7,11 +7,11 @@ colors = PackedColorArray(0.16, 0.1, 0.055, 1, 0.34, 0.23, 0.13, 1, 0.43, 0.31, 
 [sub_resource type="FastNoiseLite" id="Noise_wood"]
 seed = 7
 frequency = 0.02
-fractal_octaves = 4
+fractal_octaves = 6
 
 [sub_resource type="NoiseTexture2D" id="Texture_wood"]
-width = 256
-height = 256
+width = 512
+height = 512
 seamless = true
 noise = SubResource("Noise_wood")
 color_ramp = SubResource("Gradient_wood")
@@ -19,5 +19,6 @@ color_ramp = SubResource("Gradient_wood")
 [resource]
 albedo_texture = SubResource("Texture_wood")
 roughness = 0.86
-uv1_scale = Vector3(0.35, 3.2, 0.35)
+uv1_scale = Vector3(0.55, 5.0, 0.55)
 uv1_triplanar = true
+texture_filter = 5

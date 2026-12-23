@@ -54,6 +54,11 @@ func test_balanced_preset_removes_small_shadows_and_high_restores_everything() -
 
 ## A restart loads the chapter while the old one is still there, so both share everything that is not a node.
 func test_restarted_chapter_does_not_inherit_changes() -> void:
+	# Sharp floors are the same for every location of a session, so they are a part of the starting point.
+	var floors: Array[Resource] = []
+	for path: String in GraphicsPreset.FLOOR_MATERIALS:
+		floors.append(load(path))
+	GraphicsPreset.sharpen_floor_materials()
 	for number: int in [1, 2, 3, 4, 5]:
 		var path: String = ChapterCatalog.get_scene_path(number)
 		var scene: PackedScene = load(path) as PackedScene

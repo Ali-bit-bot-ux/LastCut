@@ -9,13 +9,24 @@
 [ext_resource type="PackedScene" path="res://scenes/props/black_sedan.tscn" id="black_sedan"]
 [ext_resource type="PackedScene" path="res://scenes/props/garden_lamp.tscn" id="garden_lamp"]
 [ext_resource type="PackedScene" path="res://scenes/props/puddle.tscn" id="puddle"]
+[ext_resource type="Shader" path="res://resources/environment/night_sky.gdshader" id="env_sky"]
+[ext_resource type="Texture2D" path="res://resources/environment/cloud_noise.png" id="env_noise"]
+[ext_resource type="Script" path="res://scripts/core/atmosphere.gd" id="atmosphere"]
 
-[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
-sky_top_color = Color(0.2, 0.27, 0.44, 1)
-sky_horizon_color = Color(1, 0.6, 0.36, 1)
-ground_bottom_color = Color(0.18, 0.17, 0.22, 1)
-ground_horizon_color = Color(0.85, 0.5, 0.34, 1)
-sun_angle_max = 14.0
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("env_sky")
+shader_parameter/cloud_noise = ExtResource("env_noise")
+shader_parameter/top_color = Color(0.2, 0.27, 0.46, 1)
+shader_parameter/horizon_color = Color(0.98, 0.56, 0.33, 1)
+shader_parameter/ground_color = Color(0.3, 0.25, 0.26, 1)
+shader_parameter/cloud_color = Color(0.62, 0.42, 0.42, 1)
+shader_parameter/glow_color = Color(1.0, 0.5, 0.22, 1)
+shader_parameter/glow_yaw_deg = 0.0
+shader_parameter/glow_strength = 0.35
+shader_parameter/cloud_cover = 0.5
+shader_parameter/star_strength = 0.0
+shader_parameter/disc_size_deg = 2.6
+shader_parameter/disc_brightness = 0.0
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("SkyMat")
@@ -33,6 +44,9 @@ glow_intensity = 0.7
 fog_enabled = true
 fog_light_color = Color(0.86, 0.56, 0.42, 1)
 fog_density = 0.0065
+glow_bloom = 0.04
+fog_sky_affect = 0.2
+fog_aerial_perspective = 0.4
 
 [sub_resource type="PlaneMesh" id="SeaMesh"]
 size = Vector2(400, 260)
@@ -162,3 +176,7 @@ shape_seed = 22
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.012, 3.4)
 size = Vector2(4.4, 2.4)
 shape_seed = 23
+
+[node name="Atmosphere" type="Node3D" parent="."]
+script = ExtResource("atmosphere")
+has_film = false

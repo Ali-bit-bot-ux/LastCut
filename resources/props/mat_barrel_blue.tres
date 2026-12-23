@@ -14,3 +14,4 @@ normal_enabled = true
 normal_texture = ExtResource("2")
 uv1_scale = Vector3(1.1, 1.1, 1.1)
 uv1_triplanar = true
+texture_filter = 5

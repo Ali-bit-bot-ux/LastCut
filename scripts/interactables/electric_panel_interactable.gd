@@ -20,6 +20,14 @@ func _init() -> void:
 	one_shot = true
 
 
+func _ready() -> void:
+	super._ready()
+	var trim: InteractableTrim = InteractableTrim.new()
+	trim.name = "Trim"
+	trim.kind = InteractableTrim.Kind.PANEL
+	add_child(trim)
+
+
 func register_linked_node(node: Node) -> void:
 	if node != null and not _runtime_linked_nodes.has(node):
 		_runtime_linked_nodes.append(node)

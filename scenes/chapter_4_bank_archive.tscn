@@ -38,12 +38,21 @@
 [ext_resource type="Script" path="res://scripts/core/radio_dialogue_manager.gd" id="radio_dialogue_manager"]
 [ext_resource type="Script" path="res://scripts/core/character_switcher.gd" id="character_switcher"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
+[ext_resource type="Shader" path="res://resources/environment/night_sky.gdshader" id="env_sky"]
+[ext_resource type="Texture2D" path="res://resources/environment/cloud_noise.png" id="env_noise"]
+[ext_resource type="Script" path="res://scripts/core/atmosphere.gd" id="atmosphere"]
+[ext_resource type="BoxMesh" path="res://resources/environment/rain_mesh.tres" id="env_rain"]
 
-[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
-sky_top_color = Color(0.018, 0.028, 0.06, 1)
-sky_horizon_color = Color(0.11, 0.13, 0.2, 1)
-ground_bottom_color = Color(0.02, 0.025, 0.04, 1)
-ground_horizon_color = Color(0.07, 0.09, 0.13, 1)
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("env_sky")
+shader_parameter/cloud_noise = ExtResource("env_noise")
+shader_parameter/top_color = Color(0.016, 0.024, 0.05, 1)
+shader_parameter/horizon_color = Color(0.1, 0.12, 0.18, 1)
+shader_parameter/cloud_color = Color(0.115, 0.135, 0.19, 1)
+shader_parameter/glow_color = Color(0.45, 0.28, 0.14, 1)
+shader_parameter/glow_yaw_deg = 20.0
+shader_parameter/glow_strength = 0.55
+shader_parameter/cloud_cover = 0.62
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("SkyMat")
@@ -51,25 +60,21 @@ sky_material = SubResource("SkyMat")
 [sub_resource type="Environment" id="Env"]
 background_mode = 2
 sky = SubResource("Sky")
-ambient_light_source = 2
+ambient_light_source = 3
 ambient_light_color = Color(0.3, 0.38, 0.44, 1)
-ambient_light_energy = 0.66
+ambient_light_energy = 1.05
 tonemap_mode = 3
+tonemap_exposure = 1.15
 glow_enabled = true
-glow_intensity = 0.55
+glow_intensity = 0.7
 fog_enabled = true
 fog_light_color = Color(0.07, 0.1, 0.12, 1)
-fog_density = 0.016
+fog_density = 0.012
 adjustment_enabled = true
-
-[sub_resource type="StandardMaterial3D" id="RainMat"]
-shading_mode = 0
-transparency = 1
-albedo_color = Color(0.76, 0.86, 0.98, 0.34)
-
-[sub_resource type="BoxMesh" id="RainMesh"]
-material = SubResource("RainMat")
-size = Vector3(0.014, 0.78, 0.014)
+ambient_light_sky_contribution = 0.2
+glow_bloom = 0.03
+fog_sky_affect = 0.25
+fog_aerial_perspective = 0.3
 
 [sub_resource type="ParticleProcessMaterial" id="YardRainProcess"]
 particle_flag_align_y = true
@@ -108,25 +113,25 @@ omni_range = 7.5
 [node name="StacksWestLight" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.4, 5.4, 2)
 light_color = Color(0.72, 0.9, 0.86, 1)
-light_energy = 3
+light_energy = 4.4
 omni_range = 10.5
 
 [node name="StacksEastLight" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.4, 5.4, 2)
 light_color = Color(0.72, 0.9, 0.86, 1)
-light_energy = 2.8
+light_energy = 4.2
 omni_range = 10.5
 
 [node name="LobbyLight" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 15.4)
 light_color = Color(1, 0.72, 0.4, 1)
-light_energy = 2.2
+light_energy = 2.8
 omni_range = 6.5
 
 [node name="GalleryLight" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.3, -10.6)
 light_color = Color(1, 0.72, 0.4, 1)
-light_energy = 2
+light_energy = 3.0
 omni_range = 8
 
 [node name="PanelLight" type="OmniLight3D" parent="Lights"]
@@ -159,7 +164,7 @@ amount = 380
 lifetime = 1.25
 visibility_aabb = AABB(-16, -16, -9.2, 32, 18, 18.4)
 process_material = SubResource("YardRainProcess")
-draw_pass_1 = SubResource("RainMesh")
+draw_pass_1 = ExtResource("env_rain")
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
 
@@ -736,21 +741,25 @@ height = 4.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 3.612, -22)
 size = Vector2(4.4, 2.6)
 shape_seed = 5
+is_rained_on = true
 
 [node name="Puddle1" parent="Yard" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 3.612, -27.6)
 size = Vector2(4, 3)
 shape_seed = 6
+is_rained_on = true
 
 [node name="Puddle2" parent="Yard" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 3.612, -26.8)
 size = Vector2(3.4, 2.8)
 shape_seed = 7
+is_rained_on = true
 
 [node name="Puddle3" parent="Yard" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.4, 3.612, -29)
 size = Vector2(3, 2.2)
 shape_seed = 8
+is_rained_on = true
 
 [node name="Operatives" type="Node3D" parent="."]
 
@@ -921,3 +930,10 @@ script = ExtResource("radio_dialogue_manager")
 script = ExtResource("character_switcher")
 
 [node name="GameHUD" parent="." instance=ExtResource("hud")]
+
+[node name="Atmosphere" type="Node3D" parent="."]
+script = ExtResource("atmosphere")
+wet_surfaces = Array[NodePath]([NodePath("../CSGArena/Yard")])
+rains = Array[NodePath]([NodePath("../YardRain")])
+rain_floors = PackedFloat32Array(3.6)
+rain_areas = Array[Rect2]([Rect2(0.3, -31.8, 23.7, 13.7)])

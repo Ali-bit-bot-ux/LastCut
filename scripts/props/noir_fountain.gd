@@ -4,8 +4,8 @@ extends PropBody
 ## Dry-looking stone fountain with black water, for a driveway roundabout.
 
 const STONE: StandardMaterial3D = preload("res://resources/props/mat_marble.tres")
-const WATER: StandardMaterial3D = preload("res://resources/props/mat_car_black.tres")
-const SIDES: int = 16
+const WATER: ShaderMaterial = preload("res://resources/props/mat_puddle_rain.tres")
+const SIDES: int = 32
 const RADIUS: float = 2.2
 
 

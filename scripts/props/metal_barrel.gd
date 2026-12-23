@@ -8,7 +8,7 @@ const MATERIALS: Array[StandardMaterial3D] = [
 ]
 const RADIUS: float = 0.32
 const HEIGHT: float = 0.95
-const SIDES: int = 14
+const SIDES: int = 20
 
 @export_enum("Blue", "Rust") var color_variant: int = 0:
 	set(value):

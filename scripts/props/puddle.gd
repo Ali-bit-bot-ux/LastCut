@@ -3,7 +3,10 @@ class_name Puddle
 extends Node3D
 ## Flat irregular water patch with faded edges; low roughness catches the amber lamps.
 
-const WATER: StandardMaterial3D = preload("res://resources/props/mat_puddle.tres")
+const WATER: ShaderMaterial = preload("res://resources/props/mat_puddle.tres")
+const RAINED_ON_WATER: ShaderMaterial = preload("res://resources/props/mat_puddle_rain.tres")
+const MIRROR: ShaderMaterial = preload("res://resources/props/mat_puddle_mirror.tres")
+const RAINED_ON_MIRROR: ShaderMaterial = preload("res://resources/props/mat_puddle_rain_mirror.tres")
 const SEGMENTS: int = 28
 
 @export var size: Vector2 = Vector2(2.4, 1.6):
@@ -14,18 +17,38 @@ const SEGMENTS: int = 28
 	set(value):
 		shape_seed = value
 		_rebuild()
-
+## Under the open sky: rings of drops run over the water.
+@export var is_rained_on: bool = false:
+	set(value):
+		is_rained_on = value
+		_rebuild()
 
 # Unowned child: the generated mesh is never saved into scenes.
 var _surface: MeshInstance3D = null
+var _is_mirror: bool = false
 
 
 func _ready() -> void:
 	_rebuild()
 
 
-func get_water_material() -> StandardMaterial3D:
-	return _surface.material_override as StandardMaterial3D if _surface != null else null
+## Reflections of the surroundings cost a ray march, so only the high preset has them.
+func set_high_quality(is_high: bool) -> void:
+	_is_mirror = is_high
+	_update_material()
+
+
+func _update_material() -> void:
+	if _surface == null:
+		return
+	if _is_mirror:
+		_surface.material_override = RAINED_ON_MIRROR if is_rained_on else MIRROR
+	else:
+		_surface.material_override = RAINED_ON_WATER if is_rained_on else WATER
+
+
+func get_water_material() -> ShaderMaterial:
+	return _surface.material_override as ShaderMaterial if _surface != null else null
 
 
 func _rebuild() -> void:
@@ -34,9 +57,9 @@ func _rebuild() -> void:
 	if _surface == null:
 		_surface = MeshInstance3D.new()
 		_surface.name = "Surface"
-		_surface.material_override = WATER
 		_surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_surface)
+	_update_material()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = shape_seed
 	var phase_a: float = rng.randf() * TAU

@@ -33,6 +33,6 @@ void fragment() {
 	vec3 glow = mix(warm, cold, step(0.72, hash(cell * 1.7 + 4.0))) * (0.35 + 0.65 * hash(cell + 9.0));
 	float haze = clamp(length(world_pos - CAMERA_POSITION_WORLD) / haze_distance, 0.0, 1.0);
 	// The city drowns in fog towards the ground.
-	haze = clamp(haze + smoothstep(-20.0, -75.0, world_pos.y) * 0.8, 0.0, 1.0);
+	haze = clamp(haze + (1.0 - smoothstep(-75.0, -20.0, world_pos.y)) * 0.8, 0.0, 1.0);
 	ALBEDO = mix(wall_color, haze_color, haze) + glow * lit * brightness * (1.0 - haze * 0.72);
 }

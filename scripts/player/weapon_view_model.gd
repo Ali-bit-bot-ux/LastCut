@@ -1,8 +1,9 @@
 class_name WeaponViewModel
 extends Node3D
 
-const BASE_POSITION: Vector3 = Vector3(0.21, -0.19, -0.34)
+const BASE_POSITION: Vector3 = Vector3(0.135, -0.165, -0.42)
 const MUZZLE_FLASH_DURATION: float = 0.05
+const FLASH_SHADER: Shader = preload("res://resources/effects/muzzle_flash.gdshader")
 
 var _model_slot: Node3D = null
 var _muzzle_flash_mesh: MeshInstance3D = null
@@ -43,19 +44,26 @@ func _ensure_slots() -> void:
 		if _muzzle_flash_mesh == null:
 			_muzzle_flash_mesh = MeshInstance3D.new()
 			_muzzle_flash_mesh.name = "MuzzleFlashMesh"
-			var flash_mesh: SphereMesh = SphereMesh.new()
-			flash_mesh.radius = 0.048
-			flash_mesh.height = 0.096
-			var flash_mat: StandardMaterial3D = StandardMaterial3D.new()
-			flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			flash_mat.albedo_color = Color(1.0, 0.88, 0.42, 0.96)
-			flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			flash_mesh.material = flash_mat
-			_muzzle_flash_mesh.mesh = flash_mesh
+			_muzzle_flash_mesh.mesh = _build_flash()
+			var flash_mat: ShaderMaterial = ShaderMaterial.new()
+			flash_mat.shader = FLASH_SHADER
+			_muzzle_flash_mesh.material_override = flash_mat
 			_muzzle_flash_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_muzzle_flash_mesh.position = Vector3(0.0, 0.03, -0.32)
 			_muzzle_flash_mesh.visible = false
 			add_child(_muzzle_flash_mesh)
+
+
+## Star across the barrel and two tongues of fire along it.
+static func _build_flash() -> ArrayMesh:
+	var kit: MeshKit = MeshKit.new()
+	var r: float = 0.11
+	kit.add_quad(Vector3(-r, -r, 0.0), Vector3(r, -r, 0.0), Vector3(r, r, 0.0), Vector3(-r, r, 0.0), Vector3.BACK)
+	for side: Vector3 in [Vector3(0.05, 0.0, 0.0), Vector3(0.0, 0.05, 0.0)]:
+		var near: Vector3 = Vector3(0.0, 0.0, 0.1)
+		var far: Vector3 = Vector3(0.0, 0.0, -0.2)
+		kit.add_quad(near - side, far - side, far + side, near + side, side.cross(Vector3.BACK).normalized())
+	return kit.commit()
 
 
 func _process(delta: float) -> void:
@@ -86,79 +94,15 @@ func configure_for_operative(character_id: StringName) -> void:
 	for child: Node in _model_slot.get_children():
 		child.free()
 
-	var is_victor: bool = (character_id == &"victor")
-	_has_suppressor = is_victor
-
-	var dark_metal: StandardMaterial3D = StandardMaterial3D.new()
-	dark_metal.albedo_color = Color(0.11, 0.12, 0.14, 1.0)
-	dark_metal.metallic = 0.72
-	dark_metal.roughness = 0.34
-
-	var grip_mat: StandardMaterial3D = StandardMaterial3D.new()
-	grip_mat.albedo_color = Color(0.07, 0.07, 0.08, 1.0)
-	grip_mat.roughness = 0.85
-
-	var frame_mat: StandardMaterial3D = StandardMaterial3D.new()
-	frame_mat.albedo_color = Color(0.17, 0.19, 0.21, 1.0) if is_victor else Color(0.22, 0.20, 0.19, 1.0)
-	frame_mat.metallic = 0.58
-	frame_mat.roughness = 0.42
-
-	# Receiver / Frame
-	var frame_size: Vector3 = Vector3(0.042, 0.044, 0.19) if is_victor else Vector3(0.056, 0.058, 0.21)
-	_add_box("FrameMesh", frame_size, Vector3(0.0, 0.0, -0.04), frame_mat)
-
-	# Grip
-	var grip_size: Vector3 = Vector3(0.038, 0.11, 0.055) if is_victor else Vector3(0.048, 0.125, 0.068)
-	var grip: MeshInstance3D = _add_box("GripMesh", grip_size, Vector3(0.0, -0.065, 0.032), grip_mat)
-	grip.rotation.x = deg_to_rad(14.0)
-
-	# Slide (animated on fire kickback)
-	var slide_size: Vector3 = Vector3(0.044, 0.036, 0.185) if is_victor else Vector3(0.058, 0.048, 0.205)
-	_slide_base_pos = Vector3(0.0, 0.034, -0.04)
-	_slide_mesh = _add_box("SlideMesh", slide_size, _slide_base_pos, dark_metal)
-
-	# Front sight dot
-	var sight_mat: StandardMaterial3D = StandardMaterial3D.new()
-	sight_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sight_mat.albedo_color = Color(0.75, 0.88, 0.92, 0.9) if is_victor else Color(1.0, 0.72, 0.35, 0.9)
-	_add_box("FrontSightMesh", Vector3(0.008, 0.01, 0.012), Vector3(0.0, 0.058, -0.12), sight_mat)
-
-	if is_victor:
-		# Sleek cylindrical suppressor for Victor
-		var sup_mesh: CylinderMesh = CylinderMesh.new()
-		sup_mesh.top_radius = 0.02
-		sup_mesh.bottom_radius = 0.02
-		sup_mesh.height = 0.18
-		var sup: MeshInstance3D = MeshInstance3D.new()
-		sup.name = "SuppressorMesh"
-		sup.mesh = sup_mesh
-		sup.material_override = dark_metal
-		sup.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sup.position = Vector3(0.0, 0.03, -0.22)
-		sup.rotation.x = PI * 0.5
-		_model_slot.add_child(sup)
-		if _muzzle_flash_mesh != null:
-			_muzzle_flash_mesh.position = Vector3(0.0, 0.03, -0.34)
-			_muzzle_flash_mesh.scale = Vector3(0.65, 0.65, 0.65)
-	else:
-		# Heavy ported barrel shroud for Dan
-		_add_box("BarrelShroudMesh", Vector3(0.054, 0.042, 0.09), Vector3(0.0, 0.024, -0.175), dark_metal)
-		if _muzzle_flash_mesh != null:
-			_muzzle_flash_mesh.position = Vector3(0.0, 0.03, -0.26)
-			_muzzle_flash_mesh.scale = Vector3(1.15, 1.15, 1.15)
-
-
-func _add_box(node_name: String, box_size: Vector3, local_pos: Vector3, mat: Material) -> MeshInstance3D:
-	var box: BoxMesh = BoxMesh.new()
-	box.size = box_size
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = node_name
-	mi.mesh = box
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = local_pos
-	_model_slot.add_child(mi)
-	return mi
+	_has_suppressor = character_id == &"victor"
+	PistolModel.build(_model_slot, _has_suppressor)
+	var arms: MeshInstance3D = CharacterModelSetup.build_arms(character_id)
+	if arms != null:
+		_model_slot.add_child(arms)
+	_slide_mesh = _model_slot.get_node("SlideMesh") as MeshInstance3D
+	_slide_base_pos = _slide_mesh.position
+	_muzzle_flash_mesh.position = PistolModel.get_muzzle_position(_has_suppressor)
+	_muzzle_flash_mesh.scale = Vector3.ONE * (0.65 if _has_suppressor else 1.15)
 
 
 func apply_look_sway(delta_pixels: Vector2) -> void:

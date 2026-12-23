@@ -56,18 +56,19 @@ func _add_crate(kit: MeshKit, base: Vector3, size: float, yaw: float) -> void:
 	var thick: float = size * 0.035
 	var core: float = size - thick * 2.0
 	kit.add_box(center, Vector3.ONE * core, basis)
+	var bevel: float = size * 0.012
 	# Framed planks with one diagonal brace on each vertical face.
 	for face: int in range(4):
 		var face_basis: Basis = basis * Basis(Vector3.UP, PI * 0.5 * float(face))
 		var origin: Vector3 = center + face_basis * Vector3(0.0, 0.0, (size - thick) * 0.5)
 		for y: float in [-1.0, 1.0]:
-			kit.add_box(origin + face_basis * Vector3(0.0, y * (size - plank) * 0.5, 0.0), Vector3(size, plank, thick), face_basis)
+			kit.add_bevel_box(origin + face_basis * Vector3(0.0, y * (size - plank) * 0.5, 0.0), Vector3(size, plank, thick), bevel, face_basis)
 		for x: float in [-1.0, 1.0]:
-			kit.add_box(origin + face_basis * Vector3(x * (size - plank) * 0.5, 0.0, 0.0), Vector3(plank, size - plank * 2.0, thick), face_basis)
+			kit.add_bevel_box(origin + face_basis * Vector3(x * (size - plank) * 0.5, 0.0, 0.0), Vector3(plank, size - plank * 2.0, thick), bevel, face_basis)
 		var span: float = size - plank * 2.0
-		kit.add_box(origin - face_basis * Vector3(0.0, 0.0, thick * 0.15), Vector3(plank, span * 1.28, thick * 0.7), face_basis * Basis(Vector3.BACK, PI * 0.25))
+		kit.add_bevel_box(origin - face_basis * Vector3(0.0, 0.0, thick * 0.15), Vector3(plank, span * 1.28, thick * 0.7), bevel, face_basis * Basis(Vector3.BACK, PI * 0.25))
 	for x: float in [-1.0, 1.0]:
-		kit.add_box(center + basis * Vector3(x * (size - plank) * 0.5, (size - thick) * 0.5, 0.0), Vector3(plank, thick, size), basis)
+		kit.add_bevel_box(center + basis * Vector3(x * (size - plank) * 0.5, (size - thick) * 0.5, 0.0), Vector3(plank, thick, size), bevel, basis)
 
 
 func _add_pallet(kit: MeshKit, size: float) -> void:

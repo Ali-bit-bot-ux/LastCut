@@ -1,9 +1,7 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://resources/props/puddle.gdshader" id="1"]
 
 [resource]
-transparency = 1
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.6, 0.65, 0.74, 0.62)
-metallic = 0.85
-metallic_specular = 0.9
-roughness = 0.08
+shader = ExtResource("1")
+shader_parameter/rain = 0.0

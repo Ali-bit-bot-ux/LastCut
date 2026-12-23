@@ -503,11 +503,9 @@ func _perform_assist_fire(target: GuardAI, spread_deg: float) -> void:
 
 	var forward_offset: float = minf(0.45, maxf(origin.distance_to(hit_pos) - 0.05, 0.05))
 	var muzzle_pos: Vector3 = origin + shot_dir * forward_offset
-	_spawn_tracer(muzzle_pos, hit_pos)
-	_spawn_flash_sphere(muzzle_pos, 0.07, Color(1.0, 0.88, 0.42, 0.95), 0.06)
-	if not hit.is_empty():
-		var spark_color: Color = Color(1.0, 0.25, 0.18, 0.95) if hit_guard else Color(1.0, 0.88, 0.45, 0.9)
-		_spawn_flash_sphere(hit_pos, 0.085 if hit_guard else 0.06, spark_color, 0.12)
+	ShotEffects.spawn_tracer(_owner_char.get_parent(), muzzle_pos, hit_pos, ShotEffects.PARTNER_TINT)
+	ShotEffects.spawn_muzzle(_owner_char.get_parent(), muzzle_pos, shot_dir)
+	ShotEffects.spawn_impact(_owner_char.get_parent(), hit)
 	_owner_char.trigger_muzzle_flash_light(0.05)
 
 	var audio: AudioManager = AudioManager.get_instance(_owner_char.get_tree())
@@ -529,56 +527,6 @@ func _collect_operative_rids() -> Array[RID]:
 		if node is CollisionObject3D and is_instance_valid(node) and node != _owner_char:
 			rids.append((node as CollisionObject3D).get_rid())
 	return rids
-
-
-func _spawn_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
-	if _owner_char == null or _owner_char.get_parent() == null:
-		return
-	var seg: Vector3 = to_pos - from_pos
-	var length: float = seg.length()
-	if length < 0.15:
-		return
-
-	var tracer: MeshInstance3D = MeshInstance3D.new()
-	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3(0.03, 0.03, length)
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.75, 0.92, 1.0, 0.95)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	box.material = mat
-	tracer.mesh = box
-	_owner_char.get_parent().add_child(tracer)
-	tracer.global_position = from_pos.lerp(to_pos, 0.5)
-	var up_vec: Vector3 = Vector3.FORWARD if absf(seg.normalized().dot(Vector3.UP)) > 0.99 else Vector3.UP
-	tracer.look_at(to_pos, up_vec)
-
-	var tw: Tween = tracer.create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.1)
-	tw.tween_callback(tracer.queue_free)
-
-
-func _spawn_flash_sphere(world_pos: Vector3, radius: float, color: Color, duration: float) -> void:
-	if _owner_char == null or _owner_char.get_parent() == null:
-		return
-	var fx: MeshInstance3D = MeshInstance3D.new()
-	var sphere: SphereMesh = SphereMesh.new()
-	sphere.radius = radius
-	sphere.height = radius * 2.0
-	sphere.radial_segments = 8
-	sphere.rings = 4
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = color
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sphere.material = mat
-	fx.mesh = sphere
-	_owner_char.get_parent().add_child(fx)
-	fx.global_position = world_pos
-
-	var tw: Tween = fx.create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, duration)
-	tw.tween_callback(fx.queue_free)
 
 
 func _is_switcher_transitioning() -> bool:

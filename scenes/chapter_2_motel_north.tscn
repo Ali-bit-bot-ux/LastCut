@@ -31,12 +31,25 @@
 [ext_resource type="PackedScene" path="res://scenes/props/crate_stack.tscn" id="crate_stack"]
 [ext_resource type="PackedScene" path="res://scenes/props/metal_barrel.tscn" id="metal_barrel"]
 [ext_resource type="PackedScene" path="res://scenes/props/shipping_container.tscn" id="shipping_container"]
+[ext_resource type="Shader" path="res://resources/environment/night_sky.gdshader" id="env_sky"]
+[ext_resource type="Texture2D" path="res://resources/environment/cloud_noise.png" id="env_noise"]
+[ext_resource type="Script" path="res://scripts/core/atmosphere.gd" id="atmosphere"]
+[ext_resource type="BoxMesh" path="res://resources/environment/rain_mesh.tres" id="env_rain"]
+[ext_resource type="PackedScene" path="res://scenes/props/wall_cladding.tscn" id="cladding"]
+[ext_resource type="PackedScene" path="res://scenes/props/tv_dresser.tscn" id="tv"]
+[ext_resource type="PackedScene" path="res://scenes/props/floor_rug.tscn" id="rug"]
+[ext_resource type="PackedScene" path="res://scenes/props/framed_painting.tscn" id="painting"]
 
-[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
-sky_top_color = Color(0.025, 0.04, 0.085, 1)
-sky_horizon_color = Color(0.13, 0.17, 0.26, 1)
-ground_bottom_color = Color(0.02, 0.03, 0.05, 1)
-ground_horizon_color = Color(0.08, 0.11, 0.16, 1)
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("env_sky")
+shader_parameter/cloud_noise = ExtResource("env_noise")
+shader_parameter/top_color = Color(0.018, 0.028, 0.062, 1)
+shader_parameter/horizon_color = Color(0.11, 0.145, 0.22, 1)
+shader_parameter/cloud_color = Color(0.135, 0.165, 0.24, 1)
+shader_parameter/glow_color = Color(0.4, 0.2, 0.16, 1)
+shader_parameter/glow_yaw_deg = 140.0
+shader_parameter/glow_strength = 0.3
+shader_parameter/cloud_cover = 0.6
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("SkyMat")
@@ -44,16 +57,21 @@ sky_material = SubResource("SkyMat")
 [sub_resource type="Environment" id="Env"]
 background_mode = 2
 sky = SubResource("Sky")
-ambient_light_source = 2
+ambient_light_source = 3
 ambient_light_color = Color(0.3, 0.38, 0.54, 1)
-ambient_light_energy = 0.46
+ambient_light_energy = 0.85
 tonemap_mode = 3
+tonemap_exposure = 1.1
 glow_enabled = true
-glow_intensity = 0.5
+glow_intensity = 0.65
 fog_enabled = true
 fog_light_color = Color(0.11, 0.14, 0.21, 1)
-fog_density = 0.02
+fog_density = 0.015
 adjustment_enabled = true
+ambient_light_sky_contribution = 0.3
+glow_bloom = 0.03
+fog_sky_affect = 0.25
+fog_aerial_perspective = 0.35
 
 [sub_resource type="ParticleProcessMaterial" id="RainProcess"]
 particle_flag_align_y = true
@@ -64,15 +82,6 @@ spread = 3.5
 initial_velocity_min = 20.0
 initial_velocity_max = 26.0
 gravity = Vector3(1.8, -12, 1.1)
-
-[sub_resource type="StandardMaterial3D" id="RainMat"]
-shading_mode = 0
-transparency = 1
-albedo_color = Color(0.76, 0.86, 0.98, 0.34)
-
-[sub_resource type="BoxMesh" id="RainMesh"]
-material = SubResource("RainMat")
-size = Vector3(0.014, 0.78, 0.014)
 
 [sub_resource type="CylinderMesh" id="PoleMesh"]
 top_radius = 0.07
@@ -112,13 +121,13 @@ omni_range = 9.0
 [node name="RoomLight" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, 5.7, -13)
 light_color = Color(1, 0.62, 0.32, 1)
-light_energy = 1.5
+light_energy = 2.4
 omni_range = 5.5
 
 [node name="GroundRoomLight" type="OmniLight3D" parent="Lights"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 2.6, -13)
 light_color = Color(1, 0.68, 0.38, 1)
-light_energy = 1.6
+light_energy = 2.8
 omni_range = 6.0
 
 [node name="ExitLamp" type="OmniLight3D" parent="Lights"]
@@ -133,7 +142,7 @@ amount = 620
 lifetime = 1.25
 visibility_aabb = AABB(-18, -16, -17, 38, 18, 36)
 process_material = SubResource("RainProcess")
-draw_pass_1 = SubResource("RainMesh")
+draw_pass_1 = ExtResource("env_rain")
 
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
 
@@ -672,51 +681,61 @@ color_variant = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0.012, 7.4)
 size = Vector2(4.6, 3)
 shape_seed = 3
+is_rained_on = true
 
 [node name="Puddle1" parent="Puddles" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0.012, 4.6)
 size = Vector2(3.6, 2.4)
 shape_seed = 4
+is_rained_on = true
 
 [node name="Puddle2" parent="Puddles" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0.012, -3.6)
 size = Vector2(4.2, 2.4)
 shape_seed = 5
+is_rained_on = true
 
 [node name="Puddle3" parent="Puddles" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 0.012, -3)
 size = Vector2(2.6, 3.2)
 shape_seed = 6
+is_rained_on = true
 
 [node name="Puddle4" parent="Puddles" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0.012, 6.4)
 size = Vector2(3, 2)
 shape_seed = 7
+is_rained_on = true
 
 [node name="Puddle5" parent="Puddles" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.012, 13.4)
 size = Vector2(4.4, 2.6)
 shape_seed = 8
+is_rained_on = true
 
 [node name="Puddle6" parent="Puddles" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.6, 0.012, -3.6)
 size = Vector2(3.4, 2.6)
 shape_seed = 9
+is_rained_on = true
 
 [node name="Puddle7" parent="Puddles" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.4, 0.012, 12.2)
 size = Vector2(3, 2.2)
 shape_seed = 10
+is_rained_on = true
 
 [node name="Puddle8" parent="Puddles" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.4, 0.012, 16.8)
 size = Vector2(3.6, 2.4)
 shape_seed = 11
+is_rained_on = true
 
 [node name="Puddle9" parent="Puddles" instance=ExtResource("puddle")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 0.012, -9.4)
 size = Vector2(3.8, 2.8)
 shape_seed = 12
+is_rained_on = true
 
 [node name="Operatives" type="Node3D" parent="."]
 
@@ -813,3 +832,158 @@ script = ExtResource("radio")
 script = ExtResource("switcher")
 
 [node name="GameHUD" parent="." instance=ExtResource("hud")]
+
+[node name="Atmosphere" type="Node3D" parent="."]
+script = ExtResource("atmosphere")
+wet_surfaces = Array[NodePath]([NodePath("../CSGArena/Yard")])
+rains = Array[NodePath]([NodePath("../NightRain")])
+rain_floors = PackedFloat32Array(0.0)
+rain_areas = Array[Rect2]([Rect2(-9.2, -7.2, 30.2, 28.2)])
+
+[node name="Interiors" type="Node3D" parent="."]
+
+[node name="R21North" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -9, 3.6, -15.75)
+length = 6
+height = 2.98
+
+[node name="R21East" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -6, 3.6, -13)
+length = 5.5
+height = 2.98
+
+[node name="R21WestA" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12, 3.6, -15.025)
+length = 1.45
+height = 2.98
+
+[node name="R21WestB" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12, 3.6, -11.425)
+length = 2.35
+height = 2.98
+
+[node name="R21Corner" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -11.7, 3.6, -10.25)
+length = 0.6
+height = 2.98
+
+[node name="R21OverDoor" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -10.55, 5.9, -10.25)
+length = 1.7
+height = 0.68
+has_panel = false
+
+[node name="R21Pier" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -9.25, 3.6, -10.25)
+length = 0.9
+height = 2.98
+
+[node name="R21Sill" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -7.8, 3.6, -10.25)
+length = 2
+height = 0.9
+
+[node name="R21OverWindow" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -7.8, 5.7, -10.25)
+length = 2
+height = 0.88
+has_panel = false
+
+[node name="R21End" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -6.4, 3.6, -10.25)
+length = 0.8
+height = 2.98
+
+[node name="R9North" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3, 0, -15.75)
+length = 6
+height = 2.98
+
+[node name="R9East" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6, 0, -13)
+length = 5.5
+height = 2.98
+
+[node name="R9West" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -13)
+length = 5.5
+height = 2.98
+
+[node name="R9Corner" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 0.3, 0, -10.25)
+length = 0.6
+height = 2.98
+
+[node name="R9OverDoor" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 1.45, 2.3, -10.25)
+length = 1.7
+height = 0.68
+has_panel = false
+
+[node name="R9Pier" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 2.75, 0, -10.25)
+length = 0.9
+height = 2.98
+
+[node name="R9Sill" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 4.2, 0, -10.25)
+length = 2
+height = 0.9
+
+[node name="R9OverWindow" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 4.2, 2.1, -10.25)
+length = 2
+height = 0.88
+has_panel = false
+
+[node name="R9End" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 5.6, 0, -10.25)
+length = 0.8
+height = 2.98
+
+[node name="R22North" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -15, 3.6, -15.75)
+length = 5.5
+height = 2.98
+
+[node name="R22West" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -17.75, 3.6, -13)
+length = 5.5
+height = 2.98
+
+[node name="R22EastA" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -12.25, 3.6, -15.025)
+length = 1.45
+height = 2.98
+
+[node name="R22EastB" parent="Interiors" instance=ExtResource("cladding")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -12.25, 3.6, -11.425)
+length = 2.35
+height = 2.98
+
+[node name="Tv21" parent="Interiors" instance=ExtResource("tv")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -7.8, 3.6, -10.54)
+
+[node name="Tv9" parent="Interiors" instance=ExtResource("tv")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 4.2, 0, -10.54)
+
+[node name="Rug21" parent="Interiors" instance=ExtResource("rug")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -9.4, 3.6, -12.7)
+
+[node name="Rug9" parent="Interiors" instance=ExtResource("rug")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.4, 0, -12.7)
+
+[node name="Rug22" parent="Interiors" instance=ExtResource("rug")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.6, 3.6, -12.9)
+
+[node name="Picture21" parent="Interiors" instance=ExtResource("painting")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -10.3, 5.35, -15.735)
+size = Vector2(1, 0.7)
+
+[node name="Picture9" parent="Interiors" instance=ExtResource("painting")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.9, 1.75, -15.735)
+size = Vector2(1, 0.7)
+
+[node name="Picture22" parent="Interiors" instance=ExtResource("painting")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -14.2, 5.35, -15.735)
+size = Vector2(1, 0.7)

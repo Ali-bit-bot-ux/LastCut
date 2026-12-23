@@ -46,11 +46,42 @@ var _current_state: StringName = &""
 var _hand_attachment: BoneAttachment3D = null
 var _hand_weapon: Node3D = null
 var _has_hand_suppressor: bool = false
+var _is_paused: bool = false
+var _sleeps_offscreen: bool = false
+var _is_on_screen: bool = true
+var _screen_notifier: VisibleOnScreenNotifier3D = null
 
 
 static func clear_cache() -> void:
 	_raw_animations.clear()
 	_retargeted_libraries.clear()
+
+
+## Prepares the animations of a character before it is needed: about 0.1 s each on a PC.
+static func warm_up(model_scene: PackedScene) -> bool:
+	if model_scene == null:
+		return false
+	var model: Node = model_scene.instantiate()
+	var skeleton: Skeleton3D = _find_skeleton(model)
+	if skeleton != null:
+		_ensure_raw_animations_loaded()
+		_get_library(model, skeleton)
+	model.free()
+	return skeleton != null
+
+
+static func get_prepared_count() -> int:
+	return _retargeted_libraries.size()
+
+
+static func _get_library(model_root: Node, skeleton: Skeleton3D) -> AnimationLibrary:
+	var skel_rel_path: String = str(model_root.get_path_to(skeleton))
+	var cache_key: String = "%s|%s" % [skel_rel_path, _compute_skeleton_signature(skeleton)]
+	var lib: AnimationLibrary = _retargeted_libraries.get(cache_key) as AnimationLibrary
+	if lib == null:
+		lib = _build_retargeted_library(skel_rel_path, skeleton)
+		_retargeted_libraries[cache_key] = lib
+	return lib
 
 
 static func strip_mixamo_prefix(bone_name: String) -> String:
@@ -99,16 +130,11 @@ func bind_to_model(model_root: Node3D, has_suppressor: bool = false) -> bool:
 
 	if _anim_player.is_inside_tree() and _model_root.is_inside_tree():
 		_anim_player.root_node = _anim_player.get_path_to(_model_root)
-	var skel_rel_path: String = str(_model_root.get_path_to(_skeleton))
-	var cache_key: String = "%s|%s" % [skel_rel_path, _compute_skeleton_signature(_skeleton)]
-
-	var lib: AnimationLibrary = _retargeted_libraries.get(cache_key) as AnimationLibrary
-	if lib == null:
-		lib = _build_retargeted_library(skel_rel_path, _skeleton)
-		_retargeted_libraries[cache_key] = lib
-
-	_anim_player.add_animation_library(&"", lib)
-	_anim_player.active = true
+	_anim_player.add_animation_library(&"", _get_library(_model_root, _skeleton))
+	_is_paused = false
+	_is_on_screen = true
+	_watch_visibility()
+	_update_active()
 	play_state(ANIM_IDLE, 0.0)
 	return true
 
@@ -199,8 +225,42 @@ static func _find_right_hand_bone_name(skeleton: Skeleton3D) -> String:
 
 
 func set_paused(paused: bool) -> void:
-	if _anim_player != null and is_instance_valid(_anim_player):
-		_anim_player.active = not paused
+	_is_paused = paused
+	_update_active()
+
+
+## Moving 60 bones of a guard behind a wall costs as much as of a visible one.
+## Only for presets without character shadows: a frozen shadow would give the trick away.
+func set_sleeps_offscreen(enabled: bool) -> void:
+	_sleeps_offscreen = enabled
+	_update_active()
+
+
+func set_on_screen(on_screen: bool) -> void:
+	_is_on_screen = on_screen
+	_update_active()
+
+
+func is_animating() -> bool:
+	return _anim_player != null and is_instance_valid(_anim_player) and _anim_player.active
+
+
+## A falling body always finishes falling, or it would be found standing.
+func _update_active() -> void:
+	if _anim_player == null or not is_instance_valid(_anim_player):
+		return
+	var is_asleep: bool = _sleeps_offscreen and not _is_on_screen and _current_state != ANIM_DIE
+	_anim_player.active = is_bound_valid() and not _is_paused and not is_asleep
+
+
+func _watch_visibility() -> void:
+	if _screen_notifier != null and is_instance_valid(_screen_notifier):
+		_screen_notifier.queue_free()
+	_screen_notifier = VisibleOnScreenNotifier3D.new()
+	_screen_notifier.aabb = AABB(Vector3(-0.9, -0.2, -0.9), Vector3(1.8, 2.4, 1.8))
+	_screen_notifier.screen_entered.connect(set_on_screen.bind(true))
+	_screen_notifier.screen_exited.connect(set_on_screen.bind(false))
+	_model_root.add_child(_screen_notifier)
 
 
 func play_state(anim_name: StringName, custom_blend: float = -1.0) -> void:
@@ -215,6 +275,7 @@ func play_state(anim_name: StringName, custom_blend: float = -1.0) -> void:
 		return
 	var blend: float = blend_time if custom_blend < 0.0 else maxf(custom_blend, 0.0)
 	_current_state = anim_name
+	_update_active()
 	_anim_player.play(anim_name, blend)
 
 

@@ -39,6 +39,13 @@ func wait_navigation(chapter: StoryChapter) -> void:
 	assert_true(chapter.is_navigation_ready(), "The navmesh must be baked.")
 
 
+## Lets physics notice a move and the chapter react to it. On a busy machine several physics frames fit
+## into one process frame, so both kinds have to pass.
+func settle() -> void:
+	await wait_physics_frames(5)
+	await wait_process_frames(3)
+
+
 func pacify(chapter: StoryChapter) -> void:
 	for guard: GuardAI in chapter.get_guards():
 		guard.combat_enabled = false

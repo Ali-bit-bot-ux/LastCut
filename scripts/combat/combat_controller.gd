@@ -17,6 +17,8 @@ signal melee_performed(hit_guard: GuardAI, was_stealth_knockout: bool, damage_de
 @export var max_spread_deg: float = 7.5
 @export var aim_assist_half_angle_deg: float = 6.0
 @export var aim_assist_strength: float = 0.72
+## Thumbs are less precise than a mouse: the cone of help is this much wider on a touch screen.
+@export var touch_assist_scale: float = 1.5
 @export var gunshot_noise_radius: float = 18.0
 @export var melee_range: float = 2.2
 @export var melee_cooldown: float = 0.4
@@ -29,9 +31,11 @@ var _is_reloading: bool = false
 var _reload_timer: float = 0.0
 var _fire_cooldown_timer: float = 0.0
 var _melee_cooldown_timer: float = 0.0
+var _mouse_assist_angle_deg: float = 0.0
 
 
 func _ready() -> void:
+	_mouse_assist_angle_deg = aim_assist_half_angle_deg
 	_mag_ammo = mag_capacity
 	_reserve_ammo = initial_reserve_ammo
 	emit_ammo_state()
@@ -99,6 +103,18 @@ func cancel_reload() -> void:
 	if _owner_char != null and _owner_char.get_weapon_viewmodel() != null:
 		_owner_char.get_weapon_viewmodel().cancel_reload_animation()
 	emit_ammo_state()
+
+
+func set_touch_assist(enabled: bool) -> void:
+	aim_assist_half_angle_deg = _mouse_assist_angle_deg * (touch_assist_scale if enabled else 1.0)
+
+
+## True while the crosshair is next to a guard who can be hit.
+func has_target_in_sight() -> bool:
+	if _owner_char == null or not _owner_char.is_active() or _owner_char.get_world_3d() == null:
+		return false
+	var forward: Vector3 = _owner_char.get_shoot_forward()
+	return _find_assist_direction(_owner_char.get_shoot_origin(), forward, _collect_operative_rids()) != forward
 
 
 func try_reload() -> bool:
@@ -310,6 +326,14 @@ func _collect_operative_rids() -> Array[RID]:
 func _apply_aim_assist(origin: Vector3, base_dir: Vector3, exclude_rids: Array[RID]) -> Vector3:
 	if _owner_char == null or aim_assist_strength <= 0.0:
 		return base_dir
+	var best_dir: Vector3 = _find_assist_direction(origin, base_dir, exclude_rids)
+	if best_dir == base_dir:
+		return base_dir
+	return base_dir.lerp(best_dir, clampf(aim_assist_strength, 0.0, 1.0)).normalized()
+
+
+## Direction to the visible guard closest to the crosshair, or `base_dir` when there is none.
+func _find_assist_direction(origin: Vector3, base_dir: Vector3, exclude_rids: Array[RID]) -> Vector3:
 	var tree: SceneTree = _owner_char.get_tree()
 	if tree == null or _owner_char.get_world_3d() == null:
 		return base_dir
@@ -339,9 +363,7 @@ func _apply_aim_assist(origin: Vector3, base_dir: Vector3, exclude_rids: Array[R
 				best_dot = dot
 				best_dir = dir_to_guard
 
-	if best_dir != base_dir:
-		return base_dir.lerp(best_dir, clampf(aim_assist_strength, 0.0, 1.0)).normalized()
-	return base_dir
+	return best_dir
 
 
 func _spawn_tracer(from_pos: Vector3, to_pos: Vector3) -> void:

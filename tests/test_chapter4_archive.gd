@@ -30,7 +30,7 @@ func _open_the_way_out(chapter: Chapter4BankArchive) -> void:
 
 func _enter_choice_zone(chapter: Chapter4BankArchive) -> void:
 	operative(chapter, &"victor").global_position = Vector3(8.4, FLOOR_2_Y + 0.05, -14.4)
-	await wait_physics_frames(5)
+	await settle()
 
 
 func test_location_is_a_trap_with_real_architecture() -> void:
@@ -242,7 +242,7 @@ func _finish_with_choice(index: int) -> Chapter4BankArchive:
 	assert_true(operative(chapter, &"victor").is_active())
 	assert_true(chapter.get_extraction_zone().is_unlocked())
 	operative(chapter, &"victor").global_position = chapter.get_extraction_zone().global_position + Vector3(0.0, 0.05, 0.0)
-	await wait_physics_frames(5)
+	await settle()
 	assert_true(chapter.get_hud().is_mission_victory())
 	assert_true(story.is_chapter_unlocked(5))
 	return chapter
@@ -314,7 +314,7 @@ func test_all_scenes_play_and_return_the_controls() -> void:
 	assert_true(chapter.get_switcher().get_camera().current, "The hero gets the view back.")
 	assert_eq(chapter.get_stage_actors().size(), 0)
 	victor.global_position = chapter.get_extraction_zone().global_position + Vector3(0.0, 0.05, 0.0)
-	await wait_physics_frames(5)
+	await settle()
 	assert_true(cutscene.is_playing(), "The finale.")
 	cutscene.skip()
 	assert_true(chapter.get_hud().is_mission_end_visible())

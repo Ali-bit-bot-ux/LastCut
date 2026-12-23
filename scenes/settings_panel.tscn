@@ -44,7 +44,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(780, 0)
+custom_minimum_size = Vector2(1130, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("Style_card")
 
@@ -66,16 +66,18 @@ theme_override_font_sizes/font_size = 28
 text = "НАСТРОЙКИ"
 horizontal_alignment = 1
 
-[node name="Rows" type="VBoxContainer" parent="Center/Panel/Margin/VBox"]
+[node name="Rows" type="GridContainer" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/h_separation = 40
+theme_override_constants/v_separation = 4
+columns = 2
 
 [node name="GraphicsRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
 [node name="GraphicsLabel" type="Label" parent="Center/Panel/Margin/VBox/GraphicsRow"]
-custom_minimum_size = Vector2(250, 0)
+custom_minimum_size = Vector2(226, 0)
 layout_mode = 2
 text = "Графика"
 

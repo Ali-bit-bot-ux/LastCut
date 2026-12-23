@@ -5,6 +5,8 @@ signal switch_requested()
 signal ability_requested()
 signal interact_requested()
 signal fire_requested()
+## Every frame while the touch fire button is held down.
+signal fire_held()
 signal reload_requested()
 signal melee_requested()
 signal jump_requested()
@@ -54,20 +56,20 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _touch_joystick: TouchJoystick = $RootControl/TouchJoystick as TouchJoystick
 @onready var _touch_look_area: TouchLookArea = $RootControl/TouchLookArea as TouchLookArea
 @onready var _action_buttons: Control = get_node_or_null("RootControl/ActionButtons") as Control
-@onready var _interact_button: Button = $RootControl/ActionButtons/InteractButton as Button
-@onready var _switch_button: Button = $RootControl/ActionButtons/SwitchCharacterButton as Button
-@onready var _ability_button: Button = $RootControl/ActionButtons/AbilityButton as Button
+@onready var _interact_button: TouchActionButton = $RootControl/ActionButtons/InteractButton as TouchActionButton
+@onready var _switch_button: TouchActionButton = $RootControl/ActionButtons/SwitchCharacterButton as TouchActionButton
+@onready var _ability_button: TouchActionButton = $RootControl/ActionButtons/AbilityButton as TouchActionButton
 @onready var _combat_buttons: Control = get_node_or_null("RootControl/CombatButtons") as Control
-@onready var _fire_button: Button = get_node_or_null("RootControl/CombatButtons/FireButton") as Button
-@onready var _reload_button: Button = get_node_or_null("RootControl/CombatButtons/ReloadButton") as Button
-@onready var _melee_button: Button = get_node_or_null("RootControl/CombatButtons/MeleeButton") as Button
+@onready var _fire_button: TouchActionButton = get_node_or_null("RootControl/CombatButtons/FireButton") as TouchActionButton
+@onready var _reload_button: TouchActionButton = get_node_or_null("RootControl/CombatButtons/ReloadButton") as TouchActionButton
+@onready var _melee_button: TouchActionButton = get_node_or_null("RootControl/CombatButtons/MeleeButton") as TouchActionButton
 @onready var _movement_buttons: Control = get_node_or_null("RootControl/MovementButtons") as Control
-@onready var _partner_order_button: Button = get_node_or_null("RootControl/MovementButtons/PartnerOrderButton") as Button
-@onready var _jump_button: Button = get_node_or_null("RootControl/MovementButtons/JumpButton") as Button
-@onready var _crouch_button: Button = get_node_or_null("RootControl/MovementButtons/CrouchButton") as Button
+@onready var _partner_order_button: TouchActionButton = get_node_or_null("RootControl/MovementButtons/PartnerOrderButton") as TouchActionButton
+@onready var _jump_button: TouchActionButton = get_node_or_null("RootControl/MovementButtons/JumpButton") as TouchActionButton
+@onready var _crouch_button: TouchActionButton = get_node_or_null("RootControl/MovementButtons/CrouchButton") as TouchActionButton
 @onready var _lean_buttons: Control = get_node_or_null("RootControl/LeanButtons") as Control
-@onready var _lean_left_button: Button = get_node_or_null("RootControl/LeanButtons/LeanLeftButton") as Button
-@onready var _lean_right_button: Button = get_node_or_null("RootControl/LeanButtons/LeanRightButton") as Button
+@onready var _lean_left_button: TouchActionButton = get_node_or_null("RootControl/LeanButtons/LeanLeftButton") as TouchActionButton
+@onready var _lean_right_button: TouchActionButton = get_node_or_null("RootControl/LeanButtons/LeanRightButton") as TouchActionButton
 @onready var _mission_end_panel: PanelContainer = get_node_or_null("RootControl/MissionEndPanel") as PanelContainer
 @onready var _end_title_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndTitleLabel") as Label
 @onready var _end_summary_label: Label = get_node_or_null("RootControl/MissionEndPanel/Margin/VBox/EndSummaryLabel") as Label
@@ -83,6 +85,7 @@ signal touch_hud_toggled(enabled: bool)
 @onready var _settings_panel: SettingsPanel = get_node_or_null("RootControl/SettingsPanel") as SettingsPanel
 @onready var _pause_main_menu_button: Button = get_node_or_null("RootControl/PausePanel/Margin/VBox/PauseMainMenuButton") as Button
 
+var _touch_controls: TouchControls = null
 var _touch_hud_enabled: bool = false
 var _controls_locked: bool = false
 var _has_interaction_target: bool = false
@@ -113,33 +116,24 @@ var _vignette_intensity: float = 0.0
 
 
 func _ready() -> void:
-	_touch_look_area.register_excluded_control(_interact_button)
-	_touch_look_area.register_excluded_control(_switch_button)
-	_touch_look_area.register_excluded_control(_ability_button)
 	_touch_look_area.register_excluded_control(_toggle_touch_button)
 	if _fire_button != null:
-		_touch_look_area.register_excluded_control(_fire_button)
 		_fire_button.pressed.connect(_on_fire_button_pressed)
+		_fire_button.held.connect(_on_fire_button_held)
+		_fire_button.look_dragged.connect(_on_look_dragged)
 	if _reload_button != null:
-		_touch_look_area.register_excluded_control(_reload_button)
 		_reload_button.pressed.connect(_on_reload_button_pressed)
 	if _melee_button != null:
-		_touch_look_area.register_excluded_control(_melee_button)
 		_melee_button.pressed.connect(_on_melee_button_pressed)
 	if _partner_order_button != null:
-		_touch_look_area.register_excluded_control(_partner_order_button)
 		_partner_order_button.pressed.connect(_on_partner_order_button_pressed)
 	if _jump_button != null:
-		_touch_look_area.register_excluded_control(_jump_button)
 		_jump_button.pressed.connect(_on_jump_button_pressed)
 	if _crouch_button != null:
-		_touch_look_area.register_excluded_control(_crouch_button)
 		_crouch_button.pressed.connect(_on_crouch_button_pressed)
 	if _lean_left_button != null:
-		_touch_look_area.register_excluded_control(_lean_left_button)
 		_lean_left_button.pressed.connect(_on_lean_button_pressed.bind(-1))
 	if _lean_right_button != null:
-		_touch_look_area.register_excluded_control(_lean_right_button)
 		_lean_right_button.pressed.connect(_on_lean_button_pressed.bind(1))
 	if _next_chapter_button != null:
 		_touch_look_area.register_excluded_control(_next_chapter_button)
@@ -188,14 +182,47 @@ func _ready() -> void:
 			_hp_fill_style = (existing_fill as StyleBoxFlat).duplicate() as StyleBoxFlat
 			_health_bar.add_theme_stylebox_override("fill", _hp_fill_style)
 
+	_setup_touch_controls()
 	var detected_touch: bool = false
 	if auto_detect_touch:
 		detected_touch = OS.has_feature("android") or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
 	var is_mobile_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	set_show_debug_stats(show_debug_stats)
 	set_hide_pc_hotkeys(hide_pc_hotkeys or is_mobile_os)
+	# On a phone there is nothing to switch to.
+	_toggle_touch_button.visible = not is_mobile_os
 	set_touch_hud_enabled(force_touch_hud_on_pc or detected_touch)
 	set_alert_status(0)
+
+
+func _setup_touch_controls() -> void:
+	_touch_controls = TouchControls.new()
+	_touch_controls.name = "TouchControls"
+	add_child(_touch_controls)
+	_touch_controls.setup($RootControl as Control, _touch_joystick, _touch_look_area, {
+		TouchLayout.FIRE: _fire_button,
+		TouchLayout.JUMP: _jump_button,
+		TouchLayout.CROUCH: _crouch_button,
+		TouchLayout.RELOAD: _reload_button,
+		TouchLayout.MELEE: _melee_button,
+		TouchLayout.INTERACT: _interact_button,
+		TouchLayout.ABILITY: _ability_button,
+		TouchLayout.SWITCH: _switch_button,
+		TouchLayout.PARTNER: _partner_order_button,
+		TouchLayout.LEAN_LEFT: _lean_left_button,
+		TouchLayout.LEAN_RIGHT: _lean_right_button,
+	})
+	_touch_controls.pin([$RootControl/TopLeftPanel as Control, _map_button, _pause_button, _toggle_touch_button])
+	_touch_controls.center_captions([_radio_panel, _interaction_prompt_label])
+
+
+func get_touch_buttons() -> Array[TouchActionButton]:
+	return _touch_controls.get_buttons()
+
+
+## Margins hidden by a notch, in pixels of the interface.
+func set_safe_insets(left: float, right: float) -> void:
+	_touch_controls.set_safe_insets(left, right)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -297,6 +324,8 @@ func set_touch_hud_enabled(enabled: bool) -> void:
 		_touch_look_area.visible = enabled
 		if not enabled:
 			_touch_look_area.reset()
+	_touch_controls.set_touch_mode(enabled)
+	_update_controls_hint()
 	if _movement_buttons != null:
 		_movement_buttons.visible = enabled
 	if _combat_buttons != null:
@@ -348,6 +377,10 @@ func set_controls_locked(locked: bool) -> void:
 		_touch_joystick.set_locked(locked)
 	if _touch_look_area != null:
 		_touch_look_area.set_locked(locked)
+	if locked:
+		_touch_controls.release_all()
+	for button: TouchActionButton in get_touch_buttons():
+		button.queue_redraw()
 
 
 func set_interaction_prompt(text: String, has_target: bool) -> void:
@@ -358,6 +391,7 @@ func set_interaction_prompt(text: String, has_target: bool) -> void:
 		_interaction_prompt_label.visible = not display_text.is_empty()
 	if _interact_button != null:
 		_interact_button.disabled = _controls_locked or not has_target
+		_interact_button.caption = _get_verb(text) if has_target else ""
 
 
 func set_show_debug_stats(enabled: bool) -> void:
@@ -372,9 +406,13 @@ func is_debug_stats_visible() -> bool:
 
 func set_hide_pc_hotkeys(hidden: bool) -> void:
 	hide_pc_hotkeys = hidden
-	if _controls_hint_label != null:
-		_controls_hint_label.visible = not hidden
+	_update_controls_hint()
 	_refresh_button_labels()
+
+
+func _update_controls_hint() -> void:
+	if _controls_hint_label != null:
+		_controls_hint_label.visible = not hide_pc_hotkeys and not _touch_hud_enabled
 
 
 func are_pc_hotkeys_hidden() -> bool:
@@ -459,6 +497,11 @@ func _strip_leading_hotkey(text: String) -> String:
 		if close_idx != -1 and close_idx + 1 < text.length():
 			return text.substr(close_idx + 1).strip_edges()
 	return text
+
+
+## "[E] Взломать: Серверная" -> "Взломать".
+func _get_verb(prompt: String) -> String:
+	return _strip_leading_hotkey(prompt).get_slice(" ", 0).trim_suffix(":").trim_suffix(",")
 
 
 func _refresh_button_labels() -> void:
@@ -590,6 +633,8 @@ func set_partner_status(status_text: String, is_hold: bool, in_combat: bool = fa
 		_partner_order_button.disabled = _controls_locked or is_downed
 		_partner_order_button.text = _format_hotkey_label("G", "Ждать" if is_hold else "За мной")
 		_partner_order_button.modulate = Color(1.0, 0.88, 0.48, 1.0) if is_hold else Color(1.0, 1.0, 1.0, 1.0)
+		_partner_order_button.set_icon(TouchIcons.HOLD if is_hold else TouchIcons.FOLLOW)
+		_partner_order_button.caption = "Ждать" if is_hold else "За мной"
 
 
 func get_jump_button() -> Button:
@@ -607,6 +652,7 @@ func set_crouch_active(active: bool) -> void:
 	if _crouch_button != null:
 		_crouch_button.text = _format_hotkey_label("C", "Присед: ВКЛ" if active else "Присед")
 		_crouch_button.modulate = Color(0.65, 0.92, 1.0, 1.0) if active else Color(1.0, 1.0, 1.0, 1.0)
+		_crouch_button.set_active_look(active)
 
 
 func get_lean_left_button() -> Button:
@@ -628,8 +674,10 @@ func set_lean_active(direction: int) -> void:
 	var active_color: Color = Color(0.65, 0.92, 1.0, 1.0)
 	if _lean_left_button != null:
 		_lean_left_button.modulate = active_color if direction < 0 else Color.WHITE
+		_lean_left_button.set_active_look(direction < 0)
 	if _lean_right_button != null:
 		_lean_right_button.modulate = active_color if direction > 0 else Color.WHITE
+		_lean_right_button.set_active_look(direction > 0)
 
 
 func get_restart_button() -> Button:
@@ -724,6 +772,9 @@ func set_ammo_status(mag_ammo: int, _mag_capacity: int, reserve_ammo: int, is_re
 		_ammo_label.text = "… / %d" % reserve_ammo
 	else:
 		_ammo_label.text = "%d / %d" % [mag_ammo, reserve_ammo]
+	if _reload_button != null:
+		# The rounds left are where the thumb is, not only in the corner.
+		_reload_button.caption = "…" if is_reloading else "%d/%d" % [mag_ammo, reserve_ammo]
 
 
 func set_objective_text(text: String) -> void:
@@ -755,6 +806,7 @@ func set_melee_highlighted(highlighted: bool) -> void:
 	_melee_highlighted = highlighted
 	if _melee_button == null:
 		return
+	_melee_button.set_active_look(highlighted)
 	if highlighted:
 		_melee_button.modulate = Color(1.0, 0.72, 0.32, 1.0)
 		_melee_button.text = _format_hotkey_label("V", "Удар / Оглушить")
@@ -972,6 +1024,10 @@ func _on_fire_button_pressed() -> void:
 	fire_requested.emit()
 
 
+func _on_fire_button_held() -> void:
+	fire_held.emit()
+
+
 func _on_reload_button_pressed() -> void:
 	reload_requested.emit()
 
@@ -1041,6 +1097,9 @@ func _apply_ability_availability(is_available: bool, hint_text: String) -> void:
 			_ability_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
 			var abil_name: String = _bound_ability.get_ability_name() if _bound_ability != null else "Способность"
 			_ability_button.text = _format_hotkey_label("Q", abil_name)
+		_ability_button.set_active_look(is_available)
+		_ability_button.set_icon(TouchIcons.TALK if _bound_ability is BluffAbility else TouchIcons.EYE)
+		_ability_button.caption = "Блеф" if _bound_ability is BluffAbility else "Расчёт"
 	_update_ability_status_label()
 
 

@@ -194,6 +194,7 @@ func _spawn_guard(guard_name: String, at: Vector3, patrol: Array[Vector3], varia
 	_guards.append(guard)
 	_connect_guard(guard)
 	_tune_movement(guard)
+	GraphicsPreset.apply_to_node(guard, GameSettings.get_instance(get_tree()).graphics == GameSettings.Graphics.HIGH)
 	return guard
 
 

@@ -3,8 +3,10 @@ extends Control
 
 signal look_dragged(relative: Vector2)
 
+const NO_TOUCH: int = -1
+
 var _is_locked: bool = false
-var _touch_index: int = -1
+var _touch_index: int = NO_TOUCH
 var _excluded_controls: Array[Control] = []
 
 
@@ -18,8 +20,6 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _is_locked or not is_visible_in_tree():
-		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		process_touch_event(event)
 
@@ -30,30 +30,28 @@ func register_excluded_control(ctrl: Control) -> void:
 
 
 func process_touch_event(event: InputEvent) -> void:
-	if _is_locked or not is_visible_in_tree():
+	if not is_visible_in_tree():
 		return
-
 	if event is InputEventScreenTouch:
 		var touch: InputEventScreenTouch = event as InputEventScreenTouch
 		if touch.pressed:
-			if _touch_index == -1 and get_global_rect().has_point(touch.position) and not _is_point_excluded(touch.position):
+			if not _is_locked and _touch_index == NO_TOUCH and get_global_rect().has_point(touch.position) and not _is_point_excluded(touch.position):
 				_touch_index = touch.index
 		elif touch.index == _touch_index:
-			_touch_index = -1
-	elif event is InputEventScreenDrag:
+			reset()
+	elif event is InputEventScreenDrag and not _is_locked:
+		# A finger that stays on the screen while the controls are locked goes on looking afterwards.
 		var drag: InputEventScreenDrag = event as InputEventScreenDrag
 		if drag.index == _touch_index:
 			look_dragged.emit(drag.relative)
 
 
 func reset() -> void:
-	_touch_index = -1
+	_touch_index = NO_TOUCH
 
 
 func set_locked(locked: bool) -> void:
 	_is_locked = locked
-	if locked:
-		reset()
 
 
 func is_locked() -> bool:
@@ -62,7 +60,10 @@ func is_locked() -> bool:
 
 func _is_point_excluded(global_pos: Vector2) -> bool:
 	for ctrl: Control in _excluded_controls:
-		if is_instance_valid(ctrl) and ctrl.is_visible_in_tree() and ctrl.get_global_rect().has_point(global_pos):
+		if not is_instance_valid(ctrl) or not ctrl.is_visible_in_tree():
+			continue
+		var button: TouchActionButton = ctrl as TouchActionButton
+		if button.has_touch_point(global_pos) if button != null else ctrl.get_global_rect().has_point(global_pos):
 			return true
 	return false
 

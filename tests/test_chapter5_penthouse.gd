@@ -17,7 +17,7 @@ func _take_folder(chapter: Chapter5Penthouse) -> PlayerCharacter:
 
 func _leave(chapter: Chapter5Penthouse) -> void:
 	chapter.get_switcher().get_active_character().global_position = chapter.get_extraction_zone().global_position + Vector3(0.0, 0.05, 0.0)
-	await wait_physics_frames(5)
+	await settle()
 
 
 func test_location_is_a_tower_with_two_levels_and_a_helipad() -> void:
@@ -231,7 +231,7 @@ func test_wounded_partner_is_not_left_on_the_roof() -> void:
 	assert_eq(chapter.get_ending(), &"")
 	assert_true(chapter.get_hud().get_feedback_text().contains("без него"))
 	operative(chapter, &"dan").revive()
-	await wait_physics_frames(3)
+	await settle()
 	assert_eq(chapter.get_ending(), EndingCatalog.CLEAN_EXIT)
 
 

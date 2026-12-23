@@ -10,6 +10,8 @@ const STAND_CAPSULE_HEIGHT: float = 1.8
 const CROUCH_CAPSULE_HEIGHT: float = 1.15
 const CROUCH_SPEED_MULTIPLIER: float = 0.56
 const CROUCH_NOISE_MULTIPLIER: float = 0.35
+## Steps with a barely tilted stick.
+const SLOW_NOISE_MULTIPLIER: float = 0.5
 const CROUCH_VISIBILITY_MULTIPLIER: float = 0.62
 const CROUCH_TRANSITION_DURATION: float = 0.16
 const LEAN_DISTANCE: float = 0.42
@@ -48,6 +50,8 @@ var _is_active: bool = false
 var _force_show_body: bool = false
 var _head_pitch: float = 0.0
 var _touch_move_input: Vector2 = Vector2.ZERO
+## How far the stick is tilted. The keyboard always walks at full speed.
+var _move_share: float = 1.0
 var _ability: CharacterAbility = null
 var _world_environment: WorldEnvironment = null
 var _base_visual_pos: Vector3 = Vector3.ZERO
@@ -115,7 +119,8 @@ func _physics_process(delta: float) -> void:
 	if _is_active and not is_downed() and not is_dead():
 		var move_vec: Vector2 = _get_combined_move_input()
 		var base_speed: float = profile.move_speed if profile != null else 5.0
-		var move_speed: float = base_speed * (CROUCH_SPEED_MULTIPLIER if _is_crouching else 1.0)
+		_move_share = clampf(move_vec.length(), 0.0, 1.0) if move_vec.length_squared() > 0.0001 else 1.0
+		var move_speed: float = base_speed * (CROUCH_SPEED_MULTIPLIER if _is_crouching else 1.0) * _move_share
 		var direction: Vector3 = (global_transform.basis * Vector3(move_vec.x, 0.0, move_vec.y))
 		direction.y = 0.0
 		if direction.length_squared() > 0.0001:
@@ -165,7 +170,7 @@ func _process(delta: float) -> void:
 	if is_moving:
 		_bob_weight = lerpf(_bob_weight, maxf(move_mag, 0.5), clampf(delta * 10.0, 0.0, 1.0))
 		var speed_factor: float = clampf((profile.move_speed if profile != null else 5.0) / 5.0, 0.7, 1.5)
-		_bob_phase += delta * 11.0 * speed_factor
+		_bob_phase += delta * 11.0 * speed_factor * maxf(_move_share, 0.5)
 		var cur_sin: float = sin(_bob_phase)
 		if cur_sin < -0.85 and _bob_prev_sin >= -0.85:
 			footstep_triggered.emit(self, get_effective_noise_level())
@@ -477,7 +482,8 @@ func try_jump() -> bool:
 
 func get_effective_noise_level() -> float:
 	var base: float = profile.noise_level if profile != null else 0.5
-	return base * (CROUCH_NOISE_MULTIPLIER if _is_crouching else 1.0)
+	var tilt_noise: float = lerpf(SLOW_NOISE_MULTIPLIER, 1.0, _move_share) if _is_active else 1.0
+	return base * (CROUCH_NOISE_MULTIPLIER if _is_crouching else 1.0) * tilt_noise
 
 
 func get_visibility_range_multiplier() -> float:

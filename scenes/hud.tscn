@@ -1,8 +1,9 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/game_hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/virtual_joystick.gd" id="2_joystick"]
 [ext_resource type="Script" path="res://scripts/ui/touch_look_area.gd" id="3_look"]
+[ext_resource type="Script" path="res://scripts/ui/touch_action_button.gd" id="7_touch"]
 [ext_resource type="Shader" path="res://scripts/ui/damage_vignette.gdshader" id="4_vignette"]
 [ext_resource type="Script" path="res://scripts/ui/tactical_map_overlay.gd" id="5_map"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui/pier4_map_paper.jpeg" id="6_paper_map"]
@@ -252,35 +253,56 @@ theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="MovementButtons" type="VBoxContainer" parent="RootControl"]
+[node name="MovementButtons" type="Control" parent="RootControl"]
 layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
+anchors_preset = 15
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 40.0
-offset_top = -418.0
-offset_right = 216.0
-offset_bottom = -238.0
-grow_vertical = 0
-theme_override_constants/separation = 10
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="PartnerOrderButton" type="Button" parent="RootControl/MovementButtons"]
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
+layout_mode = 0
+offset_left = 204.0
+offset_top = 390.0
+offset_right = 280.0
+offset_bottom = 466.0
 focus_mode = 0
 text = "[G] За мной"
+clip_text = true
+script = ExtResource("7_touch")
+icon_kind = &"follow"
+caption = "За мной"
+accent = Color(0.72, 0.86, 1, 1)
 
 [node name="JumpButton" type="Button" parent="RootControl/MovementButtons"]
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
+layout_mode = 0
+offset_left = 1168.0
+offset_top = 592.0
+offset_right = 1256.0
+offset_bottom = 680.0
 focus_mode = 0
 text = "[SPACE] Прыжок"
+clip_text = true
+script = ExtResource("7_touch")
+icon_kind = &"jump"
+caption = "Прыжок"
+accent = Color(0.82, 0.86, 0.92, 1)
 
 [node name="CrouchButton" type="Button" parent="RootControl/MovementButtons"]
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
+layout_mode = 0
+offset_left = 1048.0
+offset_top = 616.0
+offset_right = 1132.0
+offset_bottom = 700.0
 focus_mode = 0
 text = "[C] Присед"
+clip_text = true
+script = ExtResource("7_touch")
+icon_kind = &"crouch"
+caption = "Присед"
+accent = Color(0.62, 0.88, 1, 1)
 
 [node name="TouchJoystick" type="Control" parent="RootControl"]
 layout_mode = 1
@@ -315,103 +337,147 @@ text = "+"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CombatButtons" type="VBoxContainer" parent="RootControl"]
+[node name="CombatButtons" type="Control" parent="RootControl"]
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -500.0
-offset_top = -252.0
-offset_right = -296.0
-offset_bottom = -44.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_constants/separation = 10
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="FireButton" type="Button" parent="RootControl/CombatButtons"]
-custom_minimum_size = Vector2(0, 58)
-layout_mode = 2
+layout_mode = 0
+offset_left = 1026.0
+offset_top = 472.0
+offset_right = 1154.0
+offset_bottom = 600.0
 focus_mode = 0
 text = "[LMB] Огонь"
+clip_text = true
+script = ExtResource("7_touch")
+icon_kind = &"fire"
+caption = ""
+accent = Color(0.95, 0.42, 0.34, 1)
+repeats = true
+drags_look = true
 
 [node name="ReloadButton" type="Button" parent="RootControl/CombatButtons"]
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
+layout_mode = 0
+offset_left = 927.0
+offset_top = 589.0
+offset_right = 1009.0
+offset_bottom = 671.0
 focus_mode = 0
 text = "[R] Перезарядка"
+clip_text = true
+script = ExtResource("7_touch")
+icon_kind = &"reload"
+caption = ""
+accent = Color(0.9, 0.82, 0.62, 1)
 
 [node name="MeleeButton" type="Button" parent="RootControl/CombatButtons"]
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
+layout_mode = 0
+offset_left = 924.0
+offset_top = 476.0
+offset_right = 1012.0
+offset_bottom = 564.0
 focus_mode = 0
 text = "[V] Ближний бой"
+clip_text = true
+script = ExtResource("7_touch")
+icon_kind = &"melee"
+caption = "Удар"
+accent = Color(0.95, 0.72, 0.42, 1)
 
-[node name="LeanButtons" type="HBoxContainer" parent="RootControl"]
+[node name="LeanButtons" type="Control" parent="RootControl"]
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -500.0
-offset_top = -318.0
-offset_right = -296.0
-offset_bottom = -264.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_constants/separation = 8
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="LeanLeftButton" type="Button" parent="RootControl/LeanButtons"]
-custom_minimum_size = Vector2(98, 54)
-layout_mode = 2
-size_flags_horizontal = 3
+layout_mode = 0
+offset_left = 22.0
+offset_top = 392.0
+offset_right = 94.0
+offset_bottom = 464.0
 focus_mode = 0
-theme_override_font_sizes/font_size = 13
 text = "[Z] ◄ Наклон"
+clip_text = true
+script = ExtResource("7_touch")
+icon_kind = &"lean_left"
+caption = ""
+accent = Color(0.62, 0.88, 1, 1)
 
 [node name="LeanRightButton" type="Button" parent="RootControl/LeanButtons"]
-custom_minimum_size = Vector2(98, 54)
-layout_mode = 2
-size_flags_horizontal = 3
+layout_mode = 0
+offset_left = 114.0
+offset_top = 392.0
+offset_right = 186.0
+offset_bottom = 464.0
 focus_mode = 0
-theme_override_font_sizes/font_size = 13
 text = "[X] Наклон ►"
+clip_text = true
+script = ExtResource("7_touch")
+icon_kind = &"lean_right"
+caption = ""
+accent = Color(0.62, 0.88, 1, 1)
 
-[node name="ActionButtons" type="VBoxContainer" parent="RootControl"]
+[node name="ActionButtons" type="Control" parent="RootControl"]
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -280.0
-offset_top = -252.0
-offset_right = -24.0
-offset_bottom = -44.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_constants/separation = 10
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="InteractButton" type="Button" parent="RootControl/ActionButtons"]
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
+layout_mode = 0
+offset_left = 970.0
+offset_top = 360.0
+offset_right = 1066.0
+offset_bottom = 456.0
 disabled = true
 focus_mode = 0
 text = "[E] Взаимодействовать"
+clip_text = true
+script = ExtResource("7_touch")
+icon_kind = &"interact"
+caption = ""
+accent = Color(0.55, 0.92, 0.66, 1)
 
 [node name="AbilityButton" type="Button" parent="RootControl/ActionButtons"]
-custom_minimum_size = Vector2(0, 58)
-layout_mode = 2
+layout_mode = 0
+offset_left = 1098.0
+offset_top = 362.0
+offset_right = 1190.0
+offset_bottom = 454.0
 focus_mode = 0
 text = "[Q] Способность"
+clip_text = true
+script = ExtResource("7_touch")
+icon_kind = &"eye"
+caption = "Способность"
+accent = Color(1, 0.82, 0.38, 1)
 
 [node name="SwitchCharacterButton" type="Button" parent="RootControl/ActionButtons"]
-custom_minimum_size = Vector2(0, 58)
-layout_mode = 2
+layout_mode = 0
+offset_left = 1177.0
+offset_top = 467.0
+offset_right = 1259.0
+offset_bottom = 549.0
 focus_mode = 0
 text = "[TAB] Сменить персонажа"
+clip_text = true
+script = ExtResource("7_touch")
+icon_kind = &"switch"
+caption = "Сменить"
+accent = Color(0.82, 0.86, 0.92, 1)
 
 [node name="RadioPanel" type="PanelContainer" parent="RootControl"]
 visible = false

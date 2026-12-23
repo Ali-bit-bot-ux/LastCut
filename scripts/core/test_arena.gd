@@ -3,6 +3,8 @@ extends Node3D
 
 const PRIMARY_LOOT_VALUE: int = 100000
 const ALERT_STING_COOLDOWN_MS: int = 500
+## The view turns slower while a guard is next to the crosshair (touch only).
+const AIM_FRICTION: float = 0.6
 
 signal mission_failed(reason: String)
 signal mission_completed(is_silent: bool, primary_value: int, bonus_secured: bool, bonus_value: int)
@@ -40,6 +42,7 @@ var _bonus_value: int = 0
 var _lethal_takedowns: int = 0
 ## Fixed at extraction, so the save and the summary cannot disagree.
 var _finished_silently: bool = false
+var _adaptive_resolution: AdaptiveResolution = null
 
 
 func _ready() -> void:
@@ -59,6 +62,7 @@ func _ready() -> void:
 	_hud.ability_requested.connect(_on_ability_requested)
 	_hud.interact_requested.connect(_on_interact_requested)
 	_hud.fire_requested.connect(_on_fire_requested)
+	_hud.fire_held.connect(_on_fire_held)
 	_hud.reload_requested.connect(_on_reload_requested)
 	_hud.melee_requested.connect(_on_melee_requested)
 	_hud.jump_requested.connect(_on_jump_requested)
@@ -122,11 +126,15 @@ func _ready() -> void:
 
 	var roster: Array[PlayerCharacter] = [_operative_one, _operative_two]
 	_switcher.setup(roster, 0)
+	_apply_touch_assist(_hud.is_touch_hud_enabled())
 
 	if not _is_headless and not _hud.is_touch_hud_enabled():
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 	_setup_navigation.call_deferred()
+	_adaptive_resolution = AdaptiveResolution.new()
+	_adaptive_resolution.name = "AdaptiveResolution"
+	add_child(_adaptive_resolution)
 	var settings: GameSettings = GameSettings.get_instance(get_tree())
 	if settings != null:
 		settings.graphics_changed.connect(_apply_graphics)
@@ -136,6 +144,7 @@ func _ready() -> void:
 func _apply_graphics() -> void:
 	if is_inside_tree():
 		GraphicsPreset.apply(self, GameSettings.get_instance(get_tree()).graphics)
+		_adaptive_resolution.reset()
 
 
 func scale_mouse_delta(delta: Vector2) -> Vector2:
@@ -468,6 +477,14 @@ func _on_fire_requested() -> void:
 		active_char.try_fire_weapon()
 
 
+## The thumb stays on the button: go on shooting, but do not click an empty gun forever.
+func _on_fire_held() -> void:
+	var active_char: PlayerCharacter = _switcher.get_active_character()
+	var combat: CombatController = active_char.get_combat() if active_char != null else null
+	if combat != null and combat.get_mag_ammo() + combat.get_reserve_ammo() > 0:
+		_on_fire_requested()
+
+
 func _on_reload_requested() -> void:
 	if _switcher.is_transitioning() or _mission_ended:
 		return
@@ -609,8 +626,7 @@ func _refresh_partner_hud_status() -> void:
 
 func _on_restart_requested() -> void:
 	if get_tree() != null:
-		get_tree().paused = false
-		get_tree().reload_current_scene()
+		LoadingScreen.change_scene(get_tree(), scene_file_path, ChapterCatalog.get_title(get_chapter_number()))
 
 
 func _on_pause_requested() -> void:
@@ -625,6 +641,8 @@ func _on_resume_requested() -> void:
 func _on_main_menu_requested() -> void:
 	if get_tree() != null:
 		get_tree().paused = false
+		# The menu shows 2D only: back to the full resolution.
+		get_viewport().scaling_3d_scale = 1.0
 		get_tree().change_scene_to_file(MainMenu.MAIN_MENU_SCENE_PATH)
 
 
@@ -675,10 +693,19 @@ func _on_look_delta_received(delta: Vector2) -> void:
 		return
 	var active_char: PlayerCharacter = _switcher.get_active_character()
 	if active_char != null:
-		active_char.apply_look_delta(delta * GameSettings.get_instance(get_tree()).touch_sensitivity)
+		var combat: CombatController = active_char.get_combat()
+		var friction: float = AIM_FRICTION if combat != null and combat.has_target_in_sight() else 1.0
+		active_char.apply_look_delta(delta * GameSettings.get_instance(get_tree()).touch_sensitivity * friction)
+
+
+func _apply_touch_assist(enabled: bool) -> void:
+	for operative: PlayerCharacter in [_operative_one, _operative_two]:
+		if operative != null and operative.get_combat() != null:
+			operative.get_combat().set_touch_assist(enabled)
 
 
 func _on_touch_hud_toggled(enabled: bool) -> void:
+	_apply_touch_assist(enabled)
 	if not enabled and _switcher.get_active_character() != null:
 		_switcher.get_active_character().set_lean_direction(0)
 	if _is_headless:
@@ -795,8 +822,7 @@ func _on_next_chapter_requested() -> void:
 		return
 	next_chapter_requested.emit(scene_path)
 	if auto_change_scene and get_tree() != null:
-		get_tree().paused = false
-		get_tree().change_scene_to_file(scene_path)
+		LoadingScreen.change_scene(get_tree(), scene_path, ChapterCatalog.get_title(get_chapter_number() + 1))
 
 
 func _on_guard_neutralized(_guard: GuardAI, silent: bool) -> void:
@@ -837,6 +863,10 @@ func _on_operative_weapon_fired(hit_target: Node, _hit_position: Vector3, _sprea
 
 func _on_operative_dry_fire() -> void:
 	if _hud != null:
+		# One thumb less to move: on a phone an empty magazine is replaced at once.
+		var active_char: PlayerCharacter = _switcher.get_active_character()
+		if _hud.is_touch_hud_enabled() and active_char != null and active_char.try_reload_weapon():
+			return
 		var msg: String = "Магазин пуст! Нажмите Перезарядка" if _hud.are_pc_hotkeys_hidden() else "Магазин пуст! Нажмите [R] для перезарядки"
 		_hud.show_feedback(msg, 1.5)
 

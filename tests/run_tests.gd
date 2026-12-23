@@ -47,6 +47,8 @@ const TEST_SUITES: Array[String] = [
 	"res://tests/test_campaign_full_run.gd",
 	"res://tests/test_release_audit.gd",
 	"res://tests/test_ui_aspect_ratios.gd",
+	"res://tests/test_touch_controls.gd",
+	"res://tests/test_performance.gd",
 ]
 
 const WATCHDOG_TIMEOUT_SEC: float = 300.0
@@ -140,6 +142,7 @@ func _execute_suite() -> void:
 	if audio != null:
 		audio.stop_all()
 	CharacterAnimator.clear_cache()
+	CharacterModelSetup.clear_cache()
 	story.reset_campaign()
 
 	_completed = true

@@ -145,7 +145,7 @@ func test_duo_heist_from_the_garden_to_the_car() -> void:
 	assert_true(lot.is_lot_taken())
 
 	victor.global_position = chapter.get_extraction_zone().global_position
-	await wait_physics_frames(4)
+	await settle()
 	var hud: GameHUD = chapter.get_hud()
 	assert_true(hud.is_mission_victory())
 	assert_true(hud.get_mission_summary_text().contains("Тихо"))
@@ -205,7 +205,7 @@ func test_planning_intro_key_scene_and_outro() -> void:
 	assert_true(chapter.get_hud().visible)
 
 	victor.global_position = chapter.get_extraction_zone().global_position
-	await wait_physics_frames(4)
+	await settle()
 	assert_true(cutscene.is_playing())
 	assert_true(StoryState.get_instance(get_tree()).is_chapter_unlocked(4), "Saved before the finale.")
 	cutscene.skip()
@@ -228,7 +228,7 @@ func test_partner_waiting_at_the_exit_does_not_end_the_mission() -> void:
 	assert_false(cutscene.is_playing(), "Victor is still upstairs.")
 	assert_false(StoryState.get_instance(get_tree()).is_chapter_unlocked(4))
 	await switch_to(chapter, &"dan")
-	await wait_physics_frames(4)
+	await settle()
 	assert_true(StoryState.get_instance(get_tree()).is_chapter_unlocked(4), "The player took over the hero at the exit.")
 
 

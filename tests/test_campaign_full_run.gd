@@ -44,7 +44,7 @@ func _crack_bonus(chapter: StoryChapter) -> void:
 func _walk_into_exit(chapter: StoryChapter) -> void:
 	assert_true(chapter.get_extraction_zone().is_unlocked(), "Chapter %d exit." % chapter.get_chapter_number())
 	operative(chapter, &"victor").global_position = chapter.get_extraction_zone().global_position + Vector3(0.0, 0.05, 0.0)
-	await wait_physics_frames(5)
+	await settle()
 
 
 func _finish_simple(chapter_number: int, greedy: bool) -> void:
@@ -75,7 +75,7 @@ func _finish_archive(trust: bool, greedy: bool) -> void:
 	chapter.get_exit_airlock().open()
 	chapter.get_jammed_door().try_interact(operative(chapter, &"dan"))
 	victor.global_position = Vector3(8.4, 3.65, -14.4)
-	await wait_physics_frames(5)
+	await settle()
 	await wait_seconds(ChoiceOverlay.INPUT_GUARD_SEC + 0.1)
 	chapter.get_choice_overlay().choose(0 if trust else 1)
 	await _walk_into_exit(chapter)

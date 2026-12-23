@@ -129,7 +129,7 @@ func _on_chapter_pressed(chapter: int) -> void:
 		chapter_1_selected.emit()
 	elif chapter == 2:
 		chapter_2_selected.emit()
-	_change_scene(ChapterCatalog.get_scene_path(chapter))
+	_change_scene(ChapterCatalog.get_scene_path(chapter), ChapterCatalog.get_title(chapter))
 
 
 func _on_debug_unlock_pressed() -> void:
@@ -155,12 +155,12 @@ func _refresh_campaign() -> void:
 
 func _on_test_arena_pressed() -> void:
 	test_arena_selected.emit()
-	_change_scene(TEST_ARENA_SCENE_PATH)
+	_change_scene(TEST_ARENA_SCENE_PATH, "Тестовая арена")
 
 
-func _change_scene(scene_path: String) -> void:
+func _change_scene(scene_path: String, title: String) -> void:
 	if auto_change_scene and get_tree() != null:
-		get_tree().change_scene_to_file(scene_path)
+		LoadingScreen.change_scene(get_tree(), scene_path, title)
 
 
 func _on_quit_pressed() -> void:

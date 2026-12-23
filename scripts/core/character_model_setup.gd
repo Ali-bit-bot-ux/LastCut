@@ -34,10 +34,17 @@ const SKIN_FACE_KEYWORDS: Array[String] = [
 	"hair",
 ]
 
+## Kept for the whole session: without it every next guard would read the same file from the disk again.
+static var _scenes: Dictionary = {}
+
 const GUARD_RIM_STRENGTH: float = 0.3
 const GUARD_RIM_TINT: float = 0.4
 const GUARD_UNIFORM_ROUGHNESS: float = 0.60
 const GUARD_SKIN_ROUGHNESS: float = 0.65
+
+
+static func clear_cache() -> void:
+	_scenes.clear()
 
 
 static func install_model(
@@ -55,10 +62,13 @@ static func install_model(
 		visual_root.remove_child(child)
 		child.queue_free()
 
-	var scene_res: PackedScene = load(model_path) as PackedScene
+	var scene_res: PackedScene = _scenes.get(model_path) as PackedScene
 	if scene_res == null:
-		push_warning("CharacterModelSetup: failed to load '%s'." % model_path)
-		return null
+		scene_res = load(model_path) as PackedScene
+		if scene_res == null:
+			push_warning("CharacterModelSetup: failed to load '%s'." % model_path)
+			return null
+		_scenes[model_path] = scene_res
 
 	var model_root: Node3D = scene_res.instantiate() as Node3D
 	if model_root == null:

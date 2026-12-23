@@ -215,7 +215,7 @@ func test_shop_opens_from_the_summary_of_a_chapter() -> void:
 	var chapter: Chapter3Auction = await spawn_chapter(CHAPTER_3_PATH) as Chapter3Auction
 	chapter.get_target_case().try_interact(operative(chapter, &"victor"))
 	operative(chapter, &"victor").global_position = chapter.get_extraction_zone().global_position
-	await wait_physics_frames(5)
+	await settle()
 	var hud: GameHUD = chapter.get_hud()
 	assert_true(hud.is_mission_end_visible())
 	assert_true(hud.get_equipment_button().is_visible_in_tree())
